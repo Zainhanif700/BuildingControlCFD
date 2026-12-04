@@ -1,40 +1,42 @@
-\chapter{The room and the airflow simulations}
+\chapter{Classroom 1-130: scenarios and airflow simulations}
 \label{ch:room}
 
-\section{The classroom}
-The classroom is room 1-130. It is 15.53~m long, 9.16~m wide and 3.15~m high, and the geometry comes from STL
-files of the real room. One long wall has 8 windows, which I call W1 to W8. The opposite wall has 2 doors, and
-there are 4 round columns in the room (\fref{fig:room}). In the model each window is 0.61~m wide and as high
-as the room, and each door is 1.06~m wide and 2.11~m high. Fresh air comes in through the open windows and
-goes out through the open doors.
+\section{Geometry of the classroom}
+Room 1-130 is 15.53~m long, 9.16~m wide and 3.15~m high. The geometry comes from STL files of the real room. One long
+wall has 8 windows, which are called W1 to W8. The opposite wall has 2 doors, and 4 round columns stand in the room
+(\fref{fig:room}). In the model, each window is 0.61~m wide and as high as the room, and each door is 1.06~m wide and
+2.11~m high. Fresh air comes in through the open windows and leaves through the open doors.
 
-\begin{figure}[h]
+\begin{figure}[H]
   \centering
-  \includegraphics[width=0.95\textwidth]{room_plan.png}
+  \includegraphics[width=0.68\textwidth]{room_plan.png}
   \caption{Model of classroom 1-130 (top view).}
   \label{fig:room}
 \end{figure}
 
-The people sit in a seating area of $9.5\times5$~m in the middle of the room. The \cotwo{} is released there
-between 1.0 and 1.2~m height. All simulations use 20 people. Because of \eref{eq:co2} the results can be
-scaled to any other number of people.
+The people sit in a seating area of $9.5\times5$~m in the middle of the room. The \cotwo{} is released there at a height
+of 1.0 to 1.2~m. All simulations use 20 people. Because of \eref{eq:co2}, the results can be scaled to any other number of
+people.
 
-\section{Window scenarios}
-A window scenario says which windows and doors are open and how fast the air comes in through each open
-window. I worked with three setups.
+\section{Scenarios and scenario sets}
+\label{sec:scenarios}
+A scenario says which windows and doors are open and how fast the air comes in through each open window. \fref{fig:room}
+shows where the windows and doors are. The scenarios form three scenario sets.
 
-In the first setup the 8 windows were opened in three groups (W1--W3, W4--W6, W7--W8) and both doors were
-open. I simulated 39 scenarios, 31 for training and 8 for testing.
+In scenario set 1, the windows were opened as three groups (W1--W3, W4--W6 and W7--W8, see \fref{fig:room}) and both doors
+were open.
+39 scenarios were simulated, 31 for training and 8 for testing.
 
-In the second setup only the windows W1, W3 and W6 can be opened, door~1 is open and door~2 is closed. This
-was the plan for the room with the sensors at that time. Each of the three windows is closed or open with an
-air speed between 0.2 and 2.0~m/s. I simulated 28 scenarios (\tref{tab:settings}). 8 of the random ones are
-only used for testing and the model never sees them in training.
+In scenario set 2, only the windows W1, W3 and W6 can be opened, door~1 is open and door~2 is closed (\fref{fig:room}). This was the sensor
+plan at that time. Each of the three windows is either closed or open with an air speed between 0.2 and 2.0~m/s.
+28 scenarios were simulated (\tref{tab:settings}). Eight of the random ones are used only for testing, so the model never
+sees them in training.
 
 \begin{table}[h]
   \centering
-  \caption{The 28 window scenarios of the second setup.}
+  \caption{The 28 scenarios of scenario set 2.}
   \label{tab:settings}
+  \small
   \begin{tabular}{l>{\raggedright}p{7.6cm}l}
     \toprule
     Scenarios & Windows & Use\\
@@ -47,65 +49,111 @@ only used for testing and the model never sees them in training.
 \end{table}
 The test scenarios are N14, N15, N19, N20, N23, N24, N27 and N28.
 
-In the third setup all 8 windows and both doors can be open or closed (\sref{sec:allopen}).
+In the real room all 8 windows and both doors can be opened, so scenario set 2 with three windows is not enough.
+Scenario set 3 was therefore simulated with these rules:
+\begin{itemize}
+  \item each window is closed, or air comes in through it, or air goes out through it;
+  \item the air comes in with a speed between 0.2 and 2.0~m/s;
+  \item each door is open or closed;
+  \item in every scenario air comes in through at least one window, and it can leave through a door or another window.
+\end{itemize}
+Scenario set 3 has 40 scenarios, 10 for each of the four combinations of the two doors. 32 of them are for training and
+8 for testing. Together with the 28 scenarios of set 2 this gives 68 scenarios. The OpenFOAM settings are the same as
+before (\sref{sec:simsettings}), and the airflow of the first 150~s is saved every second (\cref{ch:dataset}). The model is
+also told which windows and doors are open.
 
-\section{Simulation setup}
-\tref{tab:sim} shows the OpenFOAM settings. At an open window the air comes in with the same speed over the
-whole opening. The speed starts at zero and reaches its full value after about 2~s. The open doors are
-outlets with a fixed pressure, and air can also come back in through them. Walls, columns, closed windows and
-closed doors are walls with wall functions. OpenFOAM also calculates the \cotwo{} itself, and I use this to
-check my own \cotwo{} solver (\cref{ch:dataset}).
+According to the plan, six windows (W1, W2, W3, W4, W6 and W7) and both doors get a station, and the windows W5 and W8 stay
+closed. Six of the 40 scenarios of set 3 have exactly these two windows closed, and all 28 scenarios of set 2 fit this plan
+as well (with door~2 closed). The results of the model trained on scenario sets 2 and 3 are in \cref{ch:results}.
 
-\begin{table}[h]
+\section{Settings of the OpenFOAM simulations}
+\label{sec:simsettings}
+\tref{tab:sim} and \tref{tab:simco2} show the OpenFOAM settings. At an open window, the air comes in with the same speed over the whole opening.
+The speed starts at zero and reaches its full value after about 2~s. The wall functions are \texttt{nutkWallFunction} for the
+turbulent viscosity and \texttt{omegaWallFunction} for $\omega$. OpenFOAM also calculates the \cotwo{} itself. This is used
+to check the \cotwo{} solver that was written for this thesis (\cref{ch:dataset}).
+
+\begin{table}[H]
   \centering
-  \caption{OpenFOAM settings.}
+  \caption{OpenFOAM settings of the flow simulation.}
   \label{tab:sim}
-  \begin{tabular}{>{\raggedright}p{4.2cm}p{9.5cm}}
+  \small
+  \renewcommand{\arraystretch}{1.0}
+  \begin{tabular}{>{\raggedright}p{5.9cm}>{\raggedright\arraybackslash}p{7.8cm}}
     \toprule
-    Item & Setting\\
+    Parameter & Value\\
     \midrule
-    Solver & OpenFOAM v2412, \texttt{pimpleFoam} (transient), k-$\omega$ SST with wall functions\\
-    Mesh & hexahedral, 8~cm cells, 856,284 cells after removing the columns\\
-    Air & kinematic viscosity $1.5\times10^{-5}$~m\textsuperscript{2}/s\\
-    Inlet & speed $v(t)=v_0\tanh(1.5\,t/\mathrm{s})$, turbulence intensity 5\,\%, length scale 0.1~m\\
+    \multicolumn{2}{l}{\textit{Flow simulation}}\\
+    Solver & OpenFOAM v2412, \texttt{pimpleFoam} (transient)\\
+    Turbulence model & k-$\omega$ SST\\
+    Mesh type & hexahedral\\
+    Cell size & 8~cm\\
+    Number of cells & 856,284 (after removing the columns)\\
     Time step & adaptive, Courant number $\le 1$\\
     Simulated time & 600~s\\
-    \cotwo{} source & 20 people, 6~L/min at 40,000~ppm each, spread evenly over the seating area\\
-    \cotwo{} in OpenFOAM & $D=1.6\times10^{-5}$~m\textsuperscript{2}/s, $\mathrm{Sc}_t=0.7$\\
+    Kinematic viscosity of air & $1.5\times10^{-5}$~m\textsuperscript{2}/s\\
+    \addlinespace[4pt]
+    \multicolumn{2}{l}{\textit{Boundaries}}\\
+    Open window & inlet with the speed $v(t)=v_0\tanh(1.5\,t/\mathrm{s})$\\
+    Speed $v_0$ & window speed of the scenario\\
+    Turbulence intensity at a window & 5\,\%\\
+    Turbulence length scale at a window & 0.1~m\\
+    Open door & outlet with a fixed pressure, backflow is possible\\
+    Walls, columns, closed windows and doors & walls with wall functions\\
     \bottomrule
   \end{tabular}
 \end{table}
 
-\section{Simplifications}
-The model is simpler than the real room in some points:
+\begin{table}[H]
+  \centering
+  \caption{OpenFOAM settings of the \cotwo{} simulation.}
+  \label{tab:simco2}
+  \small
+  \renewcommand{\arraystretch}{1.0}
+  \begin{tabular}{>{\raggedright}p{5.9cm}>{\raggedright\arraybackslash}p{7.8cm}}
+    \toprule
+    Parameter & Value\\
+    \midrule
+    People & 20\\
+    \cotwo{} per person & 6~L/min of breath with 40,000~ppm\\
+    \cotwo{} source & spread evenly over the seating area\\
+    Diffusivity $D$ of \cotwo{} & $1.6\times10^{-5}$~m\textsuperscript{2}/s\\
+    Turbulent Schmidt number $\mathrm{Sc}_t$ & 0.7\\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\section{Simplifications of the room model}
+The model is simpler than the real room in these points:
 \begin{itemize}
   \item In the real room the windows sit 0.15--0.3~m back in the wall. In the model the wall is flat.
   \item The real walls have small steps, and the real ceiling is at 3.13~m instead of 3.15~m.
-  \item In the model every window is open over the full height of the room. The real windows are smaller.
-        So with real sensor data the measured air speed has to be converted to the same amount of air per
-        second before it goes into the model (\cref{ch:sensors}).
+  \item In the model every window is open over the full height of the room, while the real windows are smaller. With real
+        sensor data, the measured air speed therefore has to be converted to the same amount of air per second before it
+        goes into the model (\cref{ch:sensors}).
   \item When a door is closed, the small gap under it is ignored.
-  \item The temperature is not simulated, so warm air does not rise in the model. \citet{bian2025} also assume
-        a constant air density and leave out buoyancy, because the air that is pushed in by the ventilation is much
-        stronger.
+  \item The temperature is not simulated, so warm air does not rise in the model. \citet{bian2025} also assume a constant
+        air density and leave out buoyancy, because the air that the ventilation pushes in is much stronger.
 \end{itemize}
 
-\section{Mesh study}
-In the very first setup I used a mesh with 10~cm cells. To check if this is good enough for our model, I
-simulated two different scenarios with 15, 10 and 8~cm cells and compared the results at 600~s with the 8~cm
-mesh (\tref{tab:mesh}). The table below shows the difference of the velocity in the whole room and of the
-\cotwo{} at 1.6~m height. I checked the \cotwo{} with two numbers. The first one is the same as in the paper,
-which includes the 400~ppm of the outdoor air. The second one uses only the \cotwo{} above the outdoor level,
-which is why its error is larger. The last column is the total \cotwo{} in the room divided by the value
-of the 8~cm mesh. The 8~cm mesh (856,284 cells) is the reference, so it is not in the table.
+\section{Mesh study with 15, 10 and 8~cm cells}
+Scenario set 1 used a mesh with 10~cm cells. To check whether this is fine enough for the model, two scenarios were
+simulated with 15, 10 and 8~cm cells, and the results at 600~s were compared with the 8~cm mesh (\tref{tab:mesh}). The table
+shows how much the velocity in the whole room differs, and how much the \cotwo{} on the plane of the model differs. The
+\cotwo{} was checked in two ways. The first is the definition of the paper (``paper'' in the table), where the 400~ppm of the
+outdoor air are part of the value. The second counts only the \cotwo{} above the outdoor level (``strict''), so its error
+is larger (\sref{sec:metrics}). The last column is the
+total \cotwo{} in the room divided by the value of the 8~cm mesh. The 8~cm mesh (856,284 cells) is the reference, so it is
+not in the table.
 
 \begin{table}[h]
   \centering
-  \caption{Mesh study, difference to the 8~cm mesh (856,284 cells).}
+  \caption{Mesh study: difference of the 15 and 10~cm meshes to the 8~cm mesh.}
   \label{tab:mesh}
+  \small
   \begin{tabular}{llrrrrr}
     \toprule
-    Scenario & Mesh & Cells & Velocity & Paper metric & \cotwo{} at 1.6~m & Total \cotwo{}\\
+    Scenario & Mesh & Cells & Velocity & \cotwo{} (paper) & \cotwo{} (strict) & Total \cotwo{}\\
     \midrule
     S02 & 15~cm & 132,258 & 25.8\,\% & 5.47\,\% & 47.3\,\% & 1.004\\
         & 10~cm & 438,929 & 22.7\,\% & 4.91\,\% & 42.4\,\% & 0.931\\
@@ -115,32 +163,10 @@ of the 8~cm mesh. The 8~cm mesh (856,284 cells) is the reference, so it is not i
   \end{tabular}
 \end{table}
 
-In the faster scenario S08 the 10~cm mesh has about 30\,\% less \cotwo{} in the room than the 8~cm mesh. The
-differences do not get smaller from the 15~cm to the 10~cm mesh in S08, and they are still large for the 10~cm mesh
-in S02. So this study does not show a mesh-independent solution. I tested these three meshes, and the 8~cm
-mesh is the finest of them. I used it for all simulations after the first setup.
+In the faster scenario S08, the 10~cm mesh has about 30\,\% less \cotwo{} in the room than the 8~cm mesh. The differences
+do not get smaller from the 15~cm to the 10~cm mesh in S08, and they are still large for the 10~cm mesh in S02. So this
+study does not show a mesh-independent solution. The 8~cm mesh is the finest of the three meshes, and it was used for all
+simulations after scenario set 1.
 
-I also looked at $y^+$, which tells how well the first cell at the wall fits to the wall functions. On the
-8~cm mesh it is between 2 and 140 for S02 and between 21 and 571 for S08, and the mean values are 42 and 163.
-The wall functions of OpenFOAM work for small as well as for large values, so I use them without changes.
-
-\section{All windows and doors}
-\label{sec:allopen}
-In the real room all 8 windows and both doors can be opened, so the second setup with three windows is not
-enough. So I simulated a third setup:
-\begin{itemize}
-  \item each window is closed, or air comes in through it, or air goes out through it;
-  \item air comes in with a speed between 0.2 and 2.0~m/s;
-  \item each door is open or closed;
-  \item in every scenario air comes in through at least one window and can go out through a door or another
-        window.
-\end{itemize}
-There are 40 new scenarios, 10 for each of the four combinations of the two doors. 32 of them are for
-training and 8 for testing. Together with the 28 scenarios of the second setup this gives 68 scenarios. The
-OpenFOAM settings are the same as before, and the airflow of the first 150~s is saved every second
-(\cref{ch:dataset}). The model also gets the information which windows and doors are open.
-
-According to the plan, six windows (W1, W2, W3, W4, W6 and W7) and both doors get a sensor, and the windows
-W5 and W8 stay closed. Six of the 40 new scenarios have exactly these two windows closed, and all 28 scenarios
-of the second setup fit to this plan as well (with door~2 closed). The results of the model trained on all 68
-scenarios are in \cref{ch:results}.
+The $y^+$ tells how well the first cell at the wall fits the wall functions. On the 8~cm mesh it is between 2 and 140
+for S02 and between 21 and 571 for S08, and the mean values are 42 and 163. The wall functions were used without changes.

@@ -1,45 +1,58 @@
-\chapter{Conclusion and outlook}
+\chapter{Conclusion}
 \label{ch:conclusion}
 
 \section{Summary}
-In this thesis I used the method of \citet{bian2025} for classroom 1-130 of our university, which is
-ventilated through windows. I used only open-source software for the simulations. These are the main results:
+This thesis forecasts the \cotwo{} in classroom 1-130 of Frankfurt University of Applied Sciences, which is aired through
+windows and doors. A neural operator, trained on simulation data, forecasts the \cotwo{} of the next 3~minutes from the
+\cotwo{} of the last 6~minutes. Only open-source software was used for the simulations. These are the main results:
 \begin{itemize}
-  \item I could reproduce the paper with its own code and data. My ensemble has an error of 11.46\,\% and the
-        paper 10.90\,\%.
-  \item The method works with OpenFOAM. All steps from the room geometry to the trained model run from
-        scripts.
-  \item My \cotwo{} solver is within about 2\,\% of the \cotwo{} of OpenFOAM when the airflow is saved every
-        second. With a save every 10~s the difference was up to 45\,\% in scenarios with fast air. I built
-        the dataset again with this correction.
-  \item The error of the model is about 3 times smaller than persistence for the transition runs in the
-        definition of the paper (4.4 times above the outdoor level) and about 10 times smaller for the direct
-        runs (in both definitions). The model trained on the corrected data is a little better on the
-        corrected test data.
-  \item The final model, trained on 52 of the 68 scenarios with all windows and doors, has an error of 0.14\,\%
-        on 16 scenarios it had never seen, in the definition of the paper (0.40\,\% above the outdoor level).
-        Persistence has 0.44\,\% (1.77\,\%).
-  \item With only the eight sensor stations of the room, which stand at the walls, a second model has an error of
-        about 5 to 6\,\% in the same definition in the simulation, and its warning finds about 80 to 90\,\% of the
-        cases where the \cotwo{} passes 700 or 800~ppm within 3~minutes. A sensor in the middle of the room
-        improves this clearly, and one already stands there.
-  \item The simulations run 2.7 times faster on 4 cores. A GPU solver that I wrote was not faster and too
-        different from OpenFOAM, and training without simulation data was not accurate enough
-        (\cref{ch:notused}).
+  \item To check the training pipeline, the method was run on a published case study, a classroom with ceiling vents
+        \citep{bian2025}, with the published code and data. The ensemble trained on the lab computer has an error of 11.46\,\%.
+        The publication reports 10.90\,\%.
+  \item The method works with OpenFOAM. All steps from the room geometry to the trained model run from scripts.
+  \item A \cotwo{} solver on the GPU computes the \cotwo{} for 30~minutes from 10~minutes of airflow. The airflow simulations
+        run 2.7 times faster on 4 cores.
+  \item A second model uses only the \cotwo{} at nine sensor stations. It has an error of 4.6\,\%. A warning for the limits of
+        700 and 800~ppm finds 91\,\% and 85\,\% of the events (\cref{ch:sensors}).
+  \item A GPU solver for the airflow and training without simulation data were tested. They were not used, because they were
+        not faster or not accurate enough (Appendix~\ref{app:alternatives}).
 \end{itemize}
+
+\section{Answers to the research questions}
+\begin{enumerate}
+  \item \emph{How accurate is the forecast?} On 16 scenarios that it had never seen, the model trained on scenario sets 2 and 3 has an error of
+        0.14\,\% in the definition of the paper and 0.40\,\% in the strict definition. Persistence, the forecast that the
+        \cotwo{} stays as it is now, has 0.44\,\% and 1.77\,\%. So the model is 3.1 and 4.4 times better. For the direct runs,
+        the model is 9 to 10 times better than persistence in both definitions (\cref{ch:results}).
+  \item \emph{Can the training data be produced with open-source software?} Yes. OpenFOAM computes the airflow, and the \cotwo{}
+        solver of this thesis computes the \cotwo{}. When the airflow is saved every second, the \cotwo{} is within about
+        2\,\% of the \cotwo{} of OpenFOAM. With a save every 10~s, the difference was up to 45\,\% in scenarios with fast air.
+        So the dataset was built again. A model trained on the corrected dataset has a slightly smaller error on the corrected
+        test data: 0.046\,\% against 0.049\,\% for the direct runs, in the definition of the paper (\cref{ch:dataset}).
+  \item \emph{How does the error depend on the number of training scenarios?} With 13, 26, 39 and 52 training scenarios, the error
+        of this model is 0.21\,\%, 0.15\,\%, 0.14\,\% and 0.14\,\%. From 39 scenarios on, more scenarios change little
+        (\cref{ch:results}).
+  \item \emph{How well can the sensor stations alone forecast the \cotwo{} of the room?} With the nine sensor stations (eight at
+        the windows and doors and one in the seating area), the error is 4.6\,\% in the definition of the paper in the simulation.
+        With the eight wall stations alone it is 5.8\,\%. The station in the seating area lowers the error of the average \cotwo{}
+        in the seating area from 27.1 to 11.2~ppm (\cref{ch:sensors}).
+  \item \emph{How many events does the warning find?} Without a safety margin, the warning finds 91\,\% of the events at 700~ppm
+        and 85\,\% at 800~ppm, with 4 and 0 false alarms. With a margin of 25~ppm it finds 95\,\% and 94\,\% of the events, with
+        18 and 1 false alarms (\cref{ch:sensors}).
+\end{enumerate}
 
 \section{Limitations}
 \begin{itemize}
-  \item After 150~s the \cotwo{} is calculated with the mean airflow. In scenarios where the air changes a
-        lot, this keeps too much \cotwo{} in the room. In the paper's metric the difference is a few per cent.
+  \item After 150~s the \cotwo{} is calculated with the mean airflow, because OpenFOAM would need days for the real airflow of
+        the full 30~minutes. At 450~s, the difference to OpenFOAM in the definition of the paper is 3.2\,\% in the fast
+        scenario N28 and 10.2\,\% in the calm scenario N01.
   \item The temperature is not simulated.
   \item The model is tested only against simulations and not against measurements from the room. The sensor
         results are also from simulation, with synthetic sensor data.
 \end{itemize}
 
-\section{Outlook}
+\section{Next steps with real sensor data}
 When the stations in the room deliver data, the forecast can be compared with real measurements for the first
-time (\cref{ch:sensors}), and the existing sensor in the middle of the room can be used right away. Then the
-warning can be tested with the real \cotwo{}. If needed, I would add a few simulations with small window
-openings. In the end the model can be used like in the paper, to tell when the windows should be opened and
-closed.
+time (\cref{ch:sensors}). The existing station in the middle of the room can be used right away. Then the
+warning can be tested with the real \cotwo{}. If needed, simulations with small window openings would be added.
+In the end, the model can be used to tell when the windows should be opened and closed.

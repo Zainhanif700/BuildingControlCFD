@@ -1,329 +1,436 @@
-\chapter{Towards real sensor data}
+\chapter{Sensor network and forecast from sensor stations}
 \label{ch:sensors}
 
-\section{The sensor network}
-A wireless sensor network (WSN) is being installed in classroom 1-130. The sensors are built into stations,
-and one station is placed next to a window or a door. \tref{tab:station} shows what one station measures. The
-air speed sensor gives only the speed and not the direction of the air. The distance sensor is used to see if
-the window or door is open or closed. A station can send its values every 30~s, which is the same time step
-as in my model.
+\section{Sensor network of the classroom}
+A wireless sensor network is being installed in classroom 1-130. Its sensors are built into stations. \tref{tab:station}
+shows what the stations measure. The air speed sensor gives only the speed and not the direction of the air. The distance
+sensor shows whether a window or a door is open or closed. A station can send its values every 30~s, which is the same
+time step as in the model.
 
 \begin{table}[h]
   \centering
-  \caption{Sensors of one station.}
+  \caption{Sensors of the stations.}
   \label{tab:station}
-  \begin{tabular}{lll}
+  \small
+  \begin{tabular}{llll}
     \toprule
-    Sensor & Measures & Used for\\
+    Sensor & Measures & Used for & Where\\
     \midrule
-    SCD41 & \cotwo{}, temperature, humidity & \cotwo{} history of the model\\
-    PAV1015V & air speed & window speed\\
-    VL53L1X & distance & window or door open or closed\\
+    SCD41 & \cotwo{}, temperature, humidity & \cotwo{} history of the model & all stations\\
+    PAV1015V & air speed & window speed & wall stations\\
+    VL53L1X & distance & window or door open or closed & wall stations\\
     \bottomrule
   \end{tabular}
 \end{table}
 
-According to the plan, six of the eight windows (W1, W2, W3, W4, W6 and W7) and both doors get a station,
-so there are eight stations, and all of them measure \cotwo{}, temperature and humidity. The windows W5 and W8
-stay closed. \fref{fig:stations} shows where I assume the stations for now. Each station stands in front of its
-window or door and points at it. The stations send their values to a server, which stores them in a database
-together with the position of each station in the room.
-
-A \cotwo{} sensor already stands in the middle of the room, right next to the projector, and it is running. It
-is an older station and belongs to another system, but its data can be read in the same way. The exact position
-and height are not known yet.
+According to the plan, six of the eight windows (W1, W2, W3, W4, W6 and W7) and both doors get a station. These eight wall
+stations measure \cotwo{}, temperature, humidity, air speed and distance. The windows W5 and W8 stay closed. Each wall
+station stands 0.3~m in front of the middle of its window or door, at a height of 1.6~m, and points at it. The ninth station
+stands in the seating area, in the middle of the room, next to the projector. It measures \cotwo{}, temperature and humidity.
+It belongs to an older system, but its data can be read in the same way. \fref{fig:stations} shows the nine stations. All
+stations send their values to a server, which stores them in a database together with the position of each station in the room.
 
 \begin{figure}[h]
   \centering
-  \includegraphics[width=0.9\textwidth]{sensor_stations.png}
-  \caption{Sensor stations in classroom 1-130.}
+  \includegraphics[width=0.85\textwidth]{sensor_stations.png}
+  \caption{Sensor stations in classroom 1-130: eight wall stations (dots) and one station in the seating area (star).}
   \label{fig:stations}
 \end{figure}
 
-\section{Data flow}
-The model was trained on simulated \cotwo{} maps. To use it with the real sensors, the data has to go through
-these steps:
-\begin{enumerate}
-  \item The stations measure the \cotwo{}, the air speed and the distance and send them to the server.
-  \item A reader gets the values from the server, from the database or from an exported file.
-  \item A mapper brings the values into the form of the model. It puts them on the 30~s time steps, decides
-        from the distance if a window is open, assigns each station to its window or door and converts the
-        measured air speed into the window speed of the model.
-  \item The model predicts the \cotwo{} of the next 3~minutes.
-  \item The forecast is shown or used to decide about the windows.
-\end{enumerate}
-The reader and the mapper are separate, so the rest does not change if the data comes from a file first and
-from the database later.
+\section{From the sensor stations to the warning: steps and interfaces}
+\fref{fig:dataflow} shows how the data goes from the stations to the warning, and \tref{tab:interfaces} lists what goes
+into and out of each step. The real data and the synthetic data (\sref{sec:synthetic}) take the same path from the reader
+on, so the whole chain can be tested. The reader and the mapper are separate programs, so
+the rest does not change if the data comes from a file first and from the database later.
 
-\section{Differences between the sensors and the model}
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\textwidth]{data_flow.png}
+  \caption{Data flow from the sensor stations to the warning. The numbers give the order of the steps. The synthetic data
+  path (top) is used for all tests.}
+  \label{fig:dataflow}
+\end{figure}
+
+\begin{table}[htbp]
+  \centering
+  \caption{Interfaces of the data flow.}
+  \label{tab:interfaces}
+  \small
+  \begin{tabular}{>{\raggedright}p{2.6cm}>{\raggedright}p{5.2cm}>{\raggedright\arraybackslash}p{5.6cm}}
+    \toprule
+    Step & Input & Output\\
+    \midrule
+    Stations & \cotwo{} [ppm], air speed [m/s] and distance [mm], measured at the station & values every 30~s\\
+    Server and database & values of all stations & records with time, station and position of the station\\
+    Reader & server export, older CSV file or database & the same records, in one format\\
+    Mapper & records & per station 12 \cotwo{} values (last 6~minutes, 30~s apart); 8 window speeds; 2 door states\\
+    Sensor model & \cotwo{} of the stations (last 6~minutes), window speeds, door states, number of people & \cotwo{} forecast, 6 maps (next 3~minutes)\\
+    Warning rule & forecast of the average \cotwo{} in the seating area & warning for the limits 700 and 800~ppm\\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+The mapper does four things. It puts the records on the 30~s time steps. It decides that a window or a door is open if
+the measured distance is larger than 100~mm (an assumed value). It assigns each station to its window or door. And it
+converts the measured air speed into the window speed of the model with a factor that is 1.0 until the real opening size is
+known. A window that is closed gets the speed 0.
+
+The other steps are simple. The reader takes the records from the server export, from an older CSV file or from the
+database. The sensor model (\sref{sec:sensormodel}) gets the output of the mapper and the number of people, and forecasts the \cotwo{} map of the next
+3~minutes. The warning rule (\sref{sec:warning}) takes the forecast of the average \cotwo{} in the seating area and compares
+it with the limits of 700 and 800~ppm. Each step has a fixed input and output (\tref{tab:interfaces}), so a step can be tested
+alone. It can also be replaced without a change in the other steps.
+
+\FloatBarrier
+\section{What the stations measure and what the model needs}
 \begin{itemize}
-  \item The model of \cref{ch:model} uses the \cotwo{} history at 900 points of a plane. The sensors give only
-        eight points near the windows and doors. The network can work with any set of points, so I trained a
-        second model, the \emph{sensor model}, which only gets the history at the station positions. It still
-        has to forecast the \cotwo{} for the whole room.
-  \item The sensor measures the air speed at one place of a window. The model needs the amount of air that
+  \item The model of \cref{ch:model} uses the \cotwo{} history at 900 points of a plane. The stations give only nine points:
+        eight near the windows and doors and one in the seating area. The network can work with any set of points, so a
+        second model was trained, the \emph{sensor model} (\sref{sec:sensormodel}), which only gets the history at the
+        station positions. It still has to forecast the \cotwo{} for the whole room.
+  \item The air speed sensor measures the speed at one place of a window. The model needs the amount of air that
         comes in through the whole opening. In winter the windows are only tilted, so the opening is much
         smaller than in the simulations. The measured speed has to be converted.
   \item The air speed sensor does not show if air comes in or goes out through a window.
-  \item The number of people is not measured yet.
-  \item Temperature and humidity are measured, but the model does not use them.
+  \item The number of people is an input of the model. The stations do not count people, so the number is given to the model.
+  \item The stations also measure temperature and humidity. The model does not need them.
 \end{itemize}
-I checked these points in \cref{sec:sensorchecks}.
+These points are checked in \sref{sec:sensorchecks}.
 
-\section{Synthetic sensor data}
-Until the real stations deliver data, I produce sensor data from my simulations. I take the \cotwo{} at the
-positions of the stations every 30~s and add noise of 10~ppm, as a real \cotwo{} sensor has. I add the window
-speeds, the open and closed states and the number of people in the same format as the real data, with the
-values multiplied by $10^6$ as on the server. With this data the whole chain from the stations to the forecast
-can be tested before the real data comes.
+\section{Sensor model: forecast of the whole room from nine stations}
+\label{sec:sensormodel}
+The sensor model is the forecast model of \cref{ch:model} with two changes. First, its only \cotwo{} input is the history
+at the nine station positions: there are no history tokens at 900 points of the plane and no \cotwo{} history at the query
+points. Second, the forecast does not start from the \cotwo{} at the query point, but from the mean of the newest station
+values,
+\begin{equation}
+  \bar{c}_{\mathrm{st}}(t)=\frac{1}{9}\sum_{s=1}^{9}c(\mathbf{x}_s,t).
+  \label{eq:stationmean}
+\end{equation}
+In \eref{eq:stationmean}, $c(\mathbf{x}_s,t)$ is the \cotwo{} value of station $s$ at time $t$, and $\mathbf{x}_s$ is the point of
+the plane that is nearest to station $s$. The mapping of the sensor model is
+\begin{equation}
+  \mathcal{G}^{\mathrm{sens}}_\theta:\;\Big(\big(c(\mathbf{x}_s,\,t-j\,\Delta t)\big)_{s=1..9,\;j=0..11},\;\mathbf{w},\;\mathbf{d},\;n_p\Big)
+  \;\longmapsto\;\big(\hat{c}(\mathbf{x}_i,\,t+k\,\Delta t)\big)_{i=1..N_x,\;k=1..6}.
+  \label{eq:sensormap}
+\end{equation}
+In \eref{eq:sensormap}, $\mathcal{G}^{\mathrm{sens}}_\theta$ is the network with the parameters $\theta$, and $\mathbf{w}$, $\mathbf{d}$
+and $n_p$ are the window speeds, the door states and the number of people of \eref{eq:operator}. The index $s$ numbers the nine
+stations, $j$ the 12 past values (6~minutes, $\Delta t=30$~s) and $i$ the $N_x$ points of the plane. The index $k$ numbers the
+6 future maps, and $\hat{c}$ is the forecast. The forecast is
+\begin{equation}
+  \hat{c}(\mathbf{x}_i,t+k\Delta t)=\bar{c}_{\mathrm{st}}(t)+s_c\,\mu_k(\mathbf{x}_i).
+  \label{eq:sensorforecast}
+\end{equation}
+In \eref{eq:sensorforecast}, $\bar{c}_{\mathrm{st}}(t)$ is the mean of \eref{eq:stationmean}, $\mu_k(\mathbf{x}_i)$ is the output of the network
+for point $i$ and future map $k$, and $s_c$ is the scale of \cref{ch:model}. The query token of a point has only the Fourier
+features of its position.
+The context has 20 tokens: the 9 station tokens and the 11 condition tokens of the forecast model. The blocks, the width, the
+heads and the output are the same as in the forecast model. The model does not get the time $\tau$ since the last window
+change. In training, Gaussian noise with a standard deviation of 10~ppm is added to the station values.
 
-To get a time series like a real lecture, I build the \cotwo{} for a changing number of people. \cotwo{} is
-carried by the air without changing it, and the flow in a scenario does not change. Then the \cotwo{} for a
-changing number of people is the simulated response to a constant number of people, shifted in time and added
-up for every change. For the lecture below I assumed 5 people at the start, 25 after 5~minutes, 45 after
-10~minutes and 25 after 25~minutes, and a starting level of 420~ppm.
+\section{Synthetic sensor data and the synthetic lecture}
+\label{sec:synthetic}
+Sensor data is produced from the simulations. The \cotwo{} at the positions of the nine stations is taken every 30~s and
+noise of 10~ppm is added, like the noise of a real \cotwo{} sensor. The air speed and the distance (300~mm for an open window or door,
+20~mm for a closed one) are written in the same columns as the real data, with the values multiplied by $10^6$ as on the
+server. With this data the whole chain from the stations to the forecast can be tested.
 
-\section{Test setup}
-The sensor model was trained on the 52 training scenarios and tested on 16 scenarios it had never seen. Because
-this split can be lucky or unlucky, I repeated the tests on three other random splits of the 68 scenarios. I
-report the error as in \cref{ch:model}, in the definition of the paper, which adds the 400~ppm of the outdoor air.
-Because this makes all errors look small, I add two numbers that are easier to understand:
+A real lecture has a changing number of people, so the \cotwo{} is built for a changing number. The air only carries the
+\cotwo{} along, and the flow of a scenario stays the same. So the \cotwo{} for a changing number of people is the sum of the
+simulated responses to a constant number of people, each shifted in time to the moment of the change. For the lecture below,
+5 people at the start, 25 after 5~minutes, 45 after 10~minutes and 25 after 25~minutes were assumed, with a starting level of
+420~ppm. The sensor model of the lecture does not get the number of people and does not use the direction of the air, because
+the stations do not measure them.
+
+\section{Test setup and error measures}
+The sensor models of the tests in this chapter are ensembles of 3 networks that were trained for 5,000 steps, the same as
+in the basic setting of Appendix~\ref{app:sensortests}. They were trained on the 52 training scenarios and tested on 16 scenarios they had
+never seen. Because one split can be lucky or unlucky, the tests were made on three random splits of the 68 scenarios. The
+error is reported as in \sref{sec:metrics}, in the definition of the paper, which includes the 400~ppm of the outdoor air. These
+400~ppm make all errors look small, so three more numbers are given:
 \begin{itemize}
+  \item the strict error, which counts only the \cotwo{} above the outdoor level,
   \item the error of the average \cotwo{} in the seating area in ppm, and
-  \item a warning test. The model warns if its forecast for the next 3~minutes reaches a limit minus a safety
-        margin. I count how many of the real cases, where the \cotwo{} in the seating area passes the limit
-        within 3~minutes, the model finds, and how many false alarms it gives.
+  \item a warning test, defined in \sref{sec:metrics}: the number of events that the model finds and the number of false
+        alarms it gives.
 \end{itemize}
-As reference I use persistence, which says that the \cotwo{} stays as it is now. Persistence uses the true
-\cotwo{} map of now, which the sensors do not have, so it is only a reference.
+As a reference, persistence is used: it says that the \cotwo{} stays as it is now. Persistence uses the true \cotwo{} map of
+now, which the sensors do not have, so it is only a reference. For comparison, the same tests were made with the eight wall
+stations alone (\sref{sec:gain}).
 
-\section{Results with the eight stations}
-With the eight real stations the error is about 5 to 6\,\% in the definition of the paper (5.3 to 6.5\,\% on the
-three random splits). The error of the average \cotwo{} in the seating area is about 20 to 26~ppm, where the
-average level is about 520~ppm. In the stricter measure of \cref{ch:model}, which counts only the \cotwo{} above
-the outdoor level, the error over the plane at 1.6~m is about 32\,\% on the three random splits. For the model of the paper, which I reproduced, the same measure gives 29.8\,\% (\cref{ch:repro}). The sensor
-model has a larger error than the model with the full map (0.40\,\%), because the stations stand at the walls, where the
-air is mostly fresh, and they hardly see the middle of the room, where the people sit.
+\section{Forecast accuracy of the sensor model}
+With the nine stations, the error is 4.5 to 4.7\,\% in the definition of the paper on the three random splits. The error of the
+average \cotwo{} in the seating area is 8.7, 10.7 and 14.3~ppm, where the average level is 538 to 555~ppm. In the strict
+definition (\sref{sec:metrics}), the error over the plane is 24.8 to
+26.3\,\%. The benchmark case study has 29.8\,\% in this definition (\sref{sec:benchmark}). The model with the full map (trained on sets 2 and 3) has
+0.40\,\%. The sensor model has a larger error. It sees only nine points of the room, not the whole map.
 
 \fref{fig:sensorN14} shows the sensor model for the test scenario N14, where the windows W1, W3 and W6 and door~1
-are open. The model only gets the \cotwo{} at the eight stations, which are the stars. The maps at the top show the
-\cotwo{} at 1.6~m height after 9~minutes. The forecast has the same shape as the simulation, and the difference is
-at most about 15~ppm. The average \cotwo{} in the seating area is forecast with a mean error of 0.5~ppm.
+are open. For the \cotwo{}, the model of the third random split only sees the nine stations, which are the stars. The maps at the top
+show the \cotwo{} after 9~minutes. The forecast has the same shape as the simulation, and the difference is at most about 20~ppm.
+The average \cotwo{} in the seating area is forecast with a mean error of 3.5~ppm, against 0.2~ppm for persistence. Over all samples
+of N14, the error is 1.75\,\% in the definition of the paper and 16.95\,\% in the strict definition, lower than the errors of
+the whole test set. The figure was made with 40 people.
 
 \begin{figure}[htbp]
   \centering
   \includegraphics[width=\textwidth]{sensor_overview_N14.png}
-  \caption{Sensor model, test scenario N14: forecast of the \cotwo{} in the whole room from the eight stations.}
+  \caption{Sensor model, test scenario N14: forecast of the \cotwo{} in the whole room from the nine stations.}
   \label{fig:sensorN14}
 \end{figure}
 
 \tref{tab:compare} puts the numbers next to each other. Both definitions are shown, because the 400~ppm of outdoor
 air makes the errors in the definition of the paper much smaller. In the strict definition the paper does not give
-a value. For my reproduction of the paper I calculated 29.8\,\%, and my sensor model has about 32\,\%, so the two
-values are close. The difference is not large, although the sensor model sees only eight stations and the
-reproduced model sees 7,492 points of the room. The two problems are different, so I use this only for orientation
-and not as a direct comparison.
+a value. The sensor model sees only nine points of the room, and the model of the benchmark case study sees 7,492 points of
+the plane. The two problems are different, so the comparison is only used for orientation.
 
 \begin{table}[h]
   \centering
-  \caption[Comparison with the paper.]{Errors for the next 3~minutes on the test data.}
+  \caption[Comparison with the paper.]{Relative error of the forecast for the next 3~minutes on the test data, in the two
+  definitions of \sref{sec:metrics}. The code of Bian et al. is the benchmark case study (\sref{sec:benchmark}). The sensor model
+  is the mean of the three random splits. The whole-map model sees all points of the plane.}
   \label{tab:compare}
   \small
   \begin{tabular}{lrr}
     \toprule
-    Model & Definition of the paper & Strict (above the outdoor level)\\
+    & \multicolumn{2}{c}{Relative error}\\
+    \cmidrule(lr){2-3}
+    Model & Definition of the paper & Strict definition\\
     \midrule
-    Paper (Bian et al.) & 10.9\,\% & not given\\
-    My reproduction of the paper & 11.46\,\% & 29.8\,\%\\
-    Sensor model, eight stations & about 5 to 6\,\% & about 32\,\%\\
-    Main model with the whole map & 0.14\,\% & 0.40\,\%\\
+    Bian et al., reported in the paper & 10.9\,\% & not given\\
+    Bian et al., code run on the lab computer & 11.46\,\% & 29.8\,\%\\
+    Sensor model, nine stations & 4.6\,\% & 25.7\,\%\\
+    Whole-map model, scenario sets 2 and 3 & 0.14\,\% & 0.40\,\%\\
     \bottomrule
   \end{tabular}
 \end{table}
 
-I also tried to improve the sensor model. I used a longer history (12 and 20~minutes), spread the station values
-over the whole room, changed the loss, used smaller networks, added more noise and gave the model physical
-numbers such as the fresh-air flow. These changes gave at most about one percentage point. More training scenarios
-gave the same result. The numbers of these tests are in Appendix~\ref{app:sensortests}.
+\FloatBarrier
+\section{Effect of adding one more station in the seating area}
+\label{sec:gain}
+The nine stations are the eight wall stations plus one station in the seating area. \tref{tab:gain} and \tref{tab:gainwarn} compare
+the two on the same three random splits, with the same settings.
 
-\section{A sensor in the middle of the room}
-To test this, I added virtual sensors in the seating area to the simulation. \tref{tab:virtual} shows the result.
+The eight wall stations sit at the windows and doors, where the air is mostly fresh. They hardly see the middle of the room,
+where the people sit. The new station measures exactly there. It lowers the error of the average \cotwo{} in the seating area
+from 27.1 to 11.2~ppm. The strict error falls from 32.2 to 25.7\,\%.
+
+The rows of \tref{tab:gain} are four ways to measure the error. The first two are relative errors in percent, in the definition
+of the paper and in the strict definition (\sref{sec:metrics}). The third is the error of the forecast of the average \cotwo{}
+in the seating area, in ppm. The fourth is the same for the whole plane: the error of the forecast of the average \cotwo{} over
+all points of the plane, in ppm.
+
+The warning also gets better (\sref{sec:warning}). At 700~ppm with no margin, the nine stations find 53 of the 58 events with
+4 false alarms. The eight stations find 41 events with 9 false alarms. With a margin of 50~ppm, the nine stations find 56
+events with 34 false alarms, and the eight stations find 53 with 32. The events and the false alarms are counted over the three
+splits together. Persistence gives no warning, so it is not in \tref{tab:gainwarn}.
+
+In the tests, the station in the seating area gets the simulated \cotwo{} plus noise, like all other stations.
 
 \begin{table}[h]
   \centering
-  \caption[Virtual sensors in the seating area.]{Virtual sensors in the seating area (simulation only), on the
-  16 test scenarios of the first split. The warning column gives the cases found out of 15 where the \cotwo{}
-  passes 700~ppm.}
-  \label{tab:virtual}
+  \caption[Errors with eight and with nine stations.]{Errors of the forecast with eight wall stations and with nine stations:
+  mean of the three random splits. Persistence is only a reference.}
+  \label{tab:gain}
   \small
-  \begin{tabular}{p{4.6cm}>{\raggedleft\arraybackslash}p{2.6cm}>{\raggedleft\arraybackslash}p{2.9cm}>{\raggedleft\arraybackslash}p{2.2cm}}
+  \begin{tabular}{>{\raggedright}p{6.6cm}rrr}
     \toprule
-    Setup & Error, definition of the paper & Seating-area error [ppm] & Warning found\\
+    Error & Eight stations & Nine stations & Persistence\\
     \midrule
-    Eight stations & 6.3\,\% & 26.5 & 13 of 15\\
-    Plus one sensor in the middle & 5.0\,\% & 11.4 & 14 of 15\\
-    Plus a grid of 16 sensors & 3.6\,\% & 3.5 & 14 of 15\\
-    Persistence (true map) & 0.5\,\% & 2.0 & 14 of 15\\
+    Relative error, definition of the paper & 5.8\,\% & 4.6\,\% & 0.7\,\%\\
+    Relative error, strict definition & 32.2\,\% & 25.7\,\% & 2.4\,\%\\
+    Seating area: average \cotwo{} [ppm] & 27.1 & 11.2 & 3.2\\
+    Whole plane: average \cotwo{} [ppm] & 13.0 & 7.6 & 2.8\\
     \bottomrule
   \end{tabular}
 \end{table}
 
-One sensor in the middle lowers the error of the average \cotwo{} in the seating area from 26.5 to 11.4~ppm. The
-place hardly matters. A sensor in the middle, on the door side, on the window side or at the back of the seating
-area gave about the same result. Only one place on the blackboard side gave no gain. The \cotwo{} there follows the average of the
-seating area poorly: over all 68 scenarios the squared correlation with the seating average is 0.35, against 0.76
-to 0.87 at the other four places. The existing sensor stands next to the projector. The virtual sensors read the exact simulated
-\cotwo{} plus noise; the real sensor will show how large its noise is.
+\begin{table}[h]
+  \centering
+  \vspace{8pt}
+  \caption[Warning test with eight and with nine stations.]{Warning test with eight wall stations and with nine stations.
+  Events and false alarms are summed over the three random splits.}
+  \label{tab:gainwarn}
+  \small
+  \begin{tabular}{rrrrrrr}
+    \toprule
+    & & & \multicolumn{2}{c}{Events found} & \multicolumn{2}{c}{False alarms}\\
+    \cmidrule(lr){4-5}\cmidrule(lr){6-7}
+    Limit [ppm] & Margin [ppm] & Events & Eight & Nine & Eight & Nine\\
+    \midrule
+    700 & 0 & 58 & 41 & 53 & 9 & 4\\
+    700 & 50 & 58 & 53 & 56 & 32 & 34\\
+    800 & 0 & 33 & 23 & 28 & 0 & 0\\
+    800 & 50 & 33 & 29 & 32 & 3 & 8\\
+    \bottomrule
+  \end{tabular}
+\end{table}
 
-\section{Warning}
-The warning answers one question: will the average \cotwo{} in the seating area pass 700~ppm (or 800~ppm) within the
-next 3~minutes? The model warns when its forecast reaches the limit minus a margin. The margin is a safety gap: with
-a margin of 50~ppm at the limit of 800~ppm, the model already warns when it forecasts 750~ppm. A case is a
-moment in a test scenario at which the \cotwo{} in the seating area really passes the limit within the next
-3~minutes. A false alarm is a warning at a moment without a real case.
+\FloatBarrier
+\section{Warning rule: events found and false alarms}
+\label{sec:warning}
+\medskip\noindent\textbf{Warning rule.}
+The warning shows whether the average \cotwo{} in the seating area will pass 700~ppm (or 800~ppm) within the
+next 3~minutes. For a limit $L$ and a safety margin $m$, the model warns at a sample if the largest forecast of the
+average \cotwo{} in the seating area for the next 3~minutes reaches $L-m$ (\eref{eq:warn}). With a margin of 50~ppm at the
+limit of 800~ppm, the model already warns when it forecasts 750~ppm.
 
-\tref{tab:warning} shows the result on three random splits, with 58 cases at 700~ppm and 33 at 800~ppm. Without a
-margin the model finds 71\,\% of the cases at 700~ppm and 70\,\% at 800~ppm. With a margin of 50~ppm it finds
-91\,\% and 88\,\%, but it also gives more false alarms. The margin should not be chosen on the same data that is
-tested. When I chose it on two splits and counted on the third, the model found 88\,\% at 700~ppm and 79\,\% at
-800~ppm. The best margin is different on each split, so it has to be checked again with real data.
+An event is a moment in a test scenario at which the \cotwo{} in the seating area really passes the limit within the next
+3~minutes. If the model warns at such a moment, the event is found. If it does not, the event is missed. A warning at a
+moment without an event is a false alarm. The detection rate is the share of the events that is found, and the false-alarm
+rate is the share of the moments without an event that has a warning (\sref{sec:metrics}). A larger margin finds more events
+and gives more false alarms. Every sample is judged alone, without the samples before it.
+
+\medskip\noindent\textbf{Test on a selection of samples.}
+\tref{tab:warning} shows the result on three random splits. Every fourth sample of the 16 test scenarios of each split is
+used, which are 528 samples with 58 events at 700~ppm and 33 at 800~ppm. Without a margin, the model finds 53 of the 58
+events at 700~ppm (91\,\%) and 28 of the 33 events at 800~ppm (85\,\%), with 4 and 0 false alarms. A margin of 25~ppm finds
+more events (95\,\% and 94\,\%) at the cost of more false alarms. The best margin depends on the room and on the sensors. It
+can be set for each room.
 
 \begin{table}[h]
   \centering
-  \caption[Warning test.]{Warning test on three random splits, simulation only.}
+  \caption[Warning test.]{Warning test on three random splits (every fourth sample), nine stations, simulation only.}
   \label{tab:warning}
   \small
-  \begin{tabular}{p{6.2cm}>{\raggedleft\arraybackslash}p{2.3cm}>{\raggedleft\arraybackslash}p{1.6cm}>{\raggedleft\arraybackslash}p{2.2cm}}
+  \begin{tabular}{rrrrrr}
     \toprule
-    Rule & Cases found & Missed & False alarms\\
+    Limit [ppm] & Margin [ppm] & Events & Found & Missed & False alarms\\
     \midrule
-    700~ppm, no margin & 41 of 58 & 17 & 9\\
-    700~ppm, margin 50~ppm & 53 of 58 & 5 & 32\\
-    800~ppm, no margin & 23 of 33 & 10 & 0\\
-    800~ppm, margin 50~ppm & 29 of 33 & 4 & 3\\
-    700~ppm, margin chosen on the other splits & 51 of 58 & 7 & 25\\
-    800~ppm, margin chosen on the other splits & 26 of 33 & 7 & 8\\
+    700 & 0 & 58 & 53 & 5 & 4\\
+    700 & 25 & 58 & 55 & 3 & 18\\
+    700 & 50 & 58 & 56 & 2 & 34\\
+    700 & 75 & 58 & 57 & 1 & 58\\
+    800 & 0 & 33 & 28 & 5 & 0\\
+    800 & 25 & 33 & 31 & 2 & 1\\
+    800 & 50 & 33 & 32 & 1 & 8\\
+    800 & 75 & 33 & 32 & 1 & 15\\
     \bottomrule
   \end{tabular}
 \end{table}
 
-The counts above are small, so I also counted every 30-second step of the test scenarios on the three random
-splits. A run of 30~minutes has 61 \cotwo{} maps, one every 30~s. One step needs 6~minutes of history and
-3~minutes of future, which are 18 maps, so a run gives $61-18+1=44$ steps (\cref{ch:dataset}). The 16 test
-scenarios of one split give $16\times44=704$ steps, and the three splits together give 2,112 steps. For each step I
-look at the simulation and check if the average \cotwo{} in the seating area passes the limit within the next
-3~minutes. At 700~ppm this is true in 242 steps, which are the real cases, and not true in the other 1,870 steps.
-At 800~ppm the numbers are 118 and 1,994. The model should warn in the first group and stay quiet in the second.
-\tref{tab:rate} shows the share of the real cases that the model finds and the share of the other steps
-with a false alarm. Without a margin the model finds about 70\,\% of the cases and gives few false alarms. With a
-margin it finds about 87 to 92\,\%, and the false alarms rise by about 2 to 3 percentage points. So for 20 more
-real cases found out of 100, about 2 to 3 more steps out of 100 have a false alarm.
+\medskip\noindent\textbf{Test on all samples.}
+The counts above are small, so every sample of the test scenarios on the three random splits was also counted.
+A run of 30~minutes has 61 \cotwo{} maps, one every 30~s. One sample needs 6~minutes of history and 3~minutes of future,
+which are 18 maps. So a run gives $61-18+1=44$ samples (\cref{ch:dataset}). The 16 test scenarios of one split give
+$16\times44=704$ samples. The three splits together give 2,112 samples.
+
+For each sample, the simulation shows whether the average \cotwo{} in the seating area passes the limit within the next
+3~minutes. At 700~ppm this is true in 242 samples. These are the events. It is not true in the other 1,870 samples. At 800~ppm
+the numbers are 118 and 1,994. The model should warn in the first group and stay quiet in the second. \tref{tab:rate} shows the
+detection rate, which is the share of the events that the model finds, and the false-alarm rate, which is the share of the
+other samples with a warning. Without a margin, the model finds 86\,\% of the events at 700~ppm and 87\,\% at 800~ppm, with
+less than 1\,\% false alarms. With a margin of 25~ppm, it finds 97\,\% and 94\,\%, and the false alarms rise to 2.5\,\% and
+0.5\,\%.
 
 \begin{table}[h]
   \centering
-  \caption[Found and false alarms.]{Warning with a margin, counted over every 30-second step of the test scenarios.}
+  \caption[Found and false alarms.]{Warning with a margin, counted over every sample (one per 30~s) of the test scenarios, nine stations.}
   \label{tab:rate}
   \small
-  \begin{tabular}{llrr}
+  \begin{tabular}{rrrr}
     \toprule
-    Limit & Margin & Found & False alarms\\
+    Limit [ppm] & Margin [ppm] & Detection rate [\%] & False-alarm rate [\%]\\
     \midrule
-    700~ppm & 0~ppm & 67.4\,\% & 1.7\,\%\\
-    700~ppm & 30~ppm & 86.8\,\% & 3.4\,\%\\
-    700~ppm & 40~ppm & 90.5\,\% & 4.5\,\%\\
-    800~ppm & 0~ppm & 70.3\,\% & 0.2\,\%\\
-    800~ppm & 70~ppm & 87.3\,\% & 2.2\,\%\\
-    800~ppm & 80~ppm & 91.5\,\% & 2.9\,\%\\
+    700 & 0 & 85.5 & 0.7\\
+    700 & 25 & 97.1 & 2.5\\
+    700 & 50 & 99.2 & 5.9\\
+    700 & 75 & 100 & 10.4\\
+    800 & 0 & 87.3 & 0.2\\
+    800 & 25 & 94.1 & 0.5\\
+    800 & 50 & 96.6 & 1.6\\
+    800 & 75 & 97.5 & 3.5\\
     \bottomrule
   \end{tabular}
 \end{table}
 
-The margins in \tref{tab:rate} are chosen on the same samples that are counted, so these numbers are better than
-what to expect with new data.
+\medskip\noindent\textbf{Test scenarios with W5 and W8 closed, as in the sensor plan.}
+In the real room the windows W5 and W8 stay closed, but many of the hard test scenarios open them. The test scenarios with
+these two windows closed are 8, 11 and 10 of the 16 test scenarios on the three splits. For them, the error is 4.3 to 4.8\,\%
+in the definition of the paper and 15.6 to 21.0\,\% in the strict definition. Without a margin, the warning finds 54 of the
+61 events at 700~ppm (89\,\%) with 4 false alarms, and 28 of the 31 events at 800~ppm (90\,\%) with no false alarm. With a margin
+of 50~ppm it finds 59 of 61 (97\,\%) and 30 of 31 (97\,\%), with 34 and 9 false alarms.
 
-I also tried another rule instead of the margin. It looks at how much the five networks disagree and warns when
-the forecast plus 1.5 times this spread reaches the limit. At 700~ppm and 87\,\% found it has 2.6\,\% false alarms
-instead of 3.4\,\% with the margin. In all other cases it was not better than the margin.
-
-In the real room the windows W5 and W8 stay closed, but many of my hard test scenarios open them. In the test
-scenarios where they are closed, the error is about 5\,\% in the definition of the paper, and with a margin of
-50~ppm the warning finds 92\,\% of the cases at 700~ppm and 87\,\% at 800~ppm.
-
-\fref{fig:lectures} shows the synthetic lecture from above for three test scenarios. N28 has the smallest forecast
-error, N23 has a typical error and N24 has the largest error. In N28 and N23 the \cotwo{} stays below 700~ppm, and
-the model gives no warning and no false alarm. In N24 the warning for 700~ppm starts 3.5~minutes before the
-\cotwo{} passes this level. The model found all 24 time steps with a real case, with one false alarm. The warning
-for 800~ppm comes although the \cotwo{} stays below it (the peak is 769~ppm). This is the effect of the safety
-margin: the model warns from a forecast of 750~ppm, and the real peak is close to it. In N24 the forecast is too
-low while the students arrive and too high after some leave. A likely reason is that the model does not know the
-number of people.
+\medskip\noindent\textbf{Synthetic lecture with a changing number of people.}
+\fref{fig:lectures} shows the synthetic lecture for three test scenarios. The warning uses a margin of 50~ppm. N28 has the
+smallest forecast error, N23 reaches 632~ppm, and N24 is the only scenario in which the \cotwo{} passes 700~ppm. In N28 and N23
+the model gives no warning and no false alarm. In N24 the \cotwo{} reaches 700~ppm after 18.0~minutes, and the warning starts
+after 13.0~minutes, which is 5.0~minutes before. All 25 steps with a real event in the next 3~minutes were found, and 4 steps
+were false alarms. At 800~ppm the \cotwo{} stays below the limit, because the peak is 775~ppm, so the 17 warning steps are
+false alarms. They come from the margin of 50~ppm: the model warns when it forecasts 750~ppm, and the real peak is close to it.
 
 \begin{figure}[p]
   \centering
-  {\small\textbf{Best: scenario N28}}\\[2pt]
-  \IfFileExists{Figures/lecture_N28.png}{\includegraphics[width=0.72\textwidth]{lecture_N28.png}}{\figplaceholder{synthetic lecture, scenario N28}}\\[8pt]
-  {\small\textbf{Average: scenario N23}}\\[2pt]
-  \includegraphics[width=0.72\textwidth]{lecture_N23.png}\\[8pt]
-  {\small\textbf{Worst: scenario N24}}\\[2pt]
-  \includegraphics[width=0.72\textwidth]{lecture_N24.png}
-  \caption[Synthetic lecture in three scenarios.]{Synthetic lecture (simulation) in three test scenarios: the best, an
-  average and the worst one by the error of the forecast. Black: true average \cotwo{} in the seating area. Red: forecast
-  made 3~minutes earlier. Grey: the forecast that the \cotwo{} stays as it is now. The bars at the bottom of each graph
-  show when the model warns (yellow: 700~ppm, red: 800~ppm). The number of people (5, 25, 45, then 25) is my
-  assumption. The step response of the simulation is smoothed.}
+  {\small\textbf{Smallest error: scenario N28}}\\[2pt]
+  \includegraphics[width=0.67\textwidth]{lecture_N28.png}\\[8pt]
+  {\small\textbf{Scenario N23}}\\[2pt]
+  \includegraphics[width=0.67\textwidth]{lecture_N23.png}\\[8pt]
+  {\small\textbf{Scenario N24, the only one that reaches 700~ppm}}\\[2pt]
+  \includegraphics[width=0.67\textwidth]{lecture_N24.png}
+  \caption[Synthetic lecture in three scenarios.]{Synthetic lecture in three test scenarios, nine stations. Black: average \cotwo{} in the
+  seating area from the simulation. Red: forecast made 3~minutes earlier. Grey: persistence, the forecast that the \cotwo{} stays as
+  it is now. The bars at the bottom of each graph show when the model warns (yellow: 700~ppm, red: 800~ppm). The number of people
+  is assumed: 5 at the start, 25 after 5~minutes, 45 after 10~minutes and 25 after 25~minutes. After each change in the number of
+  people, the simulated \cotwo{} is smoothed.}
   \label{fig:lectures}
 \end{figure}
 
-\tref{tab:lectures} shows the lecture for all nine test scenarios that fit the plan. In eight of them the \cotwo{}
-stays below 700~ppm and the model gives no warning. Only N24 reaches 700~ppm, and there the warning comes
-3.5~minutes before. The error of the forecast is between 7 and 39~ppm. It is larger than the error of the simple
-forecast in all scenarios, but the simple forecast uses the true average of the seating area, which the sensors do
-not have.
+\tref{tab:lectures} shows the lecture for all nine test scenarios that fit the plan. The peak is the highest value that the
+average \cotwo{} in the seating area reaches in the lecture. In eight of the nine scenarios the \cotwo{} stays below
+700~ppm, and the model gives no warning. Only N24 reaches 700~ppm, and there the warning comes 5.0~minutes before. The error of
+the forecast is between 8.9 and 31.7~ppm. In N24 it is smaller than the error of persistence, and in N23 it is almost the same.
+In the other scenarios persistence is better. It uses the true average of the seating area, which the stations do not
+measure.
 
 \begin{table}[h]
   \centering
   \caption[Lecture in all test scenarios that fit the plan.]{The synthetic lecture in the nine test scenarios that fit
-  the plan. Model and Simple are the errors of the forecast of the average \cotwo{} in the seating area, averaged
-  over the next 3~minutes. The simple forecast uses the true average now. False alarms are steps of 30~s.}
+  the plan (nine stations, margin 50~ppm). Peak is the highest average \cotwo{} in the seating area. The forecast error is the
+  error of the forecast of the average \cotwo{} in the seating area over the next 3~minutes. Persistence uses the true average
+  now. Lead time is the time between the first warning and the moment when the \cotwo{} reaches 700~ppm; a dash means that it
+  never does.}
   \label{tab:lectures}
   \small
-  \begin{tabular}{lrrr>{\raggedright\arraybackslash}p{4.6cm}}
+  \setlength{\tabcolsep}{5pt}
+  \begin{tabular}{lrrrrrr}
     \toprule
-    Scenario & Peak [ppm] & Model [ppm] & Simple [ppm] & Warnings\\
+    & & \multicolumn{2}{c}{Forecast error [ppm]} & & \multicolumn{2}{c}{False alarms [steps]}\\
+    \cmidrule(lr){3-4}\cmidrule(lr){6-7}
+    Scenario & Peak [ppm] & Model & Persistence & Lead time [min] & 700~ppm & 800~ppm\\
     \midrule
-    N14 & 459 & 11.4 & 3.2 & none\\
-    N15 & 547 & 38.1 & 9.7 & none\\
-    N19 & 486 & 14.4 & 5.4 & none\\
-    N20 & 474 & 21.9 & 4.4 & none\\
-    N23 & 625 & 17.5 & 16.4 & none\\
-    N24 & 769 & 38.6 & 26.8 & 700~ppm: 3.5~min before, 1 false alarm; 800~ppm: 16 false alarms (of 44 steps)\\
-    N27 & 500 & 9.1 & 6.6 & none\\
-    N28 & 482 & 6.8 & 5.0 & none\\
-    A24 & 531 & 29.8 & 8.9 & none\\
+    N14 & 464 & 11.5 & 3.4 & -- & 0 & 0\\
+    N15 & 554 & 31.7 & 10.3 & -- & 0 & 0\\
+    N19 & 494 & 14.5 & 5.9 & -- & 0 & 0\\
+    N20 & 481 & 15.7 & 4.9 & -- & 0 & 0\\
+    N23 & 632 & 17.3 & 17.2 & -- & 0 & 0\\
+    N24 & 775 & 24.3 & 28.3 & 5.0 & 4 & 17\\
+    N27 & 506 & 12.2 & 7.1 & -- & 0 & 0\\
+    N28 & 487 & 8.9 & 5.4 & -- & 0 & 0\\
+    A24 & 539 & 18.7 & 9.5 & -- & 0 & 0\\
     \bottomrule
   \end{tabular}
 \end{table}
 
-\section{Checks of the sensor limits}
+\FloatBarrier
+\section{Checks of the assumptions about the sensor data}
 \label{sec:sensorchecks}
-\begin{itemize}
-  \item \emph{People.} The number of people is not measured. A sensor model that is not told the number of people
-        was not worse. The model can work without it.
-  \item \emph{Direction of the air.} A speed sensor gives only the size of the speed. A model that only gets the
-        size, so that an outlet window looks like an inlet window, gave the same error as before.
-  \item \emph{Size of the speed.} I multiplied the window speeds by 0.5 to 1.5 in the test. The error changed by
-        at most two percentage points in the stricter measure. So an unknown window opening size does not break the
-        forecast. It also means that the model hardly uses the window speed.
-  \item \emph{The whole chain.} I tested the path that real data takes: a sensor file in the format of the
-        server, the reader, the mapper, the model and the forecast. The result is almost the same as when the
-        model gets the history directly (the error differs by less than one percentage point in the stricter
-        measure), and the mapper converted the window speeds correctly in all test cases. The test found one
-        mistake that I fixed: outlet windows were treated as closed.
-\end{itemize}
+The checks below used the nine stations on the three random splits. The strict error is given for each split.
 
-\section{Next steps}
-All results of this chapter are from simulated data. The real stations do not deliver data yet.
+\medskip\noindent\textbf{People.} The stations do not count people, so a model without the number of people was tested. In the same
+        test, its strict error is 26.0, 25.4 and 23.7\,\%. With the number of people it is 25.6, 25.9 and 24.1\,\%.
+        The model works without it.
 
-The next step is to use the data of the real stations. In winter the windows of the real room are often only tilted,
-and the old data of the \cotwo{} sensor in the middle of the room show levels above 1000~ppm much more often than
-my simulated scenarios. So I would add scenarios with tilted windows and little ventilation.
+\medskip\noindent\textbf{Direction of the air.} A speed sensor measures how fast the air moves, but not whether it flows into the room
+        or out of it. So a model that gets only the speed was tested. An outlet window then looks like an inlet window. The strict error is 25.0, 25.9
+        and 24.4\,\%, as before.
+
+\medskip\noindent\textbf{Wrong window speeds.} The window speeds were multiplied by 0.5, 0.75, 1.5 and 2, and the model was not trained
+        again. With the true speeds, the strict error is 24.8 to 26.3\,\%. With the changed speeds it moves by at most 1.5
+        percentage points. With doubled speeds it is 26.9\,\% at most. In the definition of the paper it stays between 4.5
+        and 4.8\,\%. So an unknown size of the window opening does not break the forecast.
+
+\medskip\noindent\textbf{The whole chain.} The path that real data takes was tested: a sensor file in the format of the server, then the
+        reader, the mapper, the model and the forecast. The strict error is within one percentage point of the error when the
+        model gets the history directly. The mapper converted the window speeds correctly in all cases. One mistake was found
+        and fixed: outlet windows were treated as closed.

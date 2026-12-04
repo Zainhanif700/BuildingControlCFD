@@ -10,6 +10,9 @@
 \usepackage{vector}
 \usepackage{xcolor}
 \usepackage{array}
+\usepackage{longtable}
+\usepackage{float}
+\usepackage{placeins}
 \hypersetup{urlcolor=blue, colorlinks=true}
 \frenchspacing  % same space after a full stop as between words
 
@@ -121,10 +124,12 @@ and for the regular meetings during this thesis. I also thank Mr.\ David Merkl f
 \textbf{CFD} & \textbf{C}omputational \textbf{F}luid \textbf{D}ynamics \\
 \textbf{CO\textsubscript{2}} & Carbon dioxide \\
 \textbf{CPU} & \textbf{C}entral \textbf{P}rocessing \textbf{U}nit \\
+\textbf{FFN} & \textbf{F}eed-\textbf{F}orward \textbf{N}etwork \\
 \textbf{GNOT} & \textbf{G}eneral \textbf{N}eural \textbf{O}perator \textbf{T}ransformer \\
 \textbf{GPU} & \textbf{G}raphics \textbf{P}rocessing \textbf{U}nit \\
 \textbf{LBM} & \textbf{L}attice \textbf{B}oltzmann \textbf{M}ethod \\
 \textbf{LES} & \textbf{L}arge-\textbf{E}ddy \textbf{S}imulation \\
+\textbf{MLP} & \textbf{M}ulti\textbf{l}ayer \textbf{P}erceptron \\
 \textbf{NLL} & \textbf{N}egative \textbf{L}og-\textbf{L}ikelihood \\
 \textbf{OpenFOAM} & \textbf{Open} Source \textbf{F}ield \textbf{O}peration \textbf{a}nd \textbf{M}anipulation \\
 \textbf{PINO} & \textbf{P}hysics-\textbf{I}nformed \textbf{N}eural \textbf{O}perator \\
@@ -158,7 +163,6 @@ Turbulent Schmidt number (mean flow) & $\mathrm{Sc}_t$ & $=$ & $0.3$\\
 {
 $c$ & \cotwo{} above the outdoor level & ppm \\
 $D$ & diffusivity of \cotwo{} in air & m$^{2}$\,s$^{-1}$ \\
-$N$ & number of people in the room & -- \\
 $p$ & pressure & m$^{2}$\,s$^{-2}$ \\
 $t$ & time & s \\
 $\mathbf{u}$ & air velocity & m\,s$^{-1}$ \\
@@ -167,6 +171,22 @@ $S$ & \cotwo{} source of the people & ppm\,s$^{-1}$ \\
 $\mathrm{Sc}_t$ & turbulent Schmidt number & -- \\
 $V_i$ & inflow speed at window $i$ & m\,s$^{-1}$ \\
 $y^+$ & dimensionless distance of the first cell from the wall & -- \\
+$n_p$ & number of people in the room & -- \\
+$\Delta t$ & time between two \cotwo{} maps & s \\
+$H$ & number of history maps & -- \\
+$T$ & number of forecast maps & -- \\
+$N_x$ & number of points of the plane at 1.6~m height & -- \\
+$\mathbf{x}$ & position & m \\
+$\mathbf{w}$ & speeds of the 8 windows & m\,s$^{-1}$ \\
+$\mathbf{d}$ & states of the 2 doors (0 closed, 1 open) & -- \\
+$\tau$ & time since the last window change & s \\
+$\hat{c}$ & forecast of $c$ & ppm \\
+$\mu,\ \sigma^{2}$ & mean and variance predicted by the network & ppm, ppm$^{2}$ \\
+$s_c,\ s_d$ & scales of the \cotwo{} and of its change in the training data & ppm \\
+$e$ & relative $\ell_2$ error of one sample & -- \\
+$\bar{c}$ & average \cotwo{} in the seating area & ppm \\
+$L,\ m$ & warning limit and safety margin & ppm \\
+$\mathcal{G}_\theta$ & neural operator (forecast model) & -- \\
 & & \\
 $\nu_t$ & turbulent viscosity & m$^{2}$\,s$^{-1}$ \\
 $\omega$ & specific dissipation rate & s$^{-1}$ \\
@@ -185,13 +205,11 @@ $\nu$ & kinematic viscosity of air & m$^{2}$\,s$^{-1}$ \\
 
 \input{Chapters/Chapter1}  % Introduction
 \input{Chapters/Chapter2}  % Background
-\input{Chapters/ChapterRepro}  % Reproducing the paper
 \input{Chapters/Chapter3}  % The room and the airflow simulations
 \input{Chapters/Chapter4}  % Building the CO2 dataset
 \input{Chapters/Chapter5}  % The forecast model
 \input{Chapters/Chapter6}  % Results
 \input{Chapters/Chapter9}  % Towards real sensor data
-\input{Chapters/ChapterNotUsed}  % Approaches I tested and did not use (replaces the old Chapter7 and Chapter8)
 \input{Chapters/Chapter10} % Conclusion and outlook
 
 %% ----------------------------------------------------------------
@@ -199,9 +217,12 @@ $\nu$ & kinematic viscosity of air & m$^{2}$\,s$^{-1}$ \\
 
 \appendix
 
-\input{Appendices/AppendixA}  % Parameters and code
+\input{Appendices/AppendixA}  % Software manual (parameters and workflow)
 \input{Appendices/AppendixB}  % Details of the sensor tests
-\input{Appendices/AppendixC}  % Practical workflow
+\input{Appendices/AppendixScenarios}  % List of the 68 scenarios
+\input{Appendices/AppendixFormats}  % Data formats
+\input{Appendices/AppendixD}  % Tests of the CO2 solver and of the dataset
+\input{Appendices/AppendixC}  % Alternative approaches
 
 \addtocontents{toc}{\vspace{2em}}
 \backmatter
