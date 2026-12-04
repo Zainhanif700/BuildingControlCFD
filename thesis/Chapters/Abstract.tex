@@ -5,20 +5,19 @@ hours. This thesis therefore trains a neural operator, a neural network that
 learns from CFD simulations, to forecast the \cotwo{} in classroom 1-130 of Frankfurt University of Applied Sciences
 for the next 3~minutes from the \cotwo{} of the last 6~minutes. The method was first tested on a published
 data set of a classroom with ceiling vents (a benchmark case study) \citep{bian2025}. The error is 11.46\,\%, and the
-paper reports 10.90\,\%.
+publication reports 10.90\,\%.
 
-The classroom has 8 windows and 2 doors. Three scenario sets were simulated with OpenFOAM: set 1 with 39, set 2 with 28 and set 3
-with 40 scenarios. In set 3, all 8 windows and both doors can be open or closed. A full run of 30~minutes would take at least two days
-for each scenario. Therefore, the airflow was simulated for 10~minutes only, and the \cotwo{} for the 30~minutes was
-computed with a \cotwo{} solver on the GPU that was written for this thesis. If the airflow is saved only every 10~s,
+The classroom has 8 windows and 2 doors. Three scenario sets were simulated with OpenFOAM: scenario set 1 with 39, scenario set 2
+with 28 and scenario set 3 with 40 scenarios. In scenario set 3, all 8 windows and both doors can be open or closed. A full run of 30~minutes would take at least two days
+per scenario. So the airflow was simulated for 10~minutes only, and a \cotwo{} solver on the GPU, written for this thesis,
+computed the \cotwo{} for the 30~minutes. If the airflow is saved only every 10~s,
 this solver differs by up to 45\,\% from OpenFOAM at high window speeds. With a save every second the difference is
 about 2\,\%, so the dataset was built again with this correction.
 
-The model was trained on 52 of the 68 scenarios of sets 2 and 3 and tested on the other 16. The error of the forecast is measured in two ways. In the
-definition of the paper, the outdoor level of 400~ppm is part of the \cotwo{} value. In the strict definition, only the
-\cotwo{} above the outdoor level counts. On the 16 test scenarios, the error is 0.14\,\% in the
-definition of the paper and 0.40\,\% in the strict definition. A forecast that keeps the current \cotwo{} value, called
-persistence, has 0.44\,\% in the definition of the paper and 1.77\,\% in the strict definition. A second model sees only
-the \cotwo{} of nine sensor stations, eight at the windows and doors and one in the seating area. In the simulation its
-error is 4.6\,\% in the definition of the paper. Without a safety margin, its warning finds 91\,\% of the events at
-700~ppm and 85\,\% at 800~ppm.
+The model was trained on 52 of the 68 scenarios of scenario sets 2 and 3 and tested on the other 16. On the 16 test scenarios, the error is 0.14\,\% in the
+definition of the paper, where the outdoor level of 400~ppm is part of the \cotwo{} value. In the strict definition, only the
+\cotwo{} above the outdoor level counts, and the error is 0.40\,\%. A forecast that keeps the current \cotwo{} value (persistence) has 0.44\,\% and 1.77\,\%. A second model sees only
+the \cotwo{} of nine sensor stations, eight at the windows and doors and one in the seating area. In the tests with simulated
+sensor data, its error is 4.6\,\% in the definition of the paper. Without a safety margin, its warning finds 91\,\% of the
+cases where the \cotwo{} in the seating area passes 700~ppm within the next 3~minutes, and 85\,\% at 800~ppm, with 4 and 0
+false alarms.

@@ -7,7 +7,7 @@ names of the folders and scripts are given in Appendix~\ref{app:workflow}.
 \section{Dataset files}
 There is one file for each scenario in the folder of the dataset (\texttt{data\_v4/<scenario>.npz}). It is a compressed NumPy
 archive. \tref{tab:fmt-data} lists its contents. The \cotwo{} values are in ppm above the outdoor level, for 20 people
-(\sref{sec:scenarios}).
+(\cref{ch:room}).
 
 \begin{table}[h]
   \centering
@@ -33,6 +33,8 @@ archive. \tref{tab:fmt-data} lists its contents. The \cotwo{} values are in ppm 
     \texttt{fluctuation} & a measure of how strongly the flow fluctuates\\
     \texttt{seat\_box} & the seating area: x, y and z range (m)\\
     \texttt{co2\_solver}, \texttt{sc\_t\_real}, \texttt{sc\_t\_mean} & name of the \cotwo{} solver and the Schmidt numbers for the real flow and the mean flow\\
+    \texttt{method} & a short text that says how the file was made\\
+    \texttt{err\_vs\_OF\_150}, \texttt{err\_vs\_OF\_end}, \texttt{mass\_vs\_OF\_150}, \texttt{mass\_vs\_OF\_end}, \texttt{abs\_err\_150\_z1p1}, \texttt{abs\_err\_150\_z1p6}, \texttt{abs\_err\_end\_z1p1}, \texttt{abs\_err\_end\_z1p6} & the difference between the \cotwo{} solver and OpenFOAM at 150~s and at the end of the run: the relative error, the ratio of the total \cotwo{}, and the error in the definition of the paper at 1.1 and 1.6~m height\\
     \bottomrule
   \end{tabular}
 \end{table}
@@ -81,7 +83,7 @@ area has no air speed and no distance.
     Column & Meaning\\
     \midrule
     \texttt{time} & time of the value (ISO 8601)\\
-    \texttt{station\_id} & number of the station; its position is in the table of the station positions\\
+    \texttt{station\_id} & number of the station; its position is in \tref{tab:station}\\
     \texttt{scd41\_co2} & \cotwo{} in ppm\\
     \texttt{scd41\_temperature}, \texttt{scd41\_humidity} & temperature and humidity\\
     \texttt{pav1015v\_velocity} & air speed in m/s\\

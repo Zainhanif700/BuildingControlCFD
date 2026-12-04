@@ -7,11 +7,11 @@ second way, called the strict error, only the \cotwo{} above the outdoor level c
 persistence, which uses the current \cotwo{} value as the forecast.
 
 The scenarios come from three scenario sets (\sref{sec:scenarios}). \tref{tab:setsdef} shows what each set contains and why it was
-made. Set 1 is the first dataset and was used to develop the method. It cannot be mixed with the later sets, because its mesh has
-10~cm cells instead of 8~cm and both doors are always open. Set 2 follows the sensor plan of that time and uses the finer mesh.
-Set 3 contains all windows and doors of the real room, including outlet windows and closed doors. A model is trained on set 3
-alone, and one more model on sets 2 and 3 together. Sets 2 and 3 have the same mesh, and the model is told which windows and doors
-are open.
+made. Scenario set 1 is the first dataset and was used to develop the method. It cannot be mixed with the later sets, because its
+mesh has 10~cm cells instead of 8~cm and both doors are always open. Scenario set 2 follows the sensor plan of that time and uses
+the finer mesh. Scenario set 3 contains all windows and doors of the real room, including outlet windows and closed doors. A model
+is trained on scenario set 3 alone, and one more model on scenario sets 2 and 3 together. Scenario sets 2 and 3 have the same
+mesh, and the model is told which windows and doors are open.
 
 \begin{table}[h]
   \centering
@@ -30,28 +30,29 @@ are open.
   \end{tabular}
 \end{table}
 
-\tref{tab:sets} gives the test error of the model of each set. The models of set 1, set 2 and set 3 were each trained on the
-training scenarios of their own set and tested on the test scenarios of that set. The model of sets 2 and 3 was trained on the training
-scenarios of both sets together. Each section gives the split into training and test scenarios, the result and one example
-scenario. For the models of set 1, set 2 and sets 2 and 3 there is also a learning curve.
+\tref{tab:sets} gives the test error of the model of each scenario set. The models of scenario sets 1, 2 and 3 were each trained
+on the training scenarios of their own set and tested on the test scenarios of that set. The model of scenario sets 2 and 3 was
+trained on the training scenarios of both sets together. Each section gives the split into training and test scenarios, the
+result and one example scenario. For the models of scenario set 1, scenario set 2 and scenario sets 2 and 3 there is also a
+learning curve.
 
 \begin{table}[h]
   \centering
-  \caption[Test error of the three scenario sets.]{Test error of the model of each scenario set in \% (transition runs,
+  \caption[Test error of the three scenario sets.]{Test error of the model of each scenario set (transition runs,
   ensemble of 5 networks). Persistence is the forecast that keeps the current \cotwo{}.}
   \label{tab:sets}
   \small
   \setlength{\tabcolsep}{4.5pt}
   \begin{tabular}{>{\raggedright}p{4.4cm}rrrrrr}
     \toprule
-     & \multicolumn{2}{c}{Scenarios} & \multicolumn{2}{c}{Definition of the paper} & \multicolumn{2}{c}{Strict definition}\\
+     & \multicolumn{2}{c}{Scenarios} & \multicolumn{2}{c}{\shortstack{Definition of\\the paper [\%]}} & \multicolumn{2}{c}{\shortstack{Strict\\definition [\%]}}\\
     \cmidrule(lr){2-3}\cmidrule(lr){4-5}\cmidrule(lr){6-7}
     Model trained on & Training & Test & Model & Persistence & Model & Persistence\\
     \midrule
-    Set 1 (39 scenarios) & 31 & 8 & 0.01 & 0.05 & 0.11 & 0.39\\
-    Set 2 (28 scenarios) & 20 & 8 & 0.24 & 0.68 & 0.61 & 2.74\\
-    Set 3 (40 scenarios) & 32 & 8 & 0.03 & 0.19 & 0.18 & 0.95\\
-    Sets 2 and 3 together (68 scenarios) & 52 & 16 & 0.14 & 0.44 & 0.40 & 1.77\\
+    Scenario set 1 (39 scenarios) & 31 & 8 & 0.01 & 0.05 & 0.11 & 0.39\\
+    Scenario set 2 (28 scenarios) & 20 & 8 & 0.24 & 0.68 & 0.61 & 2.74\\
+    Scenario set 3 (40 scenarios) & 32 & 8 & 0.03 & 0.19 & 0.18 & 0.95\\
+    Scenario sets 2 and 3 together (68 scenarios) & 52 & 16 & 0.14 & 0.44 & 0.40 & 1.77\\
     \bottomrule
   \end{tabular}
 \end{table}
@@ -78,14 +79,14 @@ down fast at the beginning and changes only a little between 20 and 31 scenarios
   \small
   \begin{tabular}{rrrrr}
     \toprule
-     & \multicolumn{2}{c}{Definition of the paper} & \multicolumn{2}{c}{Strict definition}\\
+     & \multicolumn{2}{c}{Definition of the paper [\%]} & \multicolumn{2}{c}{Strict definition [\%]}\\
     \cmidrule(lr){2-3}\cmidrule(lr){4-5}
     Training scenarios & Model & Persistence & Model & Persistence\\
     \midrule
-    5 & 0.03\,\% & 0.05\,\% & 0.27\,\% & 0.39\,\%\\
-    10 & 0.02\,\% & 0.05\,\% & 0.15\,\% & 0.39\,\%\\
-    20 & 0.01\,\% & 0.05\,\% & 0.12\,\% & 0.39\,\%\\
-    31 & 0.01\,\% & 0.05\,\% & 0.11\,\% & 0.39\,\%\\
+    5 & 0.03 & 0.05 & 0.27 & 0.39\\
+    10 & 0.02 & 0.05 & 0.15 & 0.39\\
+    20 & 0.01 & 0.05 & 0.12 & 0.39\\
+    31 & 0.01 & 0.05 & 0.11 & 0.39\\
     \bottomrule
   \end{tabular}
 \end{table}
@@ -95,7 +96,9 @@ which is about a third of the error of persistence.
 
 \fref{fig:ov1} shows the test scenario S37, in which only the windows W7 and W8 are open (with 1.2~m/s) and both doors
 are open. The model did not see this scenario in training. The maps at the top show the \cotwo{} after
-9~minutes. The forecast, which was made 3~minutes earlier, has the same shape as the simulation, and the difference is at
+9~minutes: the simulation, the forecast and the difference. The curves at the bottom show the average \cotwo{} in the seating
+area and the \cotwo{} at four points over time, and the dots are the forecast made 3~minutes earlier. The forecast has the
+same shape as the simulation, and the difference is at
 most about 5~ppm, mostly near the open windows. The average \cotwo{} in the seating area is forecast with a mean error of
 0.0~ppm, against 1.1~ppm for persistence. In the first minutes the \cotwo{} of the scenario before is pushed out of the
 room, and after that the \cotwo{} of the people builds up slowly: the average in the seating area rises from about 463 to
@@ -103,7 +106,7 @@ about 503~ppm. The figure was made with 20 people.
 
 \begin{figure}[htbp]
   \centering
-  \includegraphics[width=0.8\textwidth]{overview_set1_S37.png}
+  \includegraphics[width=0.72\textwidth]{overview_set1_S37.png}
   \caption{Model trained on scenario set 1, test scenario S37: forecast of the \cotwo{} in the whole room.}
   \label{fig:ov1}
 \end{figure}
@@ -131,14 +134,14 @@ almost the same as with 20.
   \small
   \begin{tabular}{rrrrr}
     \toprule
-     & \multicolumn{2}{c}{Definition of the paper} & \multicolumn{2}{c}{Strict definition}\\
+     & \multicolumn{2}{c}{Definition of the paper [\%]} & \multicolumn{2}{c}{Strict definition [\%]}\\
     \cmidrule(lr){2-3}\cmidrule(lr){4-5}
     Training scenarios & Model & Persistence & Model & Persistence\\
     \midrule
-    5 & 0.30\,\% & 0.68\,\% & 0.76\,\% & 2.74\,\%\\
-    10 & 0.28\,\% & 0.68\,\% & 0.71\,\% & 2.74\,\%\\
-    15 & 0.24\,\% & 0.68\,\% & 0.62\,\% & 2.74\,\%\\
-    20 & 0.24\,\% & 0.68\,\% & 0.61\,\% & 2.74\,\%\\
+    5 & 0.30 & 0.68 & 0.76 & 2.74\\
+    10 & 0.28 & 0.68 & 0.71 & 2.74\\
+    15 & 0.24 & 0.68 & 0.62 & 2.74\\
+    20 & 0.24 & 0.68 & 0.61 & 2.74\\
     \bottomrule
   \end{tabular}
 \end{table}
@@ -150,7 +153,7 @@ With only 5 scenarios, the strict error is already 0.76\,\%, which is about a qu
 door~1 is open. The maps at the top show the \cotwo{} after 9~minutes. The forecast has the same shape as
 the simulation, and the difference is at most about 0.6~ppm. The average \cotwo{} in the seating area is forecast with a mean
 error of 0.0~ppm, against 0.1~ppm for persistence. The three open windows ventilate strongly, so the \cotwo{} at the four
-points stays between about 408 and 434~ppm. The figure was made with 20 people.
+points marked in the figure stays between about 408 and 434~ppm. The figure was made with 20 people.
 
 \begin{figure}[htbp]
   \centering
@@ -183,13 +186,13 @@ better than persistence. On the first data both models are equally good. So the 
   \small
   \begin{tabular}{lrrrr}
     \toprule
-     & \multicolumn{2}{c}{Tested on first data} & \multicolumn{2}{c}{Tested on corrected data}\\
+     & \multicolumn{2}{c}{\shortstack{Tested on\\first data [\%]}} & \multicolumn{2}{c}{\shortstack{Tested on\\corrected data [\%]}}\\
     \cmidrule(lr){2-3}\cmidrule(lr){4-5}
      & Paper & Strict & Paper & Strict\\
     \midrule
-    Model A (trained on first data) & 0.043\,\% & 0.30\,\% & 0.049\,\% & 0.37\,\%\\
-    Model B (trained on corrected data) & 0.044\,\% & 0.30\,\% & 0.046\,\% & 0.33\,\%\\
-    Persistence & 0.420\,\% & 3.15\,\% & 0.421\,\% & 3.20\,\%\\
+    Model A (trained on first data) & 0.043 & 0.30 & 0.049 & 0.37\\
+    Model B (trained on corrected data) & 0.044 & 0.30 & 0.046 & 0.33\\
+    Persistence & 0.420 & 3.15 & 0.421 & 3.20\\
     \bottomrule
   \end{tabular}
 \end{table}
@@ -201,12 +204,14 @@ differ by at most 0.03 percentage points.
 
 \begin{table}[h]
   \centering
-  \caption[Test error per test scenario, models A and B.]{Test error per test scenario on the corrected data in \%
+  \caption[Test error per test scenario, models A and B.]{Test error per test scenario on the corrected data
   (direct runs, strict error).}
   \label{tab:ab_cases}
   \footnotesize
   \begin{tabular}{lrrrrrrrr}
     \toprule
+     & \multicolumn{8}{c}{Strict error [\%]}\\
+    \cmidrule(lr){2-9}
      & N14 & N15 & N19 & N20 & N23 & N24 & N27 & N28\\
     \midrule
     Model A & 0.23 & 0.58 & 0.12 & 0.08 & 0.25 & 1.17 & 0.23 & 0.32\\
@@ -228,12 +233,12 @@ first data gives 0.240\,\% and 0.61\,\% again, which is the same value as in the
   \small
   \begin{tabular}{lrrrr}
     \toprule
-     & \multicolumn{2}{c}{Tested on first data} & \multicolumn{2}{c}{Tested on corrected data}\\
+     & \multicolumn{2}{c}{\shortstack{Tested on\\first data [\%]}} & \multicolumn{2}{c}{\shortstack{Tested on\\corrected data [\%]}}\\
     \cmidrule(lr){2-3}\cmidrule(lr){4-5}
      & Paper & Strict & Paper & Strict\\
     \midrule
-    Model A (trained on first data) & 0.240\,\% & 0.61\,\% & 0.247\,\% & 0.67\,\%\\
-    Model B (trained on corrected data) & 0.235\,\% & 0.60\,\% & 0.239\,\% & 0.64\,\%\\
+    Model A (trained on first data) & 0.240 & 0.61 & 0.247 & 0.67\\
+    Model B (trained on corrected data) & 0.235 & 0.60 & 0.239 & 0.64\\
     \bottomrule
   \end{tabular}
 \end{table}
@@ -260,7 +265,7 @@ is used for all later trainings.
 Scenario set 3 (\sref{sec:scenarios}) has 40 scenarios in which each window is closed, an inlet or an outlet and each door is
 open or closed. The model was trained on 32 of them and tested on the other 8 (A02, A03, A11, A19, A24, A28, A32 and A35). It
 gets the information which windows and doors are open. Five networks were trained with 40,000 steps each, with the same
-settings as the model of sets 2 and 3 (\sref{sec:set23}).
+settings as the model of scenario sets 2 and 3 (\sref{sec:set23}).
 
 On the transition runs, the test error is 0.03\,\% in the definition of the paper, and persistence has 0.19\,\%. In the strict
 definition the values are 0.18\,\% for the model and 0.95\,\% for persistence, so the model is about 5 times better. The model
@@ -283,11 +288,11 @@ scenario, the strict error is 0.07\,\% for the model and 0.57\,\% for persistenc
 \end{figure}
 
 \FloatBarrier
-\section{Model trained on scenario sets 2 and 3}
+\section{Main model: trained on scenario sets 2 and 3}
 \label{sec:set23}
 Scenario sets 2 and 3 together have 28 + 40 = 68 scenarios.
 The model was trained on 52 of them and tested on 16 that it had never seen,
-8 of set 2 and 8 of set 3. The model also gets the information which windows and doors are
+8 of scenario set 2 and 8 of scenario set 3. The model also gets the information which windows and doors are
 open. Five networks were trained with 40,000 steps each, which took about 38~minutes per network on the lab
 computer.
 
@@ -304,14 +309,14 @@ of the paper, and about a quarter in the strict error. For the direct runs it is
   \small
   \begin{tabular}{lrrrr}
     \toprule
-     & \multicolumn{2}{c}{Definition of the paper} & \multicolumn{2}{c}{Strict definition}\\
+     & \multicolumn{2}{c}{Definition of the paper [\%]} & \multicolumn{2}{c}{Strict definition [\%]}\\
     \cmidrule(lr){2-3}\cmidrule(lr){4-5}
      & Model & Persistence & Model & Persistence\\
     \midrule
-    Transition runs, test & 0.14\,\% & 0.44\,\% & 0.40\,\% & 1.77\,\%\\
-    Transition runs, training & 0.08\,\% & 0.53\,\% & 0.27\,\% & 1.95\,\%\\
-    Direct runs, test & 0.03\,\% & 0.30\,\% & 0.23\,\% & 2.35\,\%\\
-    Direct runs, training & 0.03\,\% & 0.40\,\% & 0.21\,\% & 2.77\,\%\\
+    Transition runs, test & 0.14 & 0.44 & 0.40 & 1.77\\
+    Transition runs, training & 0.08 & 0.53 & 0.27 & 1.95\\
+    Direct runs, test & 0.03 & 0.30 & 0.23 & 2.35\\
+    Direct runs, training & 0.03 & 0.40 & 0.21 & 2.77\\
     \bottomrule
   \end{tabular}
 \end{table}
@@ -323,18 +328,18 @@ The model is better than persistence for different numbers of people. In the tra
 scenarios, in both kinds of runs. The weakest scenario of this test set is N24, where only W3 is open with 0.55~m/s and
 door~1 is open (strict error in the transition runs: 3.48\,\% against 5.31\,\% for persistence). In the scenarios A03, A11, A28 and A35 the
 \cotwo{} hardly changes in 3~minutes, so persistence is already very good (0.14 to 0.35\,\%), and the model is
-still better (0.04 to 0.14\,\%). Both the model of set 3 and the model of sets 2 and 3 are tested on the same 8 scenarios of
-set 3. In the weakest one, A32, the strict error is 0.53\,\% for the model of set 3 (\sref{sec:set3}) and 0.59\,\% for the model
-of sets 2 and 3. So the two models are close.
+still better (0.04 to 0.14\,\%). Both the model of scenario set 3 and the model of scenario sets 2 and 3 are tested on the same 8
+scenarios of scenario set 3. In the weakest one, A32, the strict error is 0.53\,\% for the model of scenario set 3
+(\sref{sec:set3}) and 0.59\,\% for the model of scenario sets 2 and 3. So the two models are close.
 
 \begin{table}[htbp]
   \centering
-  \caption[Strict error per test scenario.]{Strict error per test scenario (in \%).}
+  \caption[Strict error per test scenario.]{Strict error per test scenario.}
   \label{tab:final_cases}
   \small
   \begin{tabular}{lrrrr}
     \toprule
-     & \multicolumn{2}{c}{Transition runs} & \multicolumn{2}{c}{Direct runs}\\
+     & \multicolumn{2}{c}{Transition runs [\%]} & \multicolumn{2}{c}{Direct runs [\%]}\\
     \cmidrule(lr){2-3}\cmidrule(lr){4-5}
     Scenario & Model & Persistence & Model & Persistence\\
     \midrule
@@ -363,7 +368,7 @@ the 52 training scenarios and tested on the same 16 test scenarios. In the defin
 0.21\,\% with 13 scenarios, 0.15\,\% with 26 and 0.14\,\% with 39. With all 52 scenarios it is also 0.14\,\%, and
 persistence has 0.44\,\%. The strict error is 0.63\,\%, 0.46\,\%,
 0.41\,\% and 0.40\,\% (persistence 1.77\,\%). So the model is better than persistence already with 13 scenarios,
-and from 39 scenarios on more scenarios change little.
+and from 39 scenarios on the error does not get smaller any more.
 
 \begin{figure}[htbp]
   \centering
@@ -393,7 +398,7 @@ map of now. \cref{ch:sensors} shows what the model can do with only the sensor s
 In the room, a window can be opened at any time, so the 6~minutes of history can contain the old and the new state. In the
 training runs this does not happen, because a transition run starts at the change. For a test, such samples were built from the
 transition runs of the 16 test scenarios: the maps before the change are the map at the change, repeated. This is an assumption,
-because the old state was not simulated. For the model trained on sets 2 and 3, 90\,\% of the training samples are built in this way, and the
+because the old state was not simulated. For the model trained on scenario sets 2 and 3, 90\,\% of the training samples are built in this way, and the
 model gets the time since the last window change as an additional input.
 
 \tref{tab:winchange} shows the result. For the samples with the change inside the history, the error is 4.03\,\% in the
@@ -405,13 +410,13 @@ persistence has 16.8\,\%. With the change 5~minutes back, the error is only 0.67
 
 \begin{table}[H]
   \centering
-  \caption[Forecast after a window change.]{Test error of the model trained on scenario sets 2 and 3 on samples with a window change inside the history, in \%.}
+  \caption[Forecast after a window change.]{Test error of the model trained on scenario sets 2 and 3 on samples with a window change inside the history.}
   \label{tab:winchange}
   \small
   \setlength{\tabcolsep}{6pt}
   \begin{tabular}{>{\raggedright}p{5.6cm}rrrr}
     \toprule
-     & \multicolumn{2}{c}{Definition of the paper} & \multicolumn{2}{c}{Strict definition}\\
+     & \multicolumn{2}{c}{Definition of the paper [\%]} & \multicolumn{2}{c}{Strict definition [\%]}\\
     \cmidrule(lr){2-3}\cmidrule(lr){4-5}
     Samples & Model & Persistence & Model & Persistence\\
     \midrule

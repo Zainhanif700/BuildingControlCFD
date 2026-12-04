@@ -54,12 +54,12 @@ that a transported substance does not show the direction of the flow along its o
   \small
   \begin{tabular}{>{\raggedright}p{8cm}r}
     \toprule
-    Test case & Error\\
+    Test case & Error [\%]\\
     \midrule
-    velocity known on all sides & 1.2--1.5\,\%\\
-    velocity known on one side only & 12--54\,\%\\
-    channel flow, two and three dimensions & 12.7--13.1\,\%\\
-    concentration only (transport only) & 77--123\,\%\\
+    velocity known on all sides & 1.2--1.5\\
+    velocity known on one side only & 12--54\\
+    channel flow, two and three dimensions & 12.7--13.1\\
+    concentration only (transport only) & 77--123\\
     \bottomrule
   \end{tabular}
 \end{table}
@@ -92,11 +92,13 @@ lowest speed and outside the range.
   \small
   \begin{tabular}{lrrrr}
     \toprule
+     & \multicolumn{4}{c}{Error at the inlet speed [\%]}\\
+    \cmidrule(lr){2-5}
     Model & 0.2~m/s & 0.7~m/s & 1.2~m/s & 1.5~m/s\\
     \midrule
-    parametric operator, two dimensions & 10.25\,\% & 0.27\,\% & 0.71\,\% & 4.36\,\%\\
-    parametric operator, three dimensions & 11.35\,\% & 0.80\,\% & 1.49\,\% & 3.60\,\%\\
-    PINTO, two dimensions & 4.49\,\% & 0.23\,\% & 0.61\,\% & 5.19\,\%\\
+    parametric operator, two dimensions & 10.25 & 0.27 & 0.71 & 4.36\\
+    parametric operator, three dimensions & 11.35 & 0.80 & 1.49 & 3.60\\
+    PINTO, two dimensions & 4.49 & 0.23 & 0.61 & 5.19\\
     \bottomrule
   \end{tabular}
 \end{table}
@@ -187,7 +189,7 @@ For the classroom this approach was not accurate enough, and the work continued 
 \section{Laminar simulation data}
 \medskip\noindent\textbf{Idea.}
 After the training without simulation data, a first data-driven model was made with the same network, using OpenFOAM
-simulations of the laminar flow in the room. The \cotwo{} was computed with the own finite-volume solver on the frozen flow,
+simulations of the laminar flow in the room. The \cotwo{} was computed with the finite-volume solver written for this thesis on the frozen flow,
 for 20 people.
 
 \medskip\noindent\textbf{Test.}
@@ -211,7 +213,7 @@ The laminar flow does not describe the turbulent jets of the open windows. The d
 The OpenFOAM simulations are the slowest part. One scenario of 600~s took between 15 and 90~hours on one CPU
 core of the lab computer. Scenarios with faster air take longer, because they need smaller time steps. The
 \cotwo{} solver and the training run on the GPU and are much faster: the \cotwo{} of one scenario takes 1.25 to
-4~hours and the training of the 5 networks about 1.5~hours. The idea is to make OpenFOAM faster with more cores, a shorter
+4~hours and the training of the 5 networks about 3~hours. The idea is to make OpenFOAM faster with more cores, a shorter
 simulated time, a larger time step or looser solver tolerances.
 
 \medskip\noindent\textbf{Test.}
@@ -227,7 +229,7 @@ simulated time, a larger time step or looser solver tolerances.
     Change & Speed-up & Result\\
     \midrule
     4 cores instead of 1 & 2.7$\times$ & same results\\
-    450~s instead of 600~s & 1.33$\times$ & \cotwo{} 1.2--1.5\,\% different (N10: 3.1\,\%)\\
+    450~s instead of 600~s & 1.33$\times$ & \cotwo{} 1.2--1.5\,\% different in the strict definition (N10: 3.1\,\%)\\
     300~s instead of 600~s & 2$\times$ & about 4\,\% different\\
     Courant number 2 instead of 1 & 1.8$\times$ & flow about 20\,\% different\\
     looser solver tolerances & 1.1$\times$ & almost no gain\\
@@ -263,11 +265,11 @@ second. For N12 the first 20~s took 2,990~s on 4 cores. With the speed-up of 2.7
   \small
   \begin{tabular}{lrll}
     \toprule
-    Computer & Time [s] & Load & Compared with the Mac\\
+    Computer & Time [s] & Load & \shortstack{Time compared\\with the Mac}\\
     \midrule
     Apple M5 Max & 950 & running alone & 1.0\\
-    Lab computer (4 cores) & 2,026 & running alone & 2.1 times slower\\
-    NVIDIA DGX Spark & 4,197 & 20 runs at once & 4.4 times slower\\
+    Lab computer & 2,026 & running alone & 2.1\\
+    NVIDIA DGX Spark & 4,197 & 20 runs at once & 4.4\\
     \bottomrule
   \end{tabular}
 \end{table}
@@ -324,13 +326,13 @@ amount of \cotwo{} is then close to that of OpenFOAM.
   \small
   \begin{tabular}{lrrr}
     \toprule
-    $\mathrm{Sc}_t$ & Difference at 1.1~m & Difference at 1.6~m & Total \cotwo{} compared with OpenFOAM\\
+    $\mathrm{Sc}_t$ & \shortstack{Difference\\at 1.1~m [\%]} & \shortstack{Difference\\at 1.6~m [\%]} & \shortstack{Total \cotwo{} compared\\with OpenFOAM [\%]}\\
     \midrule
-    0.70 & 7.3\,\% & 6.5\,\% & +22\,\%\\
-    0.50 & 5.9\,\% & 5.0\,\% & not recorded\\
-    0.35 & 4.6\,\% & 3.8\,\% & +10\,\%\\
-    0.25 & 4.0\,\% & 3.0\,\% & +3\,\%\\
-    0.15 & 4.2\,\% & 3.2\,\% & $-8$\,\%\\
+    0.70 & 7.3 & 6.5 & +22\\
+    0.50 & 5.9 & 5.0 & not recorded\\
+    0.35 & 4.6 & 3.8 & +10\\
+    0.25 & 4.0 & 3.0 & +3\\
+    0.15 & 4.2 & 3.2 & $-8$\\
     \bottomrule
   \end{tabular}
 \end{table}

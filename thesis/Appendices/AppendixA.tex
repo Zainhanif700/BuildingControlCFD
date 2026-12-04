@@ -6,7 +6,7 @@ This appendix is the manual of the software of this thesis. It explains the stru
 test, the names of the files and the seven steps from the room to the forecast, so that somebody else can repeat the work. The
 code is in the repository of this thesis:\\
 \noindent\url{https://github.com/Zainhanif700/BuildingControlCFD}\\
-Its \texttt{README.md} has all commands with their options, and the file \texttt{CHANGELOG.md} lists every change with its date.
+Its \texttt{README.md} has all commands with their options.
 The versions are named by their date (for example \texttt{v2026-11-23}), and a script that was changed has an ``Updated'' line
 with the date in its first lines. Then nobody has to guess whether a copy of the code is the current one. The reasons for the
 choices in the steps are given in the chapters: the room and the airflow simulations in \cref{ch:room}, the \cotwo{} solver and
@@ -25,7 +25,7 @@ repository, except the small folder \texttt{demo} with the model trained on scen
   \small
   \begin{tabular}{>{\raggedright}p{4.8cm}>{\raggedright}p{5.2cm}>{\raggedright\arraybackslash}p{2.2cm}}
     \toprule
-    Folder & Content & Described in\\
+    Folder & Content & Chapter\\
     \midrule
     \texttt{experiments/\allowbreak gnot\_\allowbreak openfoam\_\allowbreak rans} & OpenFOAM cases, \cotwo{} solver, forecast model, its training, the demo & \ref{ch:room}, \ref{ch:model}, \ref{ch:results}\\
     \texttt{experiments/\allowbreak co2\_\allowbreak sampling} & the final dataset: OpenFOAM with a save every second, \cotwo{} build, server script & \ref{ch:dataset}\\
@@ -34,7 +34,7 @@ repository, except the small folder \texttt{demo} with the model trained on scen
     \texttt{experiments/\allowbreak pinn} & training without simulation data & \ref{app:alternatives}\\
     \texttt{experiments/\allowbreak gpu\_\allowbreak lbm} & lattice Boltzmann solver on the GPU & \ref{app:alternatives}\\
     \texttt{experiments/\allowbreak openfoam\_\allowbreak versions} & comparison of OpenFOAM versions & \ref{app:alternatives}\\
-    \texttt{learning}, \texttt{simulation}, \texttt{control}, \texttt{local}, \texttt{scripts} & original code of the paper \citep{bian2025} & \ref{sec:benchmark}\\
+    \texttt{learning}, \texttt{simulation}, \texttt{control}, \texttt{local}, \texttt{scripts} & published code of the benchmark case study \citep{bian2025} & \ref{sec:benchmark}\\
     \texttt{thesis} & LaTeX source of the thesis & --\\
     \texttt{Dockerfile}, \texttt{requirements.txt} & OpenFOAM v2412 and Python in a container; the Python packages & --\\
     \bottomrule
@@ -158,7 +158,7 @@ the model needs them as input. Why the \cotwo{} is computed separately, why the 
 and why the mean flow is used afterwards, is explained in \cref{ch:dataset}.
 
 The first 28 scenarios (N01--N28) were made in two stages, because the problem of the save interval was found only after the first
-dataset (\cref{ch:dataset}, section ``The corrected dataset''). First OpenFOAM ran for 600~s with a save every 10~s
+dataset (\sref{sec:corrected}). First OpenFOAM ran for 600~s with a save every 10~s
 (\texttt{run\_batch.sh}) and the first dataset was built from it. Then OpenFOAM ran again for the first 150~s with a save every
 second, and \texttt{build\_v3.py} built the corrected dataset: the real flow for 0--150~s, then the mean flow of the first
 dataset. The method is the same as in \texttt{build\_v4.py}. The scenarios A01--A40 were run in one go with
@@ -176,7 +176,7 @@ python3 build_v4.py --name A01 --case cases/A01ws1_dx0.08 --out data_v4 \
 \textbf{In:} the file of step 3 and the file of a second scenario (the ``partner'', drawn from all 68 scenarios with a fixed
 random seed). \textbf{Out:} the file \texttt{data\_transitions\_v4/<name>.npz}.
 
-The transition runs are explained in \cref{ch:model}. As in the benchmark case study, a transition run starts from the CO$_2$ of another scenario: the window scenario is changed, the people are
+The transition runs are explained in \sref{sec:transitions}. As in the benchmark case study, a transition run starts from the CO$_2$ of another scenario: the window scenario is changed, the people are
 switched off, and the new flow carries the CO$_2$ away. The program takes the 30-minute CO$_2$ of the partner as the start and lets
 the CO$_2$ solver run on the flow of this scenario. The result is the kind of data the model has to learn: how the CO$_2$ changes
 after the windows have changed. The CO$_2$ equation is linear, so the number of people can be chosen freely when the model
@@ -240,8 +240,8 @@ simulated CO$_2$ at the station positions plays the role of the sensor values. T
         writes the networks to \texttt{sensors/checkpoints/<tag>/}.
   \item \texttt{diagnose\_sensor.py}: prints the errors, also for the simple guesses (``stays as it is now'', ``the whole room at the
         mean of the stations''), near and far from a station.
-  \item \texttt{sensor\_forecast.py}: the whole chain in one program: sensor file $\rightarrow$ reader $\rightarrow$ mapper $\rightarrow$ sensor model
-        $\rightarrow$ forecast of the whole room $\rightarrow$ the CO$_2$ at a chosen point. It draws one overview picture.
+  \item \texttt{demo\_chain.py}: the whole chain in one program: sensor file $\rightarrow$ reader $\rightarrow$ mapper $\rightarrow$ sensor model
+        $\rightarrow$ forecast of the whole room, compared with the simulation.
         When the real stations deliver data, only the first step (the reader of the file) changes.
   \item \texttt{warning\_rules.py} and \texttt{lecture\_demo.py}: the warning at 700 and 800~ppm, and a synthetic lecture through the whole chain.
 \end{itemize}
@@ -252,14 +252,15 @@ python3 train_sensor.py --data-dir ../gnot_openfoam_rans/data_transitions_v4 --t
     --scenarios ../gnot_openfoam_rans/scenarios_v4.txt --tag my_run --noise 10 --virtual 1
 python3 diagnose_sensor.py --data-dir ../gnot_openfoam_rans/data_transitions_v4 --transitions \
     --scenarios ../gnot_openfoam_rans/scenarios_v4.txt --tag my_run
-python3 sensor_forecast.py --tag st_lecture --sim ../gnot_openfoam_rans/data_v4/N24.npz --xy 7.8 4.6
+python3 demo_chain.py --data-dir ../gnot_openfoam_rans/data_v4 \
+    --scenarios ../gnot_openfoam_rans/scenarios_v4.txt --tag st_chain --people 45 --device cuda
 \end{lstlisting}
 
 \section{Benchmark case study: running the published code}
 \label{sec:benchmarkrun}
 Before the method was applied to classroom 1-130, it was tested on a case with published data: the classroom at UC San Diego
 that \citet{bian2025} simulated. This benchmark case study has two purposes. It checks that the published code for the training and the evaluation runs
-correctly on the lab computer (NVIDIA RTX A2000, 12~GB) and gives the reported accuracy, and it gives a reference for the
+correctly on the lab computer (NVIDIA RTX A2000, 12~GB) and gives an error close to the reported one, and it gives a reference for the
 error values of the later sections. The networks in this section were trained with the published code and the published data.
 They are not the model of \sref{sec:network}.
 
@@ -282,22 +283,22 @@ paper (relative $\ell_2$ error).
 
 \begin{table}[h]
   \centering
-  \caption{Own run: networks trained with the published code on the lab computer, compared with the values reported in the paper.}
+  \caption{Networks trained with the published code on the lab computer, compared with the values reported in the publication.}
   \label{tab:repro}
   \small
   \setlength{\tabcolsep}{9pt}
   \begin{tabular}{lrrrr}
     \toprule
-     & \multicolumn{2}{c}{Own run} & \multicolumn{2}{c}{Reported in the paper}\\
+     & \multicolumn{2}{c}{Run on the lab computer [\%]} & \multicolumn{2}{c}{Reported in the publication [\%]}\\
     \cmidrule(lr){2-3}\cmidrule(lr){4-5}
      & Train & Test & Train & Test\\
     \midrule
-    Network 1 & 5.85\,\% & 12.70\,\% & 6.35\,\% & 12.09\,\%\\
-    Network 2 & 5.88\,\% & 12.71\,\% & 6.33\,\% & 11.83\,\%\\
-    Network 3 & 5.84\,\% & 12.70\,\% & 6.33\,\% & 11.82\,\%\\
-    Network 4 & 5.92\,\% & 12.53\,\% & 6.35\,\% & 12.74\,\%\\
-    Network 5 & 5.81\,\% & 12.97\,\% & 6.33\,\% & 13.01\,\%\\
-    Ensemble  & 5.48\,\% & 11.46\,\% & 5.9\,\%  & 10.90\,\%\\
+    Network 1 & 5.85 & 12.70 & 6.35 & 12.09\\
+    Network 2 & 5.88 & 12.71 & 6.33 & 11.83\\
+    Network 3 & 5.84 & 12.70 & 6.33 & 11.82\\
+    Network 4 & 5.92 & 12.53 & 6.35 & 12.74\\
+    Network 5 & 5.81 & 12.97 & 6.33 & 13.01\\
+    Ensemble  & 5.48 & 11.46 & 5.9 & 10.90\\
     \bottomrule
   \end{tabular}
 \end{table}
@@ -329,7 +330,7 @@ The version with these fixes is in the repository of this thesis
 runs the evaluation of the five networks.
 
 \medskip\noindent\textbf{Use of the case study in this thesis.}
-The benchmark case study shows that the published code, run on the lab computer, reaches the accuracy of the paper on its own
+The benchmark case study shows that the published code, run on the lab computer, gives an error close to the published one on its own
 data: 11.46\,\% against 10.90\,\%. It also gives the reference for the strict definition, 29.8\,\%
 (\sref{sec:metrics}). The task is the same for classroom 1-130: the \cotwo{} of the last 12 maps is used to forecast the next 6
 maps, with the loss and the ensemble of the paper. The room, the ventilation, the simulation program and the number of points

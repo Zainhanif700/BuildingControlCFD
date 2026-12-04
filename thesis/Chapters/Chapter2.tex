@@ -5,8 +5,8 @@
 People breathe out air with about 40,000~ppm of \cotwo{}. Outdoor air has more than 400~ppm \citep{noaa2026}. In a
 closed room the \cotwo{} therefore keeps rising as long as people are inside, and it only falls when fresh air comes in.
 
-The simulations use the breath values of \citet{bian2025}, so that the data can be compared with the benchmark case study: one person breathes out 6~L of air per minute, with
-40,000~ppm of \cotwo{}. The 6~L per minute are $10^{-4}$~m\textsuperscript{3} per second. Compared with outdoor air, this
+The simulations use the breath values of the benchmark case study \citep{bian2025}, so that the data can be compared with it.
+One person breathes out 6~L of air per minute, with 40,000~ppm of \cotwo{}. The 6~L per minute are $10^{-4}$~m\textsuperscript{3} per second. Compared with outdoor air, this
 air has $40{,}000-400=39{,}600$~ppm more \cotwo{}, so one person adds $10^{-4}\times39{,}600\approx3.96$~ppm\,m\textsuperscript{3}/s.
 In words: every second, one person raises the \cotwo{} in 1~m\textsuperscript{3} of air by about 4~ppm. Twenty people add
 $20\times3.96\approx79$~ppm\,m\textsuperscript{3}/s. The classroom has about 450~m\textsuperscript{3}. With closed windows and
@@ -37,7 +37,7 @@ the mean flow $\bar{\mathbf{u}}$ and $\bar{p}$ and describes the effect of the e
   \label{eq:rans}
 \end{equation}
 In \eref{eq:rans}, the turbulent viscosity is not a property of the air: it is a number for each cell that says how strongly the eddies mix
-the air there. It is calculated with the k-$\omega$ SST model of \citet{menter1994}, . This model
+the air there. It is calculated with the k-$\omega$ SST model of \citet{menter1994}. This model
 has two more transport equations: \eref{eq:sstk} for the turbulent kinetic energy $k$ and \eref{eq:sstw} for the specific
 dissipation rate $\omega$. \eref{eq:sstnut} gives the turbulent viscosity:
 \begin{align}
@@ -91,8 +91,8 @@ $\tau$ since the last window change. It returns the next $T=6$ maps (3~minutes):
   \label{eq:operator}
 \end{equation}
 Here $\mathcal{G}_\theta$ is the neural operator with the network parameters $\theta$, $i$ numbers the points of the
-plane, $j$ numbers the past maps and $k$ the future maps. The window scenario and the number of people are assumed to be constant during the forecast of
-3~minutes. One such pair of history and future maps is called a \emph{sample}. The mapping is the task of a neural
+plane, $j$ numbers the past maps and $k$ the future maps. During the forecast of 3~minutes, the window scenario and the
+number of people are assumed to stay the same. One such pair of history and future maps is called a \emph{sample}. The mapping is the task of a neural
 operator, which learns how one field leads to another, for example the \cotwo{} map now to the \cotwo{} map in
 3~minutes \citep{li2021fno}. The same network can be evaluated at any set of points $\mathbf{x}$, not only on a fixed grid.
 This is good for a room with columns and for sensors at any position.
@@ -140,7 +140,7 @@ each expert counts:
 In \eref{eq:gate}, $\mathbf{x}_t$ is the position of the query point $t$, $z_t$ is its vector, $E_i$ is the expert $i$ of the $K$ experts, and
 $p_i$ is the weight of this expert. In this way, different parts of the room can be handled by different experts. Several such blocks are stacked.
 
-\medskip\noindent\textbf{Ensemble and loss.} \citet{bian2025} use GNOT networks that predict a mean $\mu$ and a variance
+\medskip\noindent\textbf{Ensemble and loss.} In the forecast model, every network predicts a mean $\mu$ and a variance
 $\sigma^2$ of the \cotwo{} for every point and time. The loss is the Gaussian negative log-likelihood
 \begin{equation}
   \mathcal{L}=\frac{1}{N_x T}\sum_{i=1}^{N_x}\sum_{k=1}^{T}\left(\frac{\log\big(2\pi\sigma_{ik}^2\big)}{2}
@@ -155,7 +155,8 @@ predicted mean and variance. The network therefore also says how sure it is. Fiv
 \end{equation}
 In \eref{eq:ensemble}, $\mu^{(n)}$ is the mean of the network $n$. This is called an ensemble. The network of this
 thesis keeps the input encoding with query and context tokens, but it uses the usual softmax attention instead of the
-normalised attention and has no geometric gating. The loss and the ensemble are the same (\cref{ch:model}).
+normalised attention. It has no self-attention between the query points and no geometric gating. The loss and the ensemble
+are the same (\cref{ch:model}).
 
 \section{Evaluation metrics}
 \label{sec:metrics}
@@ -196,7 +197,7 @@ fairest one.
 The test scenarios are complete scenarios that the model has never seen in training, so every scenario in the test is new
 for the model. This is harder than testing on other time windows of scenarios that were used in training. A division of
 the 68 scenarios into training and test scenarios is called a split. The first split has 52 training and 16 test scenarios
-(8 of scenario set 2 and 8 of set 3). Because one split can be lucky or unlucky, the tests for the sensor model were
+(8 of scenario set 2 and 8 of scenario set 3). Because one split can be lucky or unlucky, the tests for the sensor model were
 repeated on three other random splits with 8 and 8 test scenarios.
 
 \medskip\noindent\textbf{Average in the seating area and warning rule.}

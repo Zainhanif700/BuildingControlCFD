@@ -5,7 +5,7 @@
 Room 1-130 is 15.53~m long, 9.16~m wide and 3.15~m high. The geometry comes from STL files of the real room. One long
 wall has 8 windows, which are called W1 to W8. The opposite wall has 2 doors, and 4 round columns stand in the room
 (\fref{fig:room}). In the model, each window is 0.61~m wide and as high as the room, and each door is 1.06~m wide and
-2.11~m high. Fresh air comes in through the open windows and leaves through the open doors.
+2.11~m high. Fresh air comes in through open windows and leaves through open doors or other windows.
 
 \begin{figure}[H]
   \centering
@@ -58,7 +58,7 @@ Scenario set 3 was therefore simulated with these rules:
   \item in every scenario air comes in through at least one window, and it can leave through a door or another window.
 \end{itemize}
 Scenario set 3 has 40 scenarios, 10 for each of the four combinations of the two doors. 32 of them are for training and
-8 for testing. Together with the 28 scenarios of set 2 this gives 68 scenarios. The OpenFOAM settings are the same as
+8 for testing. Together with the 28 scenarios of scenario set 2 this gives 68 scenarios. The OpenFOAM settings are the same as
 before (\sref{sec:simsettings}), and the airflow of the first 150~s is saved every second (\cref{ch:dataset}). The model is
 also told which windows and doors are open.
 
@@ -132,33 +132,38 @@ The model is simpler than the real room in these points:
         sensor data, the measured air speed therefore has to be converted to the same amount of air per second before it
         goes into the model (\cref{ch:sensors}).
   \item When a door is closed, the small gap under it is ignored.
-  \item The temperature is not simulated, so warm air does not rise in the model. \citet{bian2025} also assume a constant
-        air density and leave out buoyancy, because the air that the ventilation pushes in is much stronger.
+  \item The temperature is not simulated, so warm air does not rise in the model. The benchmark case study \citep{bian2025} also assumes a constant
+        air density and leaves out buoyancy, because the air that the ventilation pushes in is much stronger.
 \end{itemize}
 
 \section{Mesh study with 15, 10 and 8~cm cells}
-Scenario set 1 used a mesh with 10~cm cells. To check whether this is fine enough for the model, two scenarios were
-simulated with 15, 10 and 8~cm cells, and the results at 600~s were compared with the 8~cm mesh (\tref{tab:mesh}). The table
-shows how much the velocity in the whole room differs, and how much the \cotwo{} on the plane of the model differs. The
-\cotwo{} was checked in two ways. The first is the definition of the paper (``paper'' in the table), where the 400~ppm of the
-outdoor air are part of the value. The second counts only the \cotwo{} above the outdoor level (``strict''), so its error
-is larger (\sref{sec:metrics}). The last column is the
-total \cotwo{} in the room divided by the value of the 8~cm mesh. The 8~cm mesh (856,284 cells) is the reference, so it is
-not in the table.
+Scenario set 1 used a mesh with 10~cm cells. To check whether this is fine enough, two scenarios of set 1 (S02 and S08)
+were simulated with 15, 10 and 8~cm cells. The results at 600~s were compared with the 8~cm mesh (\tref{tab:mesh}). The
+8~cm mesh (856,284 cells) is the reference, so it is not in the table.
+
+The table shows three differences to the reference. The first is the difference of the velocity in the whole room. The
+second is the difference of the \cotwo{} on the plane of the model, in two definitions. In the definition of the paper,
+the 400~ppm of the outdoor air are part of the value. In the strict definition, only the \cotwo{} above the outdoor level
+counts, so the error is larger (\sref{sec:metrics}). The third is the total \cotwo{} in the room, divided by the value of
+the 8~cm mesh.
 
 \begin{table}[h]
   \centering
   \caption{Mesh study: difference of the 15 and 10~cm meshes to the 8~cm mesh.}
   \label{tab:mesh}
   \small
+  \footnotesize
+  \setlength{\tabcolsep}{4pt}
   \begin{tabular}{llrrrrr}
     \toprule
-    Scenario & Mesh & Cells & Velocity & \cotwo{} (paper) & \cotwo{} (strict) & Total \cotwo{}\\
+     & & & \multicolumn{3}{c}{Difference to the 8~cm mesh [\%]} & \\
+    \cmidrule(lr){4-6}
+    Scenario & Mesh & Cells & Velocity & \shortstack[r]{\cotwo{}, paper\\definition} & \shortstack[r]{\cotwo{}, strict\\definition} & \shortstack[r]{Total \cotwo{},\\ratio to 8~cm mesh}\\
     \midrule
-    S02 & 15~cm & 132,258 & 25.8\,\% & 5.47\,\% & 47.3\,\% & 1.004\\
-        & 10~cm & 438,929 & 22.7\,\% & 4.91\,\% & 42.4\,\% & 0.931\\
-    S08 & 15~cm & 132,258 & 28.6\,\% & 1.54\,\% & 36.7\,\% & 0.749\\
-        & 10~cm & 438,929 & 40.4\,\% & 1.60\,\% & 38.3\,\% & 0.697\\
+    S02 & 15~cm & 132,258 & 25.8 & 5.47 & 47.3 & 1.004\\
+        & 10~cm & 438,929 & 22.7 & 4.91 & 42.4 & 0.931\\
+    S08 & 15~cm & 132,258 & 28.6 & 1.54 & 36.7 & 0.749\\
+        & 10~cm & 438,929 & 40.4 & 1.60 & 38.3 & 0.697\\
     \bottomrule
   \end{tabular}
 \end{table}

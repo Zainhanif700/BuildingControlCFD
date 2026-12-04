@@ -8,14 +8,14 @@ is no longer rated as good \citep{uba2008}, and in one study people made clearly
 600~ppm \citep{satish2012}. \cotwo{} cannot be seen or smelled, so the people in the room do not notice when the value is
 too high.
 
-Opening the windows brings in fresh air and lowers the \cotwo{}. In winter, however, this costs heating energy, because
-the warm air leaves through the open windows and the room has to be heated again. The windows should therefore be open
-only when it is needed, and closed again when the air is good. For this decision it is necessary to know how the
-\cotwo{} in the room develops in the next few minutes.
+Opening the windows brings in fresh air and lowers the \cotwo{}. In winter this costs heating energy, because
+the warm air leaves through the open windows and the room has to be heated again. So the windows should be open
+only when it is needed, and closed again when the air is good. For this, it helps to know how the
+\cotwo{} will develop in the next few minutes.
 
 The \cotwo{} in a room can be predicted by a computer simulation of the airflow, which is called computational fluid
-dynamics (CFD). A CFD simulation describes the airflow in detail, but it takes many hours, which is too long to use its result during a
-lecture. \citet{bian2025} solved this problem for a classroom with ceiling vents. They trained a neural network on the
+dynamics (CFD). A CFD simulation describes the airflow in detail, but it takes many hours. That is too long to use the
+result during a lecture. \citet{bian2025} solved this problem for a classroom with ceiling vents. They trained a neural network on the
 results of 310 CFD simulations (10 steady-state and 300 transient ones). A neural network is a program that learns from
 examples. After it has seen many simulations, it predicts the \cotwo{} for a new situation in less than a second.
 
@@ -25,13 +25,11 @@ trained an ensemble of five GNOT networks \citep{hao2023gnot}, a neural operator
 use the \cotwo{} of the last 6~minutes to predict the next 3~minutes. The test error is 10.9\,\%. The model was then
 used to choose vent settings that keep the \cotwo{} low with little energy.
 
-Their room has a mechanical ventilation system, where the airflow is set by the vents, and the simulations
-were made with a commercial CFD program. In a room that is aired through windows and doors, the airflow depends on which
-windows and doors are open, and it changes when a window is opened or closed. Their work does not show whether the method
-also works under these conditions, and it gives no way to use the forecast with the sensors that a room has in practice.
-This thesis addresses both points for classroom 1-130. The data is built with open-source software (OpenFOAM and a
-\cotwo{} solver that was written for this thesis), and a second model is added that uses only the \cotwo{} at the sensor
-stations of the room.
+Their room has a mechanical ventilation system, and the airflow is set by the vents. The simulations were made with a
+commercial CFD program. In a room that is aired through windows and doors, the airflow depends on which windows and doors
+are open, and it changes when a window is opened or closed. This thesis applies the method to such a room, classroom 1-130.
+The data is built with open-source software (OpenFOAM and a \cotwo{} solver written for this thesis). A second model uses
+only the \cotwo{} at the sensor stations, so that the forecast can work with the sensors that a room has in practice.
 
 \section{Research goals}
 The goal of this thesis is to forecast the \cotwo{} in classroom 1-130 of Frankfurt University of Applied Sciences for the
@@ -92,10 +90,10 @@ this thesis are:
   \item The \cotwo{} solver written for this thesis matches the \cotwo{} of OpenFOAM within about 2\,\% when the airflow is
         saved every second. With a save every 10~s the difference was up to 45\,\% in scenarios with fast air
         (\cref{ch:dataset}).
-  \item On 16 scenarios that the model trained on sets 2 and 3 had not seen in training, its error is 0.14\,\%. A forecast that
+  \item On 16 scenarios that the model trained on scenario sets 2 and 3 had not seen in training, its error is 0.14\,\%. A forecast that
         keeps the current \cotwo{} value, called persistence, has 0.44\,\% (\cref{ch:results}).
-  \item With 13, 26, 39 and 52 training scenarios, the error of this model is 0.21\,\%, 0.15\,\%, 0.14\,\% and
-        0.14\,\%. More than 39 scenarios did not lower the error further (\cref{ch:results}).
+  \item The model was trained with 13, 26, 39 and 52 scenarios. The error on the test scenarios is 0.21\,\%, 0.15\,\%,
+        0.14\,\% and 0.14\,\%. From 39 scenarios on, the error does not get smaller any more (\cref{ch:results}).
   \item When a window is opened or closed during the 6~minutes of history, this model has an error of 4.03\,\%, and
         persistence has 7.09\,\%. A model that was trained without such cases and without the time since the last window
         change as an input has 7.12\,\%, which is no better than persistence (\sref{sec:winchange}).
@@ -113,5 +111,6 @@ simulations, and \cref{ch:dataset} the \cotwo{} solver and the dataset. \cref{ch
 training, and a benchmark case study on the published data as a check of the training pipeline. The results
 are in \cref{ch:results}. \cref{ch:sensors} is about the sensor network, the sensor model and the warning, and
 \cref{ch:conclusion} is the conclusion. Appendix~\ref{app:workflow} is the software manual,
-Appendix~\ref{app:sensortests} gives the details of the sensor tests and Appendix~\ref{app:alternatives} describes the
-alternative approaches.
+Appendix~\ref{app:sensortests} gives the details of the sensor tests, Appendix~\ref{app:scenarios} lists the scenarios,
+Appendix~\ref{app:formats} describes the data formats, Appendix~\ref{app:solvertests} gives the tests of the \cotwo{} solver
+and of the dataset, and Appendix~\ref{app:alternatives} describes the methods that were tested and not used.

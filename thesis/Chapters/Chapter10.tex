@@ -20,22 +20,26 @@ windows and doors. A neural operator, trained on simulation data, forecasts the 
 
 \section{Answers to the research questions}
 \begin{enumerate}
-  \item \emph{How accurate is the forecast?} On 16 scenarios that it had never seen, the model trained on scenario sets 2 and 3 has an error of
-        0.14\,\% in the definition of the paper and 0.40\,\% in the strict definition. Persistence, the forecast that the
-        \cotwo{} stays as it is now, has 0.44\,\% and 1.77\,\%. So the model is 3.1 and 4.4 times better. For the direct runs,
-        the model is 9 to 10 times better than persistence in both definitions (\cref{ch:results}).
+  \item \emph{How accurate is the forecast?} On 16 scenarios that the model has never seen, its error is 0.14\,\% (definition of the paper).
+        To judge this number, take a very simple forecast: it says that the \cotwo{} stays as it is now. This is called
+        persistence. Its error is 0.44\,\%. So the error of the model is about three times smaller. The strict definition
+        counts only the \cotwo{} above the outdoor level. There the model has 0.40\,\% and persistence has 1.77\,\%. The error
+        of the model is about four times smaller. For the runs that start with fresh air (direct runs), it is about ten times
+        smaller (\cref{ch:results}).
   \item \emph{Can the training data be produced with open-source software?} Yes. OpenFOAM computes the airflow, and the \cotwo{}
         solver of this thesis computes the \cotwo{}. When the airflow is saved every second, the \cotwo{} is within about
         2\,\% of the \cotwo{} of OpenFOAM. With a save every 10~s, the difference was up to 45\,\% in scenarios with fast air.
         So the dataset was built again. A model trained on the corrected dataset has a slightly smaller error on the corrected
         test data: 0.046\,\% against 0.049\,\% for the direct runs, in the definition of the paper (\cref{ch:dataset}).
-  \item \emph{How does the error depend on the number of training scenarios?} With 13, 26, 39 and 52 training scenarios, the error
-        of this model is 0.21\,\%, 0.15\,\%, 0.14\,\% and 0.14\,\%. From 39 scenarios on, more scenarios change little
-        (\cref{ch:results}).
+  \item \emph{How does the error depend on the number of training scenarios?} The model was trained with 13, 26, 39 and 52
+        scenarios (52 is the full training set). The error on the test scenarios is 0.21\,\%, 0.15\,\%, 0.14\,\% and
+        0.14\,\% (definition of the paper). So more training scenarios help at first, but from 39 scenarios on the error does
+        not get smaller any more (\cref{ch:results}).
   \item \emph{How well can the sensor stations alone forecast the \cotwo{} of the room?} With the nine sensor stations (eight at
-        the windows and doors and one in the seating area), the error is 4.6\,\% in the definition of the paper in the simulation.
-        With the eight wall stations alone it is 5.8\,\%. The station in the seating area lowers the error of the average \cotwo{}
-        in the seating area from 27.1 to 11.2~ppm (\cref{ch:sensors}).
+        the windows and doors and one in the seating area), the error is 4.6\,\% in the definition of the paper, in the simulation.
+        With the eight wall stations alone it is 5.8\,\%. The seating area is where the people sit, so its average \cotwo{}
+        matters most. The station in the seating area lowers the error of this average from 27.1 to 11.2~ppm
+        (\cref{ch:sensors}).
   \item \emph{How many events does the warning find?} Without a safety margin, the warning finds 91\,\% of the events at 700~ppm
         and 85\,\% at 800~ppm, with 4 and 0 false alarms. With a margin of 25~ppm it finds 95\,\% and 94\,\% of the events, with
         18 and 1 false alarms (\cref{ch:sensors}).

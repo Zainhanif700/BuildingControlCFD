@@ -63,7 +63,9 @@ change $\mu_k$ and a log-variance $\log\sigma_k^2$, which is limited to $[-12, 6
   \hat{c}(\mathbf{x},t+k\Delta t)=c(\mathbf{x},t)+s_d\,\mu_k(\mathbf{x}),\qquad k=1..6,
   \label{eq:forecastchange}
 \end{equation}
-where $c(\mathbf{x},t)$ is the last known \cotwo{} and $s_d\mu_k$ is the predicted change. \eref{eq:forecastchange} means that the network predicts how much the \cotwo{} changes compared with the last known value. The loss is the Gaussian negative log-likelihood of \eref{eq:nll} in the scaled units. For one point and one future time it is
+where $c(\mathbf{x},t)$ is the last known \cotwo{} and $s_d\mu_k$ is the predicted change.
+\eref{eq:forecastchange} means that the network predicts how much the \cotwo{} changes compared with the last known value.
+The loss is the Gaussian negative log-likelihood of \eref{eq:nll} in the scaled units. For one point and one future time it is
 \begin{equation}
   \ell_k=\frac12\Big(\log\sigma_k^{2}+\log 2\pi+\frac{(c-\hat{c})^{2}}{s_d^{2}\,\sigma_k^{2}}\Big).
   \label{eq:scaledloss}
@@ -111,8 +113,8 @@ samples. The error measures are defined in \sref{sec:metrics}.
 \section{Benchmark case study: a published classroom with ceiling vents}
 \label{sec:benchmark}
 Before the method was used for classroom 1-130, the published code of \citet{bian2025} was tested on their published data of a
-classroom with ceiling vents. The ensemble of five networks reached an error of 11.46\,\%, and the paper reports 10.90\,\%. So
-the code runs correctly on the lab computer and gives the reported accuracy. In the strict definition
+classroom with ceiling vents. The ensemble of five networks reached an error of 11.46\,\%, and the publication reports 10.90\,\%. So
+the code runs correctly on the lab computer and gives an error close to the reported one. In the strict definition
 (\sref{sec:metrics}), the same ensemble has an error of 29.8\,\%. This value is the reference for the later chapters.
 \sref{sec:benchmarkrun} describes the room, the data, the training and the changes that the published code needed. The networks
 of this test are not the forecast model of \sref{sec:network}.

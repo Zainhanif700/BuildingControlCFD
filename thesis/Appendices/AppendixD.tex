@@ -43,13 +43,13 @@ The five tests of the \cotwo{} solver (\cref{ch:dataset}) are in \tref{tab:solve
   \small
   \begin{tabular}{lrrrrrr}
     \toprule
-     & \multicolumn{2}{c}{3 windows, 1~m/s} & \multicolumn{2}{c}{3 windows, 0.5~m/s} & \multicolumn{2}{c}{8 windows, 0.5~m/s}\\
+     & \multicolumn{2}{c}{3 windows, 1~m/s [\%]} & \multicolumn{2}{c}{3 windows, 0.5~m/s [\%]} & \multicolumn{2}{c}{8 windows, 0.5~m/s [\%]}\\
     \cmidrule(lr){2-3}\cmidrule(lr){4-5}\cmidrule(lr){6-7}
     $\mathrm{Sc}_t$ & 1.1~m & 1.6~m & 1.1~m & 1.6~m & 1.1~m & 1.6~m\\
     \midrule
-    0.70 & 7.3\,\% & 6.5\,\% & 6.1\,\% & 5.6\,\% & 2.9\,\% & 2.4\,\%\\
-    0.35 & 4.6\,\% & 3.8\,\% & 4.2\,\% & 4.0\,\% & 1.9\,\% & 1.2\,\%\\
-    0.25 & 4.0\,\% & 3.0\,\% & 4.2\,\% & 3.8\,\% & 2.7\,\% & 1.4\,\%\\
+    0.70 & 7.3 & 6.5 & 6.1 & 5.6 & 2.9 & 2.4\\
+    0.35 & 4.6 & 3.8 & 4.2 & 4.0 & 1.9 & 1.2\\
+    0.25 & 4.0 & 3.0 & 4.2 & 3.8 & 2.7 & 1.4\\
     \bottomrule
   \end{tabular}
 \end{table}
@@ -65,15 +65,15 @@ The five tests of the \cotwo{} solver (\cref{ch:dataset}) are in \tref{tab:solve
   \small
   \begin{tabular}{>{\raggedright}p{6.4cm}rrrr}
     \toprule
-     & \multicolumn{2}{c}{N28 (fast)} & \multicolumn{2}{c}{N01 (calm)}\\
+     & \multicolumn{2}{c}{N28 (fast) [\%]} & \multicolumn{2}{c}{N01 (calm) [\%]}\\
     \cmidrule(lr){2-3}\cmidrule(lr){4-5}
     Method & Paper & Strict & Paper & Strict\\
     \midrule
-    10~s saves to 150~s, then mean flow, $\mathrm{Sc}_t=0.3$ (first dataset) & 3.4\,\% & 106.9\,\% & 10.1\,\% & 32.8\,\%\\
-    1~s saves to 150~s, then mean flow, $\mathrm{Sc}_t=0.3$ & 3.2\,\% & 100.7\,\% & 10.2\,\% & 33.1\,\%\\
-    1~s saves to 150~s, then mean flow, $\mathrm{Sc}_t=0.7$ & 5.6\,\% & 143.6\,\% & 11.9\,\% & 35.2\,\%\\
-    real flow to 300~s, then the 150--300~s flow in a loop, $\mathrm{Sc}_t=0.7$ & 1.5\,\% & 42.2\,\% & 31.6\,\% & 76.0\,\%\\
-    real flow to 450~s (upper limit), $\mathrm{Sc}_t=0.7$ & 0.1\,\% & 1.9\,\% & 0.3\,\% & 1.4\,\%\\
+    10~s saves to 150~s, then mean flow, $\mathrm{Sc}_t=0.3$ (first dataset) & 3.4 & 106.9 & 10.1 & 32.8\\
+    1~s saves to 150~s, then mean flow, $\mathrm{Sc}_t=0.3$ & 3.2 & 100.7 & 10.2 & 33.1\\
+    1~s saves to 150~s, then mean flow, $\mathrm{Sc}_t=0.7$ & 5.6 & 143.6 & 11.9 & 35.2\\
+    real flow to 300~s, then the 150--300~s flow in a loop, $\mathrm{Sc}_t=0.7$ & 1.5 & 42.2 & 31.6 & 76.0\\
+    real flow to 450~s (upper limit), $\mathrm{Sc}_t=0.7$ & 0.1 & 1.9 & 0.3 & 1.4\\
     \bottomrule
   \end{tabular}
 \end{table}
@@ -88,16 +88,18 @@ The five tests of the \cotwo{} solver (\cref{ch:dataset}) are in \tref{tab:solve
   \small
   \begin{tabular}{lrrrrr}
     \toprule
+     & \multicolumn{5}{c}{Difference at time after the start [\%]}\\
+    \cmidrule(lr){2-6}
     Scenario & 1~min & 2.5~min & 5~min & 10~min & 30~min\\
     \midrule
-    N01 & 24.8\,\% & 29.3\,\% & 1.4\,\% & 0.2\,\% & 0.0\,\%\\
-    N07 & 32.1\,\% & 26.3\,\% & 2.1\,\% & 0.6\,\% & 0.1\,\%\\
-    N09 & 34.5\,\% & 18.5\,\% & 1.5\,\% & 0.2\,\% & 0.0\,\%\\
-    N10 & 36.8\,\% & 31.1\,\% & 1.8\,\% & 0.4\,\% & 0.1\,\%\\
-    N14 & 38.1\,\% & 35.9\,\% & 5.1\,\% & 0.7\,\% & 0.0\,\%\\
-    N20 & 29.2\,\% & 23.8\,\% & 0.9\,\% & 0.2\,\% & 0.0\,\%\\
-    N27 & 43.8\,\% & 27.2\,\% & 1.9\,\% & 0.4\,\% & 0.0\,\%\\
-    N28 & 36.3\,\% & 36.1\,\% & 7.8\,\% & 1.6\,\% & 0.0\,\%\\
+    N01 & 24.8 & 29.3 & 1.4 & 0.2 & 0.0\\
+    N07 & 32.1 & 26.3 & 2.1 & 0.6 & 0.1\\
+    N09 & 34.5 & 18.5 & 1.5 & 0.2 & 0.0\\
+    N10 & 36.8 & 31.1 & 1.8 & 0.4 & 0.1\\
+    N14 & 38.1 & 35.9 & 5.1 & 0.7 & 0.0\\
+    N20 & 29.2 & 23.8 & 0.9 & 0.2 & 0.0\\
+    N27 & 43.8 & 27.2 & 1.9 & 0.4 & 0.0\\
+    N28 & 36.3 & 36.1 & 7.8 & 1.6 & 0.0\\
     \bottomrule
   \end{tabular}
 \end{table}

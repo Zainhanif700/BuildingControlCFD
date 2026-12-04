@@ -4,11 +4,10 @@
 The errors in this appendix are given in two columns: the definition of the paper and the strict definition (\sref{sec:metrics}).
 The strict definition shows the differences between the settings better. All tests start from one basic setting: the eight wall
 stations, 5,000 training steps and 3 networks. On the first test split, this setting has an error of about 6\,\% in the definition
-of the paper and 44.1\,\% in the strict definition, and the changes in \tref{tab:tried} and \tref{tab:tried2} are compared with
+of the paper and 44.1\,\% in the strict definition. The changes in \tref{tab:tried} and \tref{tab:tried2} are compared with
 these values. A dash means that the value was not measured. The tests were made before the station in the seating area was added
 to the sensor model, so they use the eight wall stations. The station in the seating area was tested as a virtual station in
-the simulation (first rows of \tref{tab:tried}). The benchmark case study has 29.8\,\% in the strict definition (end of this
-appendix).
+the simulation (first rows of \tref{tab:tried}).
 
 Some settings need a short explanation:
 \begin{itemize}
@@ -27,20 +26,23 @@ Some settings need a short explanation:
 \section{Tested modifications of the sensor model}
 \begin{table}[h]
   \centering
-  \caption[Changes that helped.]{Changes to the sensor model that lowered the error (paper and strict definition).}
+  \caption[Changes that helped.]{Changes to the sensor model that lowered the error.}
   \label{tab:tried}
   \small
-  \begin{tabular}{>{\raggedright}p{5.3cm}>{\raggedright}p{3.2cm}>{\raggedright\arraybackslash}p{4.4cm}}
+  \begin{tabular}{>{\raggedright}p{6.3cm}rr}
     \toprule
+     & \multicolumn{2}{c}{Error [\%]}\\
+    \cmidrule(lr){2-3}
     Change & Paper definition & Strict definition\\
     \midrule
-    A grid of 16 virtual stations & 3.6\,\% & 21.3\,\%\\
-    Four virtual stations & 4.6\,\% & 27.7\,\%\\
-    One virtual station in the middle & 5.0\,\% & 28.8\,\%\\
-    Relative loss and smaller network & 6.0\,\% & 35.1\,\%\\
-    Relative loss & 6.0\,\% & 38.8\,\%\\
-    More noise, station dropout, stronger weight decay & -- & 39.7, 40.0 and 42.5\,\%\\
-    Physics input & 0.0 to 0.1 points better on three splits & about 1 point better on all four splits\\
+    A grid of 16 virtual stations & 3.6 & 21.3\\
+    Four virtual stations & 4.6 & 27.7\\
+    One virtual station in the middle & 5.0 & 28.8\\
+    Relative loss and smaller network & 6.0 & 35.1\\
+    Relative loss & 6.0 & 38.8\\
+    More noise & -- & 41.6\\
+    Station dropout & -- & 41.9\\
+    Stronger weight decay & -- & 42.5\\
     \bottomrule
   \end{tabular}
 \end{table}
@@ -50,20 +52,26 @@ Some settings need a short explanation:
   \caption[Changes without a clear effect.]{Other changes to the sensor model, which made no clear difference.}
   \label{tab:tried2}
   \small
-  \begin{tabular}{>{\raggedright}p{5.3cm}>{\raggedright}p{3.2cm}>{\raggedright\arraybackslash}p{4.4cm}}
+  \begin{tabular}{>{\raggedright}p{6.3cm}rr}
     \toprule
+     & \multicolumn{2}{c}{Error [\%]}\\
+    \cmidrule(lr){2-3}
     Change & Paper definition & Strict definition\\
     \midrule
-    Seven stations (door 2 without a station) & 6.2\,\% & 44.2\,\%\\
-    Eight stations (door 2 with a station) & 6.1\,\% & 44.5\,\%\\
-    Anchoring & -- & 44.4\,\%\\
-    Station history of 6~min & -- & 40.9\,\%\\
-    Station history of 12~min & -- & 38.6\,\%\\
-    Station history of 20~min & -- & 43.1\,\%\\
-    Shorter training & -- & 44.1\,\%\\
+    Seven stations (door 2 without a station) & 6.2 & 44.2\\
+    Eight stations (door 2 with a station) & 6.1 & 44.5\\
+    Anchoring & -- & 44.4\\
+    Station history of 6~min & -- & 40.9\\
+    Station history of 12~min & -- & 38.6\\
+    Station history of 20~min & -- & 43.1\\
+    Shorter training & -- & 44.1\\
     \bottomrule
   \end{tabular}
 \end{table}
+
+Seven stations, eight stations and anchoring were trained with 20,000 steps and 5 networks. Shorter training, with 5,000 steps
+and 3 networks, is the basic setting. The three rows with the station history were measured only on the later samples of the
+test scenarios, so they are compared with each other.
 
 The tests of other places for the station in the seating area are described in Appendix~\ref{app:alternatives}. Training with
 13, 26, 39 and 52 scenarios gave 44.6, 47.4, 46.6 and 44.1\,\%, so more scenarios of the same kind did not help.
@@ -71,7 +79,7 @@ The tests of other places for the station in the seating area are described in A
 \section{Stability on four test splits}
 \begin{table}[!htbp]
   \centering
-  \caption[Four test splits.]{Error on four test splits (paper and strict definition). The first split is the fixed
+  \caption[Four test splits.]{Error in \% on four test splits (paper and strict definition). The first split is the fixed
   one, the others are random.}
   \label{tab:splits}
   \footnotesize
@@ -82,23 +90,21 @@ The tests of other places for the station in the seating area are described in A
     \cmidrule(lr){2-3}\cmidrule(lr){4-5}\cmidrule(lr){6-7}
     Test split & Paper & Strict & Paper & Strict & Paper & Strict\\
     \midrule
-    First split & 6.3\,\% & 44.1\,\% & 6.0\,\% & 35.1\,\% & 6.1\,\% & 34.8\,\%\\
-    Random split 1 & 5.6\,\% & 32.3\,\% & 5.8\,\% & 32.5\,\% & 5.7\,\% & 30.7\,\%\\
-    Random split 2 & 5.3\,\% & 30.4\,\% & 5.7\,\% & 31.8\,\% & 5.7\,\% & 31.7\,\%\\
-    Random split 3 & 6.5\,\% & 32.3\,\% & 6.8\,\% & 31.3\,\% & 6.7\,\% & 30.2\,\%\\
-    Mean of random splits & 5.8\,\% & 31.7\,\% & 6.1\,\% & 31.9\,\% & 6.0\,\% & 30.9\,\%\\
-    Mean of the four & 5.9\,\% & 34.8\,\% & 6.1\,\% & 32.7\,\% & 6.1\,\% & 31.8\,\%\\
+    First split & 6.3 & 44.1 & 6.0 & 35.1 & 6.1 & 34.8\\
+    Random split 1 & 5.6 & 32.3 & 5.8 & 32.5 & 5.7 & 30.7\\
+    Random split 2 & 5.3 & 30.4 & 5.7 & 31.8 & 5.7 & 31.7\\
+    Random split 3 & 6.5 & 32.3 & 6.8 & 31.3 & 6.7 & 30.2\\
+    Mean of random splits & 5.8 & 31.7 & 6.1 & 31.9 & 6.0 & 30.9\\
+    Mean of the four & 5.9 & 34.8 & 6.1 & 32.7 & 6.1 & 31.8\\
     \bottomrule
   \end{tabular}
 \end{table}
 
 On the random splits all settings reach 5.3 to 6.8\,\% in the definition of the paper and about 30 to 32\,\% in
 the strict definition. So the first split was a hard one, and the gain of the tuning mostly does not repeat on the
-random splits. When the tuned model is trained for 20,000 steps with 5 networks, the error in the definition of the
-paper stays at 6.0\,\%, and the strict error is 40.0\,\% instead of 35.1\,\%. The model then fits the training
-scenarios better the longer it trains. In the definition of the paper the model with the physics input and the tuned
+random splits. In the definition of the paper the model with the physics input and the tuned
 model are within 0.1 points. In the strict definition the model with the physics input is lower than the tuned
-model on all four splits, but only by about one point.
+model on all four splits, by 0.1 to 1.8 points and by 0.9 points on average.
 
 For comparison, the benchmark case study has 11.5\,\% on the test set in the definition of the paper and
 29.8\,\% in the strict definition (\sref{sec:benchmark}). The full-map model has 0.14\,\% and 0.40\,\%
