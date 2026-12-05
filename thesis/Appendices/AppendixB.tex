@@ -1,15 +1,16 @@
 \chapter{Details of the sensor model tests}
 \label{app:sensortests}
 
-The tables in this appendix give the error in two definitions: the definition of the paper and the strict definition
-(\sref{sec:metrics}). The strict definition shows the differences between the settings better. All tests start from one basic
-setting. It has the eight wall stations, 5,000 training steps and 3 networks. On the first test split, this setting has an error
-of 6.3\,\% in the definition of the paper and 44.1\,\% in the strict definition (\tref{tab:splits}). The changes in
-\tref{tab:tried} and \tref{tab:tried2} are compared with these two values. A dash means that the value was not measured.
+The sensor model of this thesis has nine stations: the eight wall stations and one station in the middle of the seating area.
+This appendix shows the tests that led to this model. The station in the middle was tested in the simulation as a virtual
+station. In \tref{tab:tried}, the row ``One virtual station in the middle'' is the setting with nine stations.
 
-The tests were made before the station in the seating area was added to the sensor model, so they use the eight wall stations.
-The station in the seating area was tested as a virtual station in the simulation. For this, the first three rows of
-\tref{tab:tried} add virtual stations to the eight wall stations.
+The tables give the error in two definitions: the definition of the paper and the strict definition (\sref{sec:metrics}). The
+strict definition shows the differences between the settings better. All changes are compared with one basic setting. It was
+made before the station in the middle was added, so it has the eight wall stations, 5,000 training steps and 3 networks. On the
+first test split with eight stations, the basic setting has an error of 6.3\,\% in the definition of the paper and 44.1\,\% in
+the strict definition (\tref{tab:splits}). The first three rows of \tref{tab:tried} add virtual stations to the eight wall stations. The column
+``Stations'' gives the number of stations of each test. A dash means that the value was not measured.
 
 Some settings need a short explanation:
 \begin{itemize}
@@ -31,45 +32,47 @@ Some settings need a short explanation:
 \section{Tested modifications of the sensor model}
 \begin{table}[h]
   \centering
-  \caption[Changes that helped.]{Changes to the sensor model that lowered the error.}
+  \caption[Changes that helped.]{Changes to the sensor model that lowered the error. The model has the eight wall stations, except in
+  the first three rows, where virtual stations are added (column ``Stations'').}
   \label{tab:tried}
   \small
-  \begin{tabular}{>{\raggedright}p{6.3cm}rr}
+  \begin{tabular}{>{\raggedright}p{5.3cm}rrr}
     \toprule
-     & \multicolumn{2}{c}{Error [\%]}\\
-    \cmidrule(lr){2-3}
-    Change & Paper definition & Strict definition\\
+     & & \multicolumn{2}{c}{Error [\%]}\\
+    \cmidrule(lr){3-4}
+    Change & Stations & Paper definition & Strict definition\\
     \midrule
-    A grid of 16 virtual stations & 3.6 & 21.3\\
-    Four virtual stations & 4.6 & 27.7\\
-    One virtual station in the middle & 5.0 & 28.8\\
-    Relative loss and smaller network & 6.0 & 35.1\\
-    Relative loss & 6.0 & 38.8\\
-    More noise (30~ppm instead of 10~ppm) & -- & 41.6\\
-    Station dropout (stations hidden in half of the steps) & -- & 41.9\\
-    Stronger weight decay ($10^{-2}$ instead of $10^{-4}$) & -- & 42.5\\
+    A grid of 16 virtual stations & 24 & 3.6 & 21.3\\
+    Four virtual stations & 12 & 4.6 & 27.7\\
+    One virtual station in the middle & 9 & 5.0 & 28.8\\
+    Relative loss and smaller network & 8 & 6.0 & 35.1\\
+    Relative loss & 8 & 6.0 & 38.8\\
+    More noise (30~ppm instead of 10~ppm) & 8 & -- & 41.6\\
+    Station dropout (stations hidden in half of the steps) & 8 & -- & 41.9\\
+    Stronger weight decay ($10^{-2}$ instead of $10^{-4}$) & 8 & -- & 42.5\\
     \bottomrule
   \end{tabular}
 \end{table}
 
 \begin{table}[h]
   \centering
-  \caption[Changes without a clear effect.]{Other changes to the sensor model, which made no clear difference.}
+  \caption[Changes without a clear effect.]{Other changes to the sensor model, which made no clear difference. The model has the
+  eight wall stations, except in the first row (seven stations).}
   \label{tab:tried2}
   \small
-  \begin{tabular}{>{\raggedright}p{6.3cm}rr}
+  \begin{tabular}{>{\raggedright}p{5.3cm}rrr}
     \toprule
-     & \multicolumn{2}{c}{Error [\%]}\\
-    \cmidrule(lr){2-3}
-    Change & Paper definition & Strict definition\\
+     & & \multicolumn{2}{c}{Error [\%]}\\
+    \cmidrule(lr){3-4}
+    Change & Stations & Paper definition & Strict definition\\
     \midrule
-    Seven stations (door 2 without a station) & 6.2 & 44.2\\
-    Eight stations (door 2 with a station) & 6.1 & 44.5\\
-    Anchoring & -- & 44.4\\
-    Station history of 6~min & -- & 40.9\\
-    Station history of 12~min & -- & 38.6\\
-    Station history of 20~min & -- & 43.1\\
-    Shorter training & -- & 44.1\\
+    Seven stations (door 2 without a station) & 7 & 6.2 & 44.2\\
+    Eight stations (door 2 with a station) & 8 & 6.1 & 44.5\\
+    Anchoring & 8 & -- & 44.4\\
+    Station history of 6~min & 8 & -- & 40.9\\
+    Station history of 12~min & 8 & -- & 38.6\\
+    Station history of 20~min & 8 & -- & 43.1\\
+    Shorter training & 8 & -- & 44.1\\
     \bottomrule
   \end{tabular}
 \end{table}
@@ -85,8 +88,8 @@ help.
 \section{Stability on four test splits}
 \begin{table}[!htbp]
   \centering
-  \caption[Four test splits.]{Error in \% on four test splits (paper and strict definition). The first split is the fixed
-  one, the others are random.}
+  \caption[Four test splits.]{Error in \% on four test splits (paper and strict definition), with the eight wall stations. The
+  first split is the fixed one, the others are random.}
   \label{tab:splits}
   \footnotesize
   \setlength{\tabcolsep}{3pt}
