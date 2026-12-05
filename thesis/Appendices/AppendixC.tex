@@ -1,16 +1,17 @@
-\chapter{Methods that were tested and not used}
+\chapter{Discarded approaches and negative results}
 \label{app:alternatives}
 
-This appendix describes the methods that were tested during the project and did not become part of the final method. They are
-documented here because the thesis is part of a larger project, so that others can see what was tried, what the result was
-and why the method was not used. Each section gives the idea, the test, the result and the consequence for this thesis.
-\tref{tab:alternatives} summarises them.
+This appendix describes the methods that were tested during the project and did not become part of the final method. The thesis
+is part of a larger project, so this appendix lets others see what was tried, what the result was and why the method was not
+used. Each section gives the idea, the test, the result and the consequence for this thesis. \tref{tab:alternatives}
+summarises the methods.
 
 \begin{table}[h]
   \centering
   \caption{Methods that were tested and not used, with their results and consequences.}
   \label{tab:alternatives}
   \small
+  \renewcommand{\arraystretch}{1.2}
   \begin{tabular}{>{\raggedright}p{3.6cm}>{\raggedright}p{5.3cm}>{\raggedright\arraybackslash}p{4.4cm}}
     \toprule
     Method & Result & Consequence\\
@@ -32,27 +33,29 @@ and why the method was not used. Each section gives the idea, the test, the resu
   \end{tabular}
 \end{table}
 
-\section{Reconstruction of the airflow from the \cotwo{} (hidden fluid mechanics)}
+\section{Airflow from \cotwo{} measurements (hidden fluid mechanics)}
 \medskip\noindent\textbf{Idea.}
-The sensors of the room measure the \cotwo{} and not the air velocity, but the \cotwo{} is carried by the air. Hidden fluid
-mechanics \citep{raissi2020hfm} learns the velocity and the pressure from the concentration of a substance in the flow, with
-the Navier--Stokes equations as a loss. The question was whether the airflow can be found from \cotwo{} measurements alone.
+The sensors of the room measure the \cotwo{}, not the air velocity. The air carries the \cotwo{}, so the \cotwo{} holds some
+information about the flow. Hidden fluid mechanics \citep{raissi2020hfm} learns the velocity and the pressure from the
+concentration of a substance in the flow. The Navier--Stokes equations are used as a loss. The question was whether the airflow
+can be found from \cotwo{} measurements alone.
 
 \medskip\noindent\textbf{Test.}
 Synthetic test cases were made for flows in two and three dimensions: a channel flow and a closed box. The velocity was
-reconstructed from the concentration, in some tests with velocity values known on the boundaries.
+reconstructed from the concentration. In some tests, the velocity was known on the boundaries.
 
 \medskip\noindent\textbf{Result.}
 \tref{tab:hfm} shows that the velocity was found well only when it was known on all sides. With the concentration alone, the
-velocity could not be recovered. The optimiser L-BFGS also made the velocity worse in some tests, which is the known problem
-that a transported substance does not show the direction of the flow along its own lines.
+velocity could not be recovered. The optimiser L-BFGS also made the velocity worse in some tests. This is a known problem: a
+transported substance does not show the direction of the flow along its own lines.
 
 \begin{table}[h]
   \centering
   \caption{Hidden fluid mechanics on synthetic test cases (error of the velocity).}
   \label{tab:hfm}
   \small
-  \begin{tabular}{>{\raggedright}p{8cm}r}
+  \renewcommand{\arraystretch}{1.2}
+  \begin{tabular}{>{\raggedright}p{8cm}>{\centering\arraybackslash}p{2.4cm}}
     \toprule
     Test case & Error [\%]\\
     \midrule
@@ -70,27 +73,28 @@ The method was paused, and the airflow in the final method comes from simulation
 
 \section{Parametric neural operators with a physics loss (PINO and PINTO)}
 \medskip\noindent\textbf{Idea.}
-A neural operator can use the physics directly, without a separate network for each case. PINTO \citep{boya2025pinto} is a
-transformer operator that is trained only with a physics loss. The idea was to learn the solutions for different inlet speeds
-$V$ of a window, so that a new speed needs no new training.
+A neural operator can use the physics directly, so a separate network for each case is not needed. PINTO
+\citep{boya2025pinto} is a transformer operator that is trained only with a physics loss. The idea was to learn the solutions
+for different inlet speeds $V$ of a window. A new speed then needs no new training.
 
 \medskip\noindent\textbf{Test.}
-A parametric operator was trained for inlet speeds between 0.2 and 1.2~m/s, first in two and then in three dimensions, and
-tested at 0.2, 0.7 and 1.2~m/s and at 1.5~m/s, which is outside of the training range. PINTO was tested on a two-dimensional
-channel flow with six sensors, where the speed $V$ was never given. The published result of PINTO for a lid-driven cavity
+A parametric operator was trained for inlet speeds between 0.2 and 1.2~m/s, first in two and then in three dimensions. It was
+tested at 0.2, 0.7 and 1.2~m/s, and at 1.5~m/s, which is outside the training range. PINTO was tested on a two-dimensional
+channel flow with six sensors. The speed $V$ was never given. The published result of PINTO for a lid-driven cavity
 (1.36\,\% for conditions seen in training and 2.78\,\% for unseen conditions) was also reproduced. The first
-three-dimensional run was bad because of a wrong wall condition, which was fixed.
+three-dimensional run was bad because of a wrong wall condition. This was fixed.
 
 \medskip\noindent\textbf{Result.}
-\tref{tab:pino} shows the errors. The operators work well for speeds inside the training range, and they are worse at the
-lowest speed and outside the range.
+\tref{tab:pino} shows the errors. The operators work well for speeds inside the training range. They are worse at the lowest
+speed and outside the range.
 
 \begin{table}[h]
   \centering
   \caption{Parametric operators for different inlet speeds (error).}
   \label{tab:pino}
   \small
-  \begin{tabular}{lrrrr}
+  \renewcommand{\arraystretch}{1.2}
+  \begin{tabular}{>{\raggedright}p{6.0cm}*{4}{>{\centering\arraybackslash}p{1.6cm}}}
     \toprule
      & \multicolumn{4}{c}{Error at the inlet speed [\%]}\\
     \cmidrule(lr){2-5}
@@ -105,22 +109,24 @@ lowest speed and outside the range.
 
 \medskip\noindent\textbf{Consequence.}
 The idea works for simple geometries. PINTO in two dimensions was good enough, so a three-dimensional version was not needed
-for the test. The work then moved to the real room with a GNOT network that is trained with a physics loss only (next
+for the test. The work then moved to the real room. There, a GNOT network was trained with a physics loss only (next
 section). The sensors of the room did not measure the velocity at that time, so the speed $V$ was not available as an input.
 
 \section{Neural operator trained without simulation data}
 \medskip\noindent\textbf{Idea.}
 In this approach the network does not see any simulation data \citep{raissi2019,li2021pino}. It is trained
-only with the equations for the airflow and the \cotwo{}. At random points in the room the training checks how
-much the prediction of the network breaks the equations, and the network is changed to make this smaller.
+only with the equations for the airflow and the \cotwo{}. At random points in the room, the training checks how
+much the prediction of the network breaks the equations. The network is then changed to make this smaller.
 
 \medskip\noindent\textbf{Test.}
-Some rules are built into the network so that they are always true. No air goes through the walls, the right
-amount of air goes through each window and door, the air starts from rest, and the \cotwo{} is proportional to
+Some rules are built into the network, so they are always true. No air goes through the walls. The right
+amount of air goes through each window and door. The air starts from rest. The \cotwo{} is proportional to
 the number of people. The inputs are the 8 window speeds, the number of people and the time up to 2~minutes.
 The outputs are the air velocity and the \cotwo{} at any point of the room. The network is a GNOT with about
-322,000 parameters. Each version was compared with an OpenFOAM solution of the same equations. For a closed room the
-\cotwo{} was also compared with a separate finite-difference solution. 25 versions were made and several problems were fixed
+322,000 parameters.
+
+Each version was compared with an OpenFOAM solution of the same equations. For a closed room, the
+\cotwo{} was also compared with a separate finite-difference solution. 25 versions were made, and several problems were fixed
 (\tref{tab:pinnfix}).
 
 \begin{table}[h]
@@ -128,6 +134,7 @@ The outputs are the air velocity and the \cotwo{} at any point of the room. The 
   \caption{Problems of the training without data.}
   \label{tab:pinnfix}
   \small
+  \renewcommand{\arraystretch}{1.2}
   \begin{tabular}{>{\raggedright}p{6.5cm}p{7.2cm}}
     \toprule
     Problem & What was done\\
@@ -141,20 +148,22 @@ The outputs are the air velocity and the \cotwo{} at any point of the room. The 
 \end{table}
 
 \medskip\noindent\textbf{Result.}
-In the closed room the \cotwo{} was quite good, with about 13\,\% difference to the finite-difference solution
-in the best version. With open windows the airflow was not good. The velocity error against OpenFOAM went
+In the closed room, the \cotwo{} was quite good. The best version had about 13\,\% difference to the finite-difference
+solution. With open windows, the airflow was not good. The velocity error against OpenFOAM went
 down from 74\,\% to about 50\,\% and then stayed there, also with longer training. The total amount of
 \cotwo{} is about right, but it is at the wrong places, because the predicted airflow is too slow. One
-training took about 17~hours on the GPU. During the tests a bug was also found in the way the training points were chosen.
+training took about 17~hours on the GPU.
+
+During the tests, a bug was found in the way the training points were chosen.
 The window speeds depended on the position of the points, so some windows were never trained as open. This bug was in the
-versions 4 to 15 and it was fixed in version 16, so the comparison of the versions before 16 is less reliable.
+versions 4 to 15. It was fixed in version 16, so the comparison of the versions before 16 is less reliable.
 
 \begin{table}[h]
   \centering
   \caption{Main versions of the training without simulation data.}
   \label{tab:pinnversions}
   \small
-  \renewcommand{\arraystretch}{0.92}
+  \renewcommand{\arraystretch}{1.1}
   \begin{tabular}{>{\raggedright}p{1.5cm}>{\raggedright}p{6.4cm}>{\raggedright\arraybackslash}p{5.5cm}}
     \toprule
     Version & Change & Result\\
@@ -176,45 +185,48 @@ versions 4 to 15 and it was fixed in version 16, so the comparison of the versio
 \end{table}
 
 \medskip\noindent\textbf{Main versions.}
-\tref{tab:pinnversions} lists the main steps of the 25 versions. In the closed room the \cotwo{} reached about 13\,\% difference
-to the finite-difference solution. For the open windows, the velocity error against OpenFOAM stayed at about 50\,\%.
-Other changes, for example a cosine decay of the learning rate (v6), a late decay (v11) and a uniform choice of the training
-points (v14), were not better. The optimiser SOAP (v15) stopped at 21.6\,\% difference in the closed room. A test with the
-optimiser L-BFGS on a fixed batch lowered the difference from 14.6\,\% to 7.4\,\%, but the result did not hold on other
-points, so the optimiser is one of the limits of this approach.
+\tref{tab:pinnversions} lists the main steps of the 25 versions. In the closed room, the \cotwo{} reached about 13\,\%
+difference to the finite-difference solution. For the open windows, the velocity error against OpenFOAM stayed at about
+50\,\%. Other changes were not better. Examples are a cosine decay of the learning rate (v6), a late decay (v11) and a
+uniform choice of the training points (v14). The optimiser SOAP (v15) stopped at 21.6\,\% difference in the closed room.
+
+A test with the optimiser L-BFGS on a fixed batch lowered the difference from 14.6\,\% to 7.4\,\%. The result did not hold on
+other points, so the optimiser is one of the limits of this approach.
 
 \medskip\noindent\textbf{Consequence.}
-For the classroom this approach was not accurate enough, and the work continued with the simulation data.
+For the classroom, this approach was not accurate enough. The work continued with the simulation data.
+
 \FloatBarrier
-\section{Laminar simulation data}
+\section{Neural operator trained on laminar simulation data}
 \medskip\noindent\textbf{Idea.}
-After the training without simulation data, a first data-driven model was made with the same network, using OpenFOAM
-simulations of the laminar flow in the room. The \cotwo{} was computed with the finite-volume solver written for this thesis on the frozen flow,
-for 20 people.
+After the training without simulation data, a first data-driven model was made with the same network. It used OpenFOAM
+simulations of the laminar flow in the room. The \cotwo{} was computed for 20 people on the frozen flow, with the
+finite-volume solver written for this thesis.
 
 \medskip\noindent\textbf{Test.}
-40 scenarios were simulated with the three window groups W1--W3, W4--W6 and W7--W8 and speeds between 0 and 2~m/s, and 8
+40 scenarios were simulated with the three window groups W1--W3, W4--W6 and W7--W8 and speeds between 0 and 2~m/s. 8
 random scenarios were kept for testing. In a first test with one case, the network reproduced the velocity with about
 1.9\,\% error and the \cotwo{} with about 1\,\%. For a time that was left out of the training (30~s), the errors were 13.5\,\%
 and 4.2\,\%.
 
 \medskip\noindent\textbf{Result.}
-For scenarios that the model had not seen, the velocity error was 15 to 21\,\% (56 to 58\,\% in the worst scenario, S31) and
-the \cotwo{} error was 9 to 90\,\% (210\,\% in S31). A RANS pilot for the window W1 at 1~m/s showed why: the mean speed was
-0.21~m/s with the k-$\omega$ SST model against 0.09~m/s in the laminar flow, and the flow fluctuated by about 24\,\% around its
-mean and became stable after about 150~s.
+For scenarios that the model had not seen, the velocity error was 15 to 21\,\% (56 to 58\,\% in the worst scenario, S31). The
+\cotwo{} error was 9 to 90\,\% (210\,\% in S31).
+
+A RANS pilot for the window W1 at 1~m/s showed why. The mean speed was 0.21~m/s with the k-$\omega$ SST model, against
+0.09~m/s in the laminar flow. The flow fluctuated by about 24\,\% around its mean and became stable after about 150~s.
 
 \medskip\noindent\textbf{Consequence.}
-The laminar flow does not describe the turbulent jets of the open windows. The dataset was made with the k-$\omega$ SST model
-(\cref{ch:room}).
+The laminar flow does not describe the turbulent jets of the open windows. The dataset was therefore made with the
+k-$\omega$ SST model (\cref{ch:room}).
 
 \section{Faster OpenFOAM simulations}
 \medskip\noindent\textbf{Idea.}
 The OpenFOAM simulations are the slowest part. One scenario of 600~s took between 15 and 90~hours on one CPU
 core of the lab computer. Scenarios with faster air take longer, because they need smaller time steps. The
-\cotwo{} solver and the training run on the GPU and are much faster: the \cotwo{} of one scenario takes 1.25 to
-4~hours and the training of the 5 networks about 3~hours. The idea is to make OpenFOAM faster with more cores, a shorter
-simulated time, a larger time step or looser solver tolerances.
+\cotwo{} solver and the training run on the GPU and are much faster. The \cotwo{} of one scenario takes 1.25 to
+4~hours, and the training of the 5 networks takes about 3~hours. The idea was to make OpenFOAM faster with more cores, a
+shorter simulated time, a larger time step or looser solver tolerances.
 
 \medskip\noindent\textbf{Test.}
 \tref{tab:speed} shows what was tried with the slowest scenario N12, where all three windows are open at 2~m/s.
@@ -224,7 +236,8 @@ simulated time, a larger time step or looser solver tolerances.
   \caption{Speed tests with scenario N12.}
   \label{tab:speed}
   \small
-  \begin{tabular}{>{\raggedright}p{5cm}rp{6.3cm}}
+  \renewcommand{\arraystretch}{1.2}
+  \begin{tabular}{>{\raggedright}p{5cm}>{\centering}p{1.8cm}>{\raggedright\arraybackslash}p{6.0cm}}
     \toprule
     Change & Speed-up & Result\\
     \midrule
@@ -238,24 +251,24 @@ simulated time, a larger time step or looser solver tolerances.
 \end{table}
 
 \medskip\noindent\textbf{Result.}
-Four cores give the same results 2.7 times faster. A shorter simulated time of 450~s saves a quarter of the time with small
-differences. A Courant number of 2 changes the flow by about 20\,\%, and looser tolerances almost give no gain.
+Four cores give the same results 2.7 times faster. A shorter simulated time of 450~s saves a quarter of the time and gives
+small differences. A Courant number of 2 changes the flow by about 20\,\%. Looser tolerances give almost no gain.
 
 \medskip\noindent\textbf{Consequence.}
-With many scenarios it is best to run one scenario on each core, and 4 cores are used for one scenario only when few
+With many scenarios, it is best to run one scenario on each core. 4 cores are used for one scenario only when few
 scenarios are left. The simulated time of 600~s was kept for all scenarios, so that the dataset is the same everywhere. The
 larger Courant number and the looser tolerances were not used.
 
 \medskip\noindent\textbf{Run times of three computers.}
 One short test was also run on three computers: the first 20~s of scenario N10 on one core (\tref{tab:bench}). The
-Mac and the lab computer ran the test alone, so these two numbers can be compared: one core of the lab computer
-is about twice as slow as one core of the Mac. On the DGX 20 scenarios were running at the same time, so its
-number is not a direct comparison. A full run of N10 with 600~s took about 8~hours on the Mac, and all 28
+Mac and the lab computer ran the test alone, so these two numbers can be compared. One core of the lab computer
+is about twice as slow as one core of the Mac. On the DGX, 20 scenarios were running at the same time, so its
+number is not a direct comparison. A full run of N10 with 600~s took about 8~hours on the Mac. All 28
 scenarios of scenario set 2 took about 51~hours there, with 16 scenarios at a time on one core each.
 
 The earlier runs on the lab computer were not made for this comparison. They used 4 cores and a save every
-second. For N12 the first 20~s took 2,990~s on 4 cores. With the speed-up of 2.7 for 4 cores
-(\tref{tab:speed}) this is about 8,000~s on one core, which is similar to the 9,319~s of the DGX for N12 with
+second. For N12, the first 20~s took 2,990~s on 4 cores. With the speed-up of 2.7 for 4 cores
+(\tref{tab:speed}), this is about 8,000~s on one core. This is similar to the 9,319~s of the DGX for N12 with
 20 runs at once. So the lab computer under its normal load and the DGX with 20 runs at once are about equally fast.
 
 \begin{table}[h]
@@ -263,7 +276,8 @@ second. For N12 the first 20~s took 2,990~s on 4 cores. With the speed-up of 2.7
   \caption[Run time of the N10 test.]{Run time of the first 20~s of scenario N10 on one core.}
   \label{tab:bench}
   \small
-  \begin{tabular}{lrll}
+  \renewcommand{\arraystretch}{1.2}
+  \begin{tabular}{lcll}
     \toprule
     Computer & Time [s] & Load & \shortstack{Time compared\\with the Mac}\\
     \midrule
@@ -286,45 +300,46 @@ compared with OpenFOAM.
 \medskip\noindent\textbf{Result.}
 \begin{itemize}
   \item The run took 7.3~hours on the RTX A2000. This is not faster than OpenFOAM on 4 cores.
-  \item The mean flow is 68\,\% different from OpenFOAM and the \cotwo{} at 600~s is 71\,\% different. In the
+  \item The mean flow is 68\,\% different from OpenFOAM, and the \cotwo{} at 600~s is 71\,\% different. In the
         paper's metric this is 11.1\,\%. The \cotwo{} solver on the OpenFOAM flow has 4.1\,\% here.
-  \item One difference is the air jet from window W1. In OpenFOAM it slows down to 0.27~m/s after 2~m, and in the
+  \item One difference is the air jet from window W1. In OpenFOAM it slows down to 0.27~m/s after 2~m. In the
         lattice Boltzmann solver it still has 0.47~m/s there.
 \end{itemize}
 
 \medskip\noindent\textbf{Consequence.}
-The two solvers use different turbulence models, and without measurements it cannot be said which one is closer to the
+The two solvers use different turbulence models. Without measurements, it cannot be said which one is closer to the
 real room. The dataset should come from one solver, so OpenFOAM was kept.
 
 \medskip\noindent\textbf{Other GPU software.}
-Other software that could run the same turbulence model on the GPU was also looked at. None of it was used, and the dataset
-stays on OpenFOAM v2412 on the CPU:
+Other software that could run the same turbulence model on the GPU was also looked at. None of it was used. The dataset
+stays on OpenFOAM v2412 on the CPU.
 \begin{itemize}
   \item \textbf{OpenFOAM with GPU linear solvers} (AmgX, PETSc4FOAM, Ginkgo): only the pressure solver runs on
         the GPU, so the gain is small.
   \item \textbf{OpenFOAM v2606}: the first official version with GPU support. It is still experimental.
-  \item \textbf{RapidCFD}: runs OpenFOAM completely on the GPU, but it is based on the old OpenFOAM 2.3.1 and
+  \item \textbf{RapidCFD}: runs OpenFOAM completely on the GPU. It is based on the old OpenFOAM 2.3.1, and
         it could not be built on the lab computer.
-  \item \textbf{nekRS}: open source and made for GPUs, but it works differently and needs a lot of work to
+  \item \textbf{nekRS}: open source and made for GPUs. It works differently and needs a lot of work to
         set up.
   \item \textbf{ANSYS Fluent}: its GPU solver supports the same turbulence model, so it could run this case.
-        It needs a licence, and the free student version seems to be limited to about 512,000 cells, which is
+        It needs a licence. The free student version seems to be limited to about 512,000 cells, which is
         less than the mesh used here.
 \end{itemize}
 
-\section{Further tests}
+\section{Further tests and smaller changes}
 \medskip\noindent\textbf{Extended test of the turbulent Schmidt number.}
 Besides the values of \tref{tab:sct}, the values 0.5 and 0.15 were also tested for the scenario with three windows at
 1~m/s. \tref{tab:sctmore} shows the difference to the \cotwo{} of OpenFOAM after 10~minutes (definition of the paper, planes at
-1.1 and 1.6~m) and the total amount of \cotwo{} compared with OpenFOAM. A value of 0.3 was chosen, because the total
-amount of \cotwo{} is then close to that of OpenFOAM.
+1.1 and 1.6~m). It also shows the total amount of \cotwo{} compared with OpenFOAM. The value 0.3 was chosen, because the
+total amount of \cotwo{} is then close to that of OpenFOAM.
 
 \begin{table}[h]
   \centering
   \caption{Turbulent Schmidt number, scenario with three windows at 1~m/s.}
   \label{tab:sctmore}
   \small
-  \begin{tabular}{lrrr}
+  \renewcommand{\arraystretch}{1.2}
+  \begin{tabular}{l*{2}{>{\centering\arraybackslash}p{2.8cm}}>{\centering\arraybackslash}p{4.0cm}}
     \toprule
     $\mathrm{Sc}_t$ & \shortstack{Difference\\at 1.1~m [\%]} & \shortstack{Difference\\at 1.6~m [\%]} & \shortstack{Total \cotwo{} compared\\with OpenFOAM [\%]}\\
     \midrule
@@ -338,21 +353,22 @@ amount of \cotwo{} is then close to that of OpenFOAM.
 \end{table}
 
 \medskip\noindent\textbf{Forecast of the \cotwo{} itself.}
-The first version of the forecast model predicted the \cotwo{} maps directly and was not better than persistence. The model
-was changed to predict the change of the \cotwo{} over the 3~minutes, scaled with the typical size of this change
+The first version of the forecast model predicted the \cotwo{} maps directly. It was not better than persistence. The model
+was then changed to predict the change of the \cotwo{} over the 3~minutes. This change is scaled with its typical size
 (\cref{ch:model}).
 
 \medskip\noindent\textbf{Runs that start from a clean room.}
-When every run starts with a clean room, the history only contains the response to the people, and the forecast task is
-easier than in the room. The transition runs of \sref{sec:transitions} were therefore introduced, which start from the
+When every run starts with a clean room, the history only contains the response to the people. The forecast task is then
+easier than in the room. The transition runs of \sref{sec:transitions} were introduced for this reason. They start from the
 \cotwo{} of another scenario.
 
 \medskip\noindent\textbf{Other places for the station in the seating area.}
 Besides the middle of the seating area, the station was also placed on the door side, on the window side, at the back and on the
 blackboard side of the seating area (eight wall stations and one virtual station, first test split). The strict error was 28.8\,\%
-for the middle, 29.8\,\% for the door side, 30.2\,\% for the window side and 30.4\,\% for the back, so the place mattered little. The
-blackboard side gave no gain. The \cotwo{} there follows the average of the seating area poorly: over all 68 scenarios the squared
-correlation with the seating average is 0.35, against 0.76 to 0.87 at the other four places. The middle was kept.
+for the middle, 29.8\,\% for the door side, 30.2\,\% for the window side and 30.4\,\% for the back. So the place mattered little.
+
+The blackboard side gave no gain. The \cotwo{} there follows the average of the seating area poorly. Over all 68 scenarios, the
+squared correlation with the seating average is 0.35, against 0.76 to 0.87 at the other four places. The middle was kept.
 
 \medskip\noindent\textbf{A grid of 16 virtual stations.}
 On the first test split in the earlier setting, a grid of 16 virtual stations in the seating area lowered the error to 3.6\,\% in the
@@ -360,12 +376,12 @@ definition of the paper and 3.5~ppm for the seating-area average. The eight wall
 setting. A grid of 16 stations is not planned for the room.
 
 \medskip\noindent\textbf{Warning rule based on the ensemble spread.}
-Another rule was tried instead of the margin. It looks at how much the networks of the ensemble disagree, and it warns when the
+Another rule was tried instead of the margin. It looks at how much the networks of the ensemble disagree. It warns when the
 forecast plus 1.5 times this spread reaches the limit. With the eight wall stations, at 700~ppm and 87\,\% of the events found, it
-had 2.6\,\% false alarms instead of 3.4\,\% with the margin. In all other cases it was not better than the margin.
+had 2.6\,\% false alarms instead of 3.4\,\% with the margin. In all other cases, it was not better than the margin.
 
 \medskip\noindent\textbf{Parallel runs of OpenFOAM.}
 The OpenFOAM version that was installed with conda ran without working MPI for a long time, so all earlier cases ran on one
-core. A link to the MPICH library of the installation fixed this, and runs with 4 cores gave the speed-up of
+core. A link to the MPICH library of the installation fixed this. Runs with 4 cores then gave the speed-up of
 \tref{tab:speed}.
 
