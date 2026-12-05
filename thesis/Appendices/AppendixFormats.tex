@@ -1,23 +1,27 @@
-\chapter{Data formats}
+\chapter{Description of the data files}
 \label{app:formats}
 
-This appendix describes the files that the scripts of the thesis read and write, so that the data can be used by others. The
-names of the folders and scripts are given in Appendix~\ref{app:workflow}.
+This appendix describes the files that the scripts of the thesis read and write. With this description, others can use the data.
+Appendix~\ref{app:workflow} gives the names of the folders and scripts.
 
-\section{Dataset files}
-There is one file for each scenario in the folder of the dataset (\texttt{data\_v4/<scenario>.npz}). It is a compressed NumPy
-archive. \tref{tab:fmt-data} lists its contents. The \cotwo{} values are in ppm above the outdoor level, for 20 people
+\section{Dataset files: \cotwo{} and flow of one scenario}
+The dataset folder has one file for each scenario (\texttt{data\_v4/<scenario>.npz}). The file is a compressed NumPy archive.
+\tref{tab:fmt-data} lists its contents. The \cotwo{} values are in ppm above the outdoor level, for 20 people
 (\cref{ch:room}).
 
-\begin{table}[h]
-  \centering
-  \caption{Contents of a dataset file.}
-  \label{tab:fmt-data}
-  \small
-  \begin{tabular}{>{\raggedright}p{4.4cm}>{\raggedright\arraybackslash}p{9.0cm}}
+{\small
+  \begin{longtable}{>{\raggedright}p{4.4cm}>{\raggedright\arraybackslash}p{9.0cm}}
+    \caption{Contents of a dataset file.}\label{tab:fmt-data}\\
     \toprule
     Name & Meaning\\
     \midrule
+    \endfirsthead
+    \toprule
+    Name & Meaning\\
+    \midrule
+    \endhead
+    \bottomrule
+    \endfoot
     \texttt{P} & positions of the points (x, y, z in m) at which the data is given\\
     \texttt{plane} & marks the points on the plane that the model uses\\
     \texttt{z\_plane} & height of this plane\\
@@ -35,14 +39,13 @@ archive. \tref{tab:fmt-data} lists its contents. The \cotwo{} values are in ppm 
     \texttt{co2\_solver}, \texttt{sc\_t\_real}, \texttt{sc\_t\_mean} & name of the \cotwo{} solver and the Schmidt numbers for the real flow and the mean flow\\
     \texttt{method} & a short text that says how the file was made\\
     \texttt{err\_vs\_OF\_150}, \texttt{err\_vs\_OF\_end}, \texttt{mass\_vs\_OF\_150}, \texttt{mass\_vs\_OF\_end}, \texttt{abs\_err\_150\_z1p1}, \texttt{abs\_err\_150\_z1p6}, \texttt{abs\_err\_end\_z1p1}, \texttt{abs\_err\_end\_z1p6} & the difference between the \cotwo{} solver and OpenFOAM at 150~s and at the end of the run: the relative error, the ratio of the total \cotwo{}, and the error in the definition of the paper at 1.1 and 1.6~m height\\
-    \bottomrule
-  \end{tabular}
-\end{table}
+  \end{longtable}
+}
 
 \FloatBarrier
-\section{Transition files}
-The transition files (\texttt{data\_transitions\_v4/<scenario>.npz}) hold the \cotwo{} of the transition runs of
-\sref{sec:transitions}. \tref{tab:fmt-trans} lists their contents.
+\section{Transition files: \cotwo{} after a window change}
+The transition files (\texttt{data\_transitions\_v4/<scenario>.npz}) hold the \cotwo{} of the transition runs
+(\sref{sec:transitions}). \tref{tab:fmt-trans} lists their contents.
 
 \begin{table}[h]
   \centering
@@ -63,14 +66,14 @@ The transition files (\texttt{data\_transitions\_v4/<scenario>.npz}) hold the \c
   \end{tabular}
 \end{table}
 
-During the training, the numbers of people $n_1$ and $n_2$ are drawn at random, and the \cotwo{} is built from \texttt{H} and
+In the training, the numbers of people $n_1$ and $n_2$ are drawn at random. The \cotwo{} is then built from \texttt{H} and
 \texttt{S} with \eref{eq:superposition}.
 
 \FloatBarrier
-\section{Sensor files}
+\section{Sensor files: station data in the server format}
 The sensor file has the format of the server (\sref{sec:synthetic}). It is a CSV file with one row for every station and every
-time. \tref{tab:fmt-sensor} lists the columns. All values are multiplied by $10^6$, as on the server. The synthetic data of the
-tests has no temperature and no humidity. The air speed is empty for closed windows and for doors, and the station in the seating
+time. \tref{tab:fmt-sensor} lists the columns. As on the server, all values are multiplied by $10^6$. The synthetic data of the
+tests has no temperature and no humidity. The air speed is empty for closed windows and for doors. The station in the seating
 area has no air speed and no distance.
 
 \begin{table}[h]
@@ -94,10 +97,11 @@ area has no air speed and no distance.
 \end{table}
 
 \FloatBarrier
-\section{Scenario file}
-The scenarios of the training are given in a text file (\texttt{scenarios\_v4.txt}), one line for each scenario. A line has the name of
-the scenario, its use (\texttt{train} or \texttt{test}), the speeds of the 8 windows separated by commas, and the states of the two
-doors. For the window speeds, a positive number is an inlet window with this speed in m/s, 0 is a closed window and $-1$ is an
-outlet window. For the doors, 1 is open and 0 is closed. An example is the line \texttt{N04 train 1,0,0,0,0,0,0,0 1,0}: the window
-W1 is open with 1~m/s, all other windows are closed, door~1 is open and door~2 is closed. The list of all scenarios is in
-Appendix~\ref{app:scenarios}.
+\section{Scenario file: windows and doors of each scenario}
+The scenarios of the training are in a text file (\texttt{scenarios\_v4.txt}) with one line for each scenario. A line has four
+parts: the name, the use (\texttt{train} or \texttt{test}), the speeds of the 8 windows separated by commas, and the states of
+the two doors. For a window, a positive number is an inlet window with this speed in m/s, 0 is a closed window and $-1$ is an
+outlet window. For a door, 1 is open and 0 is closed.
+
+As an example, the line \texttt{N04 train 1,0,0,0,0,0,0,0 1,0} means that window W1 is open with 1~m/s, all other windows are
+closed, door~1 is open and door~2 is closed. Appendix~\ref{app:scenarios} lists all scenarios.

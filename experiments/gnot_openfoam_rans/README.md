@@ -136,6 +136,12 @@ bash pipeline.sh airflow all --cores 4
 
 Writes one folder per scenario in `experiments/co2_sampling/cases/`. The file `done` inside means it finished. A finished scenario is skipped if you start again. The run time depends on your computer.
 
+If the run stops without a message, start it again with `TRACE=1` in front. The log then shows every command with the time and the line.
+
+```bash
+TRACE=1 bash pipeline.sh airflow N01 --cores 4
+```
+
 ---
 
 ## Step 3: CO2 dataset (GPU)

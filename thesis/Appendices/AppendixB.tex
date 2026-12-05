@@ -29,7 +29,8 @@ Some settings need a short explanation:
         and the tuned setting with the physics input.
 \end{itemize}
 
-\section{Tested modifications of the sensor model}
+\section{Effect of changes to the sensor model}
+\tref{tab:tried} and \tref{tab:tried2} give the error after each change. Every change is compared with the basic setting.
 \begin{table}[h]
   \centering
   \caption[Changes that helped.]{Changes to the sensor model that lowered the error. The model has the eight wall stations, except in
@@ -77,23 +78,27 @@ Some settings need a short explanation:
   \end{tabular}
 \end{table}
 
-Seven stations, eight stations and anchoring were trained with 20,000 steps and 5 networks. The basic setting has shorter
-training: 5,000 steps and 3 networks. The three rows with the station history were measured only on the later samples of the
-test scenarios. So they are compared with each other.
+In the first two rows of \tref{tab:tried2}, the eight stations are the eight wall stations. The seven stations are the same
+without the station at door 2. These two rows and the row ``Anchoring'' were trained with 20,000 steps and 5 networks. The other
+rows of the table use the basic setting with 5,000 steps and 3 networks. The row ``Shorter training'' is the basic setting
+itself. The three rows with the station history were measured only on the later samples of the test scenarios. So they are
+compared with each other.
 
 Appendix~\ref{app:alternatives} describes the tests of other places for the station in the seating area. Training with 13, 26,
 39 and 52 scenarios gave 44.6, 47.4, 46.6 and 44.1\,\% in the strict definition. So more scenarios of the same kind did not
 help.
 
-\section{Stability on four test splits}
-\begin{table}[!htbp]
+\Needspace{16\baselineskip}
+\section{Error on four test splits}
+\tref{tab:splits} gives the error of three models on four test splits.
+\begin{table}[H]
   \centering
-  \caption[Four test splits.]{Error in \% on four test splits (paper and strict definition), with the eight wall stations. The
-  first split is the fixed one, the others are random.}
+  \caption[Four test splits.]{Error in \% on four test splits, with the eight wall stations. The first split is the fixed one,
+  the others are random.}
   \label{tab:splits}
   \footnotesize
   \setlength{\tabcolsep}{3pt}
-  \begin{tabular}{>{\raggedright}p{3.2cm}rrrrrr}
+  \begin{tabular}{>{\raggedright}p{3.2cm}*{6}{>{\centering\arraybackslash}p{1.4cm}}}
     \toprule
      & \multicolumn{2}{c}{Default} & \multicolumn{2}{c}{Tuned} & \multicolumn{2}{c}{Tuned with physics}\\
     \cmidrule(lr){2-3}\cmidrule(lr){4-5}\cmidrule(lr){6-7}
@@ -118,6 +123,5 @@ In the definition of the paper, the model with the physics input and the tuned m
 definition, the model with the physics input is lower than the tuned model on all four splits. The difference is 0.1 to 1.8
 points, and 0.9 points in the mean of the four splits.
 
-For comparison, the benchmark case study has 11.5\,\% on the test set in the definition of the paper and 29.8\,\% in the strict
-definition (\sref{sec:benchmark}). The full-map model has 0.14\,\% and 0.40\,\% (\cref{ch:results}). The problems are
-different, so these numbers are only for orientation.
+For comparison, the benchmark case study has 11.5\,\% and 29.8\,\% on the test set in the two definitions
+(\sref{sec:benchmark}), and the full-map model has 0.14\,\% and 0.40\,\% (\cref{ch:results}).
