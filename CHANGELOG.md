@@ -3,6 +3,14 @@
 Versions are named by their date, `vYYYY-MM-DD`. The newest entry is on top. A script that was changed has an
 "Updated" line with the date in its first lines. Older changes: `git log`.
 
+## v2026-12-05 (5 Dec 2026)
+- New helper `pipeline.sh` in the project folder: one command for each step of the chain, for example
+  `bash pipeline.sh airflow all --cores 4`. It only calls the existing scripts with the right folders and options.
+- New step-by-step guide `experiments/gnot_openfoam_rans/README.md`: install of Python and OpenFOAM, quick test, and the
+  seven steps with their commands.
+- `README.md` shortened: results, quick test and a link to the guide.
+- `thesis/` has the latest version of the thesis.
+
 ## v2026-11-24c (24 Nov 2026)
 - The three scenario files (`scenarios.txt`, `scenarios_v2.txt`, `scenarios_v4.txt`) now start with one line that says which
   setup they are (first, second, final); the current pipeline uses `scenarios_v4.txt`. The scripts that write them
