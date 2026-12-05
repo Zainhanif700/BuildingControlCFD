@@ -1,6 +1,7 @@
 # The final dataset (68 settings)
 
-*Updated 2026-11-23.* How the data of the thesis is made. The main README has the short version; this is the detail.
+*Updated 2026-12-05.* How the data of the thesis is made. The step-by-step guide
+(`experiments/gnot_openfoam_rans/README.md`) has the short version; this is the detail.
 
 1. **OpenFOAM, one setting** (CPU): `bash run_full_case.sh N01 4` (setting name, cores). It runs 0–150 s with a save of the
    flow every second (the real start-up flow), then up to 600 s with a save every 10 s (for the mean flow; the second part is

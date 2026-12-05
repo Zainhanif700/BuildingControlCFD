@@ -1,11 +1,11 @@
 # Running the OpenFOAM simulations (CPU only)
 
-*Updated 2026-11-23. If a run stops without a message, start it again with `TRACE=1` in front, for example
+*Updated 2026-12-05. If a run stops without a message, start it again with `TRACE=1` in front, for example
 `TRACE=1 bash run_full_case.sh N01 4`. The log then shows every command with the time and the line, and its first line
 shows the bash version and the system. All changes with their dates: `CHANGELOG.md` in the main folder.*
 
 These scripts run the airflow simulations of the classroom (OpenFOAM, 8 cm mesh) for the window settings of a scenario
-file. They need only CPU cores. The CO₂ is computed afterwards on a GPU (main README, step 2).
+file. They need only CPU cores. The CO₂ is computed afterwards on a GPU (step 3 of the [step-by-step guide](README.md)).
 
 ## Which script do I use?
 

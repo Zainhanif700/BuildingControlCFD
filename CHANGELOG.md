@@ -8,7 +8,8 @@ Versions are named by their date, `vYYYY-MM-DD`. The newest entry is on top. A s
   `bash pipeline.sh airflow all --cores 4`. It only calls the existing scripts with the right folders and options.
 - New step-by-step guide `experiments/gnot_openfoam_rans/README.md`: install of Python and OpenFOAM, quick test, and the
   seven steps with their commands.
-- `README.md` shortened: results, quick test and a link to the guide.
+- `README.md` shortened: results, quick test and a link to the guide. `experiments/co2_sampling/README.md` and
+  `experiments/gnot_openfoam_rans/README_batch.md` point to the guide.
 - `thesis/` has the latest version of the thesis.
 
 ## v2026-11-24c (24 Nov 2026)
