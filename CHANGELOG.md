@@ -8,7 +8,8 @@ Versions are named by their date, `vYYYY-MM-DD`. The newest entry is on top. A s
   `bash pipeline.sh airflow all --cores 4`. It only calls the existing scripts with the right folders and options.
 - New step-by-step guide `experiments/gnot_openfoam_rans/README.md`: install of Python and OpenFOAM, quick test, and the
   seven steps with their commands.
-- `README.md` shortened: results, quick test and a link to the guide. `experiments/co2_sampling/README.md` and
+- `README.md` shortened: results, quick test and a link to the guide. The quick test has the commands
+  `run_demo.sh forecast` and `run_demo.sh openfoam` and the `TRACE=1` tip, and it points to the guide. `experiments/co2_sampling/README.md` and
   `experiments/gnot_openfoam_rans/README_batch.md` point to the guide.
 - `experiments/gnot_openfoam_rans/README_batch.md` rewritten and shortened: purpose at the top, a table "Which command do I
   use?", and the sections for another machine, Docker, SLURM and quick tests, with commands that start in the project folder.

@@ -28,15 +28,23 @@ The warning of the sensor model finds 91 % of the cases where the CO₂ in the s
 
 ## Quick test
 
-Nothing is trained and OpenFOAM is not needed. The 5 trained networks forecast one test scenario (N14). Run the commands in
-the project folder:
+Two short tests. Nothing is trained. Run the commands in the project folder (the folder with this `README.md`). The
+[step-by-step guide](experiments/gnot_openfoam_rans/README.md) explains the same commands, and it also shows how to install
+OpenFOAM if it is not found.
 
 ```bash
 bash experiments/gnot_openfoam_rans/setup_env.sh            # once: installs the Python packages
-bash experiments/gnot_openfoam_rans/run_demo.sh forecast    # forecasts the scenario N14 and prints its error
+bash experiments/gnot_openfoam_rans/run_demo.sh forecast    # forecast test, OpenFOAM is not needed
+bash experiments/gnot_openfoam_rans/run_demo.sh openfoam    # OpenFOAM test, OpenFOAM v2412 is needed
 ```
 
-The numbers are for this one scenario. They are not the results in the table above, which use all 16 test scenarios.
+- **Forecast test:** the 5 trained networks forecast one test scenario (N14) and print its error. The numbers are for this one
+  scenario. They are not the results in the table above, which use all 16 test scenarios.
+- **OpenFOAM test:** OpenFOAM runs scenario N01 for 20 s of flow on 4 cores, to check the OpenFOAM installation. It took about
+  10 minutes on our lab PC (measured).
+
+If a run stops without a message, put `TRACE=1` in front of the command. The log then shows every command with the time and
+the line.
 
 ## Run everything yourself
 
