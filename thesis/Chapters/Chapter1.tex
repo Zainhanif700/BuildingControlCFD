@@ -5,8 +5,13 @@
 In a full classroom, the carbon dioxide (\cotwo{}) that the people breathe out collects in the air. Outdoor air has more than
 400~ppm \citep{noaa2026}. With closed windows the value can rise above 1000~ppm during one lecture. This is the value above which the air
 is no longer rated as good \citep{uba2008}, and in one study people made clearly worse decisions at 1000~ppm than at
-600~ppm \citep{satish2012}. \cotwo{} cannot be seen or smelled, so the people in the room do not notice when the value is
+600~ppm \citep{satish2012}. A study of office workers also found lower scores in cognitive tests at higher \cotwo{} values
+\citep{allen2016}. \cotwo{} cannot be seen or smelled, so the people in the room do not notice when the value is
 too high.
+
+The \cotwo{} also shows how much of the air in a room has been breathed out before. It is therefore used to estimate the
+risk of an airborne infection \citep{rudnick2003}. The \cotwo{} value that belongs to a given risk depends on the room and on
+the activity of the people \citep{peng2021}.
 
 Opening the windows brings in fresh air and lowers the \cotwo{}. In winter this costs heating energy, because
 the warm air leaves through the open windows and the room has to be heated again. So the windows should be open
@@ -30,6 +35,17 @@ commercial CFD program. In a room that is aired through windows and doors, the a
 are open, and it changes when a window is opened or closed. This thesis applies the method to such a room, classroom 1-130.
 The data is built with open-source software (OpenFOAM and a \cotwo{} solver written for this thesis). A second model uses
 only the \cotwo{} at the sensor stations, so that the forecast can work with the sensors that a room has in practice.
+
+Other studies forecast the \cotwo{} of classrooms from sensor data. \citet{garciapinilla2025} compare several strategies to
+forecast the \cotwo{} in school classrooms, and \citet{dong2023} review neural network models that predict the indoor air
+quality in schools. The \cotwo{} is also used to estimate the number of people in a classroom \citep{franco2020}.
+
+CFD has been used to study the \cotwo{} in classrooms as well. \citet{vouriot2024} simulate a classroom in winter and study
+how well a \cotwo{} measurement at one point represents the ventilation of the room. \citet{deng2024} combine measurements
+and simulations of the airflow and the \cotwo{} in a large classroom to study open windows as an extra ventilation measure.
+For other fields, methods exist that rebuild a whole field from a few sensors. Examples are Voronoi tessellation with deep
+learning \citep{fukami2021}, an attention-based model \citep{santos2023} and data-driven sensor placement
+\citep{manohar2017}.
 
 \section{Research goals}
 The goal of this thesis is to forecast the \cotwo{} in classroom 1-130 of Frankfurt University of Applied Sciences for the

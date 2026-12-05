@@ -15,6 +15,11 @@ well mixed air, the \cotwo{} would therefore rise by $79/450\approx0.18$~ppm per
 The German Environment Agency calls values below 1000~ppm harmless, values between 1000 and 2000~ppm elevated and values
 above 2000~ppm not acceptable \citep{uba2008}.
 
+A mass balance of the \cotwo{} in a room links the \cotwo{} to the fresh air per person \citep{batterman2017}.
+\citet{persily2022} describes how to find the \cotwo{} level that belongs to a given amount of fresh air per person in a
+room. The European standard EN~16798-1 \citep{en16798} gives input parameters of the indoor environment for the design of
+buildings, among them parameters for the air quality and the ventilation.
+
 \section{Airflow modelling with CFD}
 To know where the \cotwo{} goes, it has to be known how the air moves in the room. In CFD the room is divided into many
 small cells, which together are called the mesh, and the flow is calculated for one time step after the other. The
@@ -37,7 +42,8 @@ the mean flow $\bar{\mathbf{u}}$ and $\bar{p}$ and describes the effect of the e
   \label{eq:rans}
 \end{equation}
 In \eref{eq:rans}, the turbulent viscosity is not a property of the air: it is a number for each cell that says how strongly the eddies mix
-the air there. It is calculated with the k-$\omega$ SST model of \citet{menter1994}. This model
+the air there. It is calculated with the k-$\omega$ SST model of \citet{menter1994}, whose industrial use is reviewed by
+\citet{menter2003}. This model
 has two more transport equations: \eref{eq:sstk} for the turbulent kinetic energy $k$ and \eref{eq:sstw} for the specific
 dissipation rate $\omega$. \eref{eq:sstnut} gives the turbulent viscosity:
 \begin{align}
@@ -51,8 +57,9 @@ $CD_{k\omega}$ is a cross-diffusion term. The coefficients $\alpha_k$, $\alpha_\
 $F_1$ between a k-$\omega$ model close to the walls and a k-$\epsilon$ model away from them, and $\beta^{*}$ and $a_1$ are
 constants \citep{menter1994}. Wall functions are used at the walls.
 
-The simulations are run with OpenFOAM \citep{weller1998}, version v2412 from openfoam.com, and its transient solver
-\texttt{pimpleFoam}. The flow in the classroom does not become completely steady. The air jets from the windows
+The simulations are run with OpenFOAM \citep{weller1998,jasak2007}, version v2412 from openfoam.com, and its transient solver
+\texttt{pimpleFoam}. This solver couples the pressure and the velocity with the PISO method \citep{issa1986} and outer
+iterations. The flow in the classroom does not become completely steady. The air jets from the windows
 keep moving, and the flow fluctuates around a mean pattern (\cref{ch:dataset}). The lattice Boltzmann method
 \citep{kruger2017} with a large-eddy simulation \citep{smagorinsky1963} was tested as an alternative
 (Appendix~\ref{app:alternatives}).
@@ -94,7 +101,8 @@ Here $\mathcal{G}_\theta$ is the neural operator with the network parameters $\t
 plane, $j$ numbers the past maps and $k$ the future maps. During the forecast of 3~minutes, the window scenario and the
 number of people are assumed to stay the same. One such pair of history and future maps is called a \emph{sample}. The mapping is the task of a neural
 operator, which learns how one field leads to another, for example the \cotwo{} map now to the \cotwo{} map in
-3~minutes \citep{li2021fno}. The same network can be evaluated at any set of points $\mathbf{x}$, not only on a fixed grid.
+3~minutes. \citet{kovachki2023} give an overview of neural operators. Examples are the Fourier neural operator
+\citep{li2021fno} and DeepONet \citep{lu2021deeponet}. The same network can be evaluated at any set of points $\mathbf{x}$, not only on a fixed grid.
 This is good for a room with columns and for sensors at any position.
 
 \section{GNOT neural operator}

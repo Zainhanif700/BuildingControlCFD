@@ -113,7 +113,7 @@ section). The sensors of the room did not measure the velocity at that time, so 
 
 \section{Neural operator trained without simulation data}
 \medskip\noindent\textbf{Idea.}
-In this approach the network does not see any simulation data \citep{raissi2019,li2021pino}. It is trained
+In this approach the network does not see any simulation data \citep{raissi2019,li2021pino,karniadakis2021}. It is trained
 only with the equations for the airflow and the \cotwo{}. At random points in the room, the training checks how
 much the prediction of the network breaks the equations. The network is then changed to make this smaller.
 
