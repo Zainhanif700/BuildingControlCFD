@@ -4,13 +4,14 @@
 This appendix describes the files that the scripts of the thesis read and write. With this description, others can use the data.
 Appendix~\ref{app:workflow} gives the names of the folders and scripts.
 
-\section{Dataset files: \cotwo{} and flow of one scenario}
+\section{Structure of a dataset file}
 The dataset folder has one file for each scenario (\texttt{data\_v4/<scenario>.npz}). The file is a compressed NumPy archive.
 \tref{tab:fmt-data} lists its contents. The \cotwo{} values are in ppm above the outdoor level, for 20 people
-(\cref{ch:room}).
+(\cref{ch:room}). The definition of the paper adds the 400~ppm of the outdoor air to the values (\sref{sec:metrics}).
 
 {\small
-  \begin{longtable}{>{\raggedright}p{4.4cm}>{\raggedright\arraybackslash}p{9.0cm}}
+  \renewcommand{\arraystretch}{1.2}
+  \begin{longtable}{>{\raggedright}p{4.0cm}>{\raggedright\arraybackslash}p{9.4cm}}
     \caption{Contents of a dataset file.}\label{tab:fmt-data}\\
     \toprule
     Name & Meaning\\
@@ -31,36 +32,57 @@ The dataset folder has one file for each scenario (\texttt{data\_v4/<scenario>.n
     \texttt{dx} & cell size of the grid (m)\\
     \texttt{t\_c} & times of the \cotwo{} maps (s), every 30~s from 0 to 1,800~s\\
     \texttt{C} & the \cotwo{} maps, one for each time of \texttt{t\_c}\\
-    \texttt{t\_snap}, \texttt{U\_snap}, \texttt{nut\_snap} & times, velocity and turbulent viscosity of the saved flow\\
-    \texttt{U\_mean}, \texttt{nut\_mean} & mean velocity and mean turbulent viscosity (the mean flow of \eref{eq:meanflow})\\
-    \texttt{t\_avg}, \texttt{t\_end\_of} & time up to which the real flow is used, and end time of the OpenFOAM run\\
+    \texttt{t\_snap} & times of the saved flow (s)\\
+    \texttt{U\_snap} & velocity of the saved flow\\
+    \texttt{nut\_snap} & turbulent viscosity of the saved flow\\
+    \texttt{U\_mean} & mean velocity (the mean flow of \eref{eq:meanflow})\\
+    \texttt{nut\_mean} & mean turbulent viscosity (the mean flow of \eref{eq:meanflow})\\
+    \texttt{t\_avg} & time up to which the real flow is used (s)\\
+    \texttt{t\_end\_of} & end time of the OpenFOAM run (s)\\
     \texttt{fluctuation} & a measure of how strongly the flow fluctuates\\
     \texttt{seat\_box} & the seating area: x, y and z range (m)\\
-    \texttt{co2\_solver}, \texttt{sc\_t\_real}, \texttt{sc\_t\_mean} & name of the \cotwo{} solver and the Schmidt numbers for the real flow and the mean flow\\
+    \texttt{co2\_solver} & name of the \cotwo{} solver\\
+    \texttt{sc\_t\_real} & Schmidt number for the real flow\\
+    \texttt{sc\_t\_mean} & Schmidt number for the mean flow\\
     \texttt{method} & a short text that says how the file was made\\
-    \texttt{err\_vs\_OF\_150}, \texttt{err\_vs\_OF\_end}, \texttt{mass\_vs\_OF\_150}, \texttt{mass\_vs\_OF\_end}, \texttt{abs\_err\_150\_z1p1}, \texttt{abs\_err\_150\_z1p6}, \texttt{abs\_err\_end\_z1p1}, \texttt{abs\_err\_end\_z1p6} & the difference between the \cotwo{} solver and OpenFOAM at 150~s and at the end of the run: the relative error, the ratio of the total \cotwo{}, and the error in the definition of the paper at 1.1 and 1.6~m height\\
+    \texttt{err\_vs\_OF\_150} & relative error of the \cotwo{} solver against OpenFOAM in the whole room, at 150~s\\
+    \texttt{err\_vs\_OF\_end} & relative error of the \cotwo{} solver against OpenFOAM in the whole room, at the end of the run\\
+    \texttt{mass\_vs\_OF\_150} & total \cotwo{} of the solver divided by the total \cotwo{} of OpenFOAM, at 150~s\\
+    \texttt{mass\_vs\_OF\_end} & total \cotwo{} of the solver divided by the total \cotwo{} of OpenFOAM, at the end of the run\\
+    \texttt{abs\_err\_150\_z1p1} & relative error of the solver against OpenFOAM in the definition of the paper, on the plane at 1.1~m height, at 150~s\\
+    \texttt{abs\_err\_150\_z1p6} & relative error of the solver against OpenFOAM in the definition of the paper, on the plane at 1.6~m height, at 150~s\\
+    \texttt{abs\_err\_end\_z1p1} & relative error of the solver against OpenFOAM in the definition of the paper, on the plane at 1.1~m height, at the end of the run\\
+    \texttt{abs\_err\_end\_z1p6} & relative error of the solver against OpenFOAM in the definition of the paper, on the plane at 1.6~m height, at the end of the run\\
   \end{longtable}
 }
 
 \FloatBarrier
-\section{Transition files: \cotwo{} after a window change}
+\Needspace{14\baselineskip}
+\section{Structure of a transition file}
 The transition files (\texttt{data\_transitions\_v4/<scenario>.npz}) hold the \cotwo{} of the transition runs
 (\sref{sec:transitions}). \tref{tab:fmt-trans} lists their contents.
 
-\begin{table}[h]
+\begin{table}[H]
   \centering
   \caption{Contents of a transition file.}
   \label{tab:fmt-trans}
   \small
-  \begin{tabular}{>{\raggedright}p{3.2cm}>{\raggedright\arraybackslash}p{10.2cm}}
+  \renewcommand{\arraystretch}{1.2}
+  \begin{tabular}{>{\raggedright}p{4.0cm}>{\raggedright\arraybackslash}p{9.4cm}}
     \toprule
     Name & Meaning\\
     \midrule
-    \texttt{P}, \texttt{V}, \texttt{doors}, \texttt{N\_ref}, \texttt{t\_c} & as in the dataset file\\
-    \texttt{H} & the \cotwo{} that the new flow carries away from the start state (the term $c_{\mathrm{decay}}$ of \eref{eq:superposition})\\
-    \texttt{S} & the \cotwo{} of 20 people in the new scenario, starting from a clean room (the term $c_{\mathrm{new}}$)\\
+    \texttt{P} & positions of the points (x, y, z in m); only the points on the planes at 1.1~m and 1.6~m height\\
+    \texttt{V} & the 8 window speeds of the scenario (m/s; 0 closed, $-1$ outlet window)\\
+    \texttt{doors} & the states of the two doors (1 open, 0 closed)\\
+    \texttt{N\_ref} & number of people of the simulation (20)\\
+    \texttt{t\_c} & times of the \cotwo{} maps (s), every 30~s from 0 to 1,800~s\\
+    \texttt{H} & the \cotwo{} that the new flow carries away from the start state, at the points of \texttt{P} for every time of \texttt{t\_c} (the term $c_{\mathrm{decay}}$ of \eref{eq:superposition})\\
+    \texttt{S} & the \cotwo{} of 20 people in the new scenario, starting from a clean room, at the points of \texttt{P} for every time of \texttt{t\_c} (the term $c_{\mathrm{new}}$)\\
     \texttt{from\_case} & name of the scenario whose \cotwo{} after 30~minutes is the start state\\
-    \texttt{co2\_solver}, \texttt{sc\_t\_real}, \texttt{sc\_t\_mean} & as in the dataset file\\
+    \texttt{co2\_solver} & name of the \cotwo{} solver\\
+    \texttt{sc\_t\_real} & Schmidt number for the real flow\\
+    \texttt{sc\_t\_mean} & Schmidt number for the mean flow\\
     \texttt{method} & a short text that says how the file was made\\
     \bottomrule
   \end{tabular}
@@ -70,25 +92,29 @@ In the training, the numbers of people $n_1$ and $n_2$ are drawn at random. The 
 \texttt{S} with \eref{eq:superposition}.
 
 \FloatBarrier
-\section{Sensor files: station data in the server format}
-The sensor file has the format of the server (\sref{sec:synthetic}). It is a CSV file with one row for every station and every
-time. \tref{tab:fmt-sensor} lists the columns. As on the server, all values are multiplied by $10^6$. The synthetic data of the
-tests has no temperature and no humidity. The air speed is empty for closed windows and for doors. The station in the seating
-area has no air speed and no distance.
+\Needspace{28\baselineskip}
+\section{Structure of a sensor file}
+The sensor file follows the format of the server (\sref{sec:synthetic}). It is a CSV file. Every row is one station at one time.
+\tref{tab:fmt-sensor} lists the columns. As on the server, all values are multiplied by $10^6$.
 
-\begin{table}[h]
+Some columns are empty in the synthetic data of the tests. There is no temperature and no humidity. The air speed is empty for
+closed windows and for doors. The station in the seating area has no air speed and no distance.
+
+\begin{table}[H]
   \centering
   \caption{Columns of the sensor file.}
   \label{tab:fmt-sensor}
   \small
-  \begin{tabular}{>{\raggedright}p{3.6cm}>{\raggedright\arraybackslash}p{9.8cm}}
+  \renewcommand{\arraystretch}{1.2}
+  \begin{tabular}{>{\raggedright}p{4.0cm}>{\raggedright\arraybackslash}p{9.4cm}}
     \toprule
     Column & Meaning\\
     \midrule
     \texttt{time} & time of the value (ISO 8601)\\
     \texttt{station\_id} & number of the station; its position is in \tref{tab:station}\\
     \texttt{scd41\_co2} & \cotwo{} in ppm\\
-    \texttt{scd41\_temperature}, \texttt{scd41\_humidity} & temperature and humidity\\
+    \texttt{scd41\_temperature} & temperature\\
+    \texttt{scd41\_humidity} & humidity\\
     \texttt{pav1015v\_velocity} & air speed in m/s\\
     \texttt{vl53l1x\_distance} & distance in mm (300~mm for an open window or door and 20~mm for a closed one in the synthetic data)\\
     \texttt{battery\_voltage} & battery voltage of the station\\
@@ -97,11 +123,12 @@ area has no air speed and no distance.
 \end{table}
 
 \FloatBarrier
-\section{Scenario file: windows and doors of each scenario}
-The scenarios of the training are in a text file (\texttt{scenarios\_v4.txt}) with one line for each scenario. A line has four
-parts: the name, the use (\texttt{train} or \texttt{test}), the speeds of the 8 windows separated by commas, and the states of
-the two doors. For a window, a positive number is an inlet window with this speed in m/s, 0 is a closed window and $-1$ is an
-outlet window. For a door, 1 is open and 0 is closed.
+\section{Structure of the scenario file}
+The text file \texttt{scenarios\_v4.txt} lists the scenarios, with one line for each scenario. A line has four parts: the name,
+the use (\texttt{train} or \texttt{test}), the speeds of the 8 windows separated by commas, and the states of the two doors. A
+positive window speed is an inlet window with this speed in m/s. A speed of 0 is a closed window, and $-1$ is an outlet window.
+A door is 1 when it is open and 0 when it is closed.
 
-As an example, the line \texttt{N04 train 1,0,0,0,0,0,0,0 1,0} means that window W1 is open with 1~m/s, all other windows are
-closed, door~1 is open and door~2 is closed. Appendix~\ref{app:scenarios} lists all scenarios.
+Example: the line \texttt{N04 train 1,0,0,0,0,0,0,0 1,0} is the scenario N04, and it is used for training. Window W1 is open
+with 1~m/s, and all other windows are closed. Door~1 is open and door~2 is closed. Appendix~\ref{app:scenarios} lists all
+scenarios.
