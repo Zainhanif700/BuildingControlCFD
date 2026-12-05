@@ -1,17 +1,18 @@
 \chapter{Tests of the \cotwo{} solver and of the dataset}
 \label{app:solvertests}
 
-This appendix collects the detailed tables of \cref{ch:dataset}. \cref{ch:dataset} describes the solver and the dataset and
-gives the main results in the text.
+This appendix has the detailed tables of \cref{ch:dataset}. The chapter itself describes the solver and the dataset and gives
+the main results.
 
-\section{Tests of the solver}
-The five tests of the \cotwo{} solver (\cref{ch:dataset}) are in \tref{tab:solvertests}.
+\section{Checks of the solver with small examples}
+\tref{tab:solvertests} lists the tests of the \cotwo{} solver (\cref{ch:dataset}).
 
 \begin{table}[h]
   \centering
   \caption{Tests of the \cotwo{} solver.}
   \label{tab:solvertests}
   \small
+  \renewcommand{\arraystretch}{1.25}
   \begin{tabular}{>{\raggedright}p{7cm}>{\raggedright\arraybackslash}p{6.7cm}}
     \toprule
     What was checked & Result\\
@@ -32,8 +33,8 @@ The five tests of the \cotwo{} solver (\cref{ch:dataset}) are in \tref{tab:solve
   \end{tabular}
 \end{table}
 
-\section{Choice of the Schmidt number}
-\tref{tab:sct} shows the three values of the turbulent Schmidt number that were compared.
+\section{Choice of the turbulent Schmidt number}
+\tref{tab:sct} compares three values of the turbulent Schmidt number.
 
 \begin{table}[h]
   \centering
@@ -41,7 +42,7 @@ The five tests of the \cotwo{} solver (\cref{ch:dataset}) are in \tref{tab:solve
   (definition of the paper).}
   \label{tab:sct}
   \small
-  \begin{tabular}{lrrrrrr}
+  \begin{tabular}{l*{6}{>{\centering\arraybackslash}p{1.5cm}}}
     \toprule
      & \multicolumn{2}{c}{3 windows, 1~m/s [\%]} & \multicolumn{2}{c}{3 windows, 0.5~m/s [\%]} & \multicolumn{2}{c}{8 windows, 0.5~m/s [\%]}\\
     \cmidrule(lr){2-3}\cmidrule(lr){4-5}\cmidrule(lr){6-7}
@@ -54,7 +55,7 @@ The five tests of the \cotwo{} solver (\cref{ch:dataset}) are in \tref{tab:solve
   \end{tabular}
 \end{table}
 
-\section{Methods for the time after 150~s}
+\section{Comparison of methods for the time after 150~s}
 \tref{tab:after150} compares the methods that were tested for the \cotwo{} after 150~s.
 
 \begin{table}[h]
@@ -63,7 +64,7 @@ The five tests of the \cotwo{} solver (\cref{ch:dataset}) are in \tref{tab:solve
   of the paper at 1.1~m; strict: whole room.}
   \label{tab:after150}
   \small
-  \begin{tabular}{>{\raggedright}p{6.4cm}rrrr}
+  \begin{tabular}{>{\raggedright}p{6.4cm}*{4}{>{\centering\arraybackslash}p{1.4cm}}}
     \toprule
      & \multicolumn{2}{c}{N28 (fast) [\%]} & \multicolumn{2}{c}{N01 (calm) [\%]}\\
     \cmidrule(lr){2-3}\cmidrule(lr){4-5}
@@ -78,12 +79,15 @@ The five tests of the \cotwo{} solver (\cref{ch:dataset}) are in \tref{tab:solve
   \end{tabular}
 \end{table}
 
-\section{Corrected and first dataset}
-\tref{tab:v3v2} shows how much the corrected dataset differs from the first dataset over time.
+\Needspace{13\baselineskip}
+\section{Corrected dataset compared with the first dataset}
+\tref{tab:v3v2} shows how much the \cotwo{} of the corrected dataset differs from the \cotwo{} of the first dataset over time.
+The difference is the relative $\ell_2$ difference over all points of the room, in per cent of the first dataset. A value of 0.0
+means a difference below 0.05\,\%.
 
-\begin{table}[h]
+\begin{table}[H]
   \centering
-  \caption{Difference between the corrected and the first dataset.}
+  \caption{Relative difference between the \cotwo{} of the corrected and of the first dataset, in the whole room.}
   \label{tab:v3v2}
   \small
   \begin{tabular}{lrrrrr}
