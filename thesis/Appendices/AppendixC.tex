@@ -1,10 +1,9 @@
 \chapter{Discarded approaches and negative results}
 \label{app:alternatives}
 
-This appendix describes the methods that were tested during the project and did not become part of the final method. The thesis
-is part of a larger project, so this appendix lets others see what was tried, what the result was and why the method was not
-used. Each section gives the idea, the test, the result and the consequence for this thesis. \tref{tab:alternatives}
-summarises the methods.
+This appendix describes the methods that were tested during the project and did not become part of the final method. Each
+section gives the idea, the test, the result and the consequence for this thesis. \tref{tab:alternatives} summarises the
+methods.
 
 \begin{table}[h]
   \centering
@@ -33,7 +32,7 @@ summarises the methods.
   \end{tabular}
 \end{table}
 
-\section{Airflow from \cotwo{} measurements (hidden fluid mechanics)}
+\section{Airflow from \cotwo{} measurements}
 \medskip\noindent\textbf{Idea.}
 The sensors of the room measure the \cotwo{}, not the air velocity. The air carries the \cotwo{}, so the \cotwo{} holds some
 information about the flow. Hidden fluid mechanics \citep{raissi2020hfm} learns the velocity and the pressure from the
@@ -71,7 +70,7 @@ transported substance does not show the direction of the flow along its own line
 The airflow cannot be reconstructed from the \cotwo{} alone. At that time the planned sensors had no velocity sensor either.
 The method was paused, and the airflow in the final method comes from simulation.
 
-\section{Parametric neural operators with a physics loss (PINO and PINTO)}
+\section{Parametric neural operators (PINO and PINTO)}
 \medskip\noindent\textbf{Idea.}
 A neural operator can use the physics directly, so a separate network for each case is not needed. PINTO
 \citep{boya2025pinto} is a transformer operator that is trained only with a physics loss. The idea was to learn the solutions
@@ -131,7 +130,7 @@ Each version was compared with an OpenFOAM solution of the same equations. For a
 
 \begin{table}[h]
   \centering
-  \caption{Problems of the training without data.}
+  \caption{Problems found during training and how they were solved.}
   \label{tab:pinnfix}
   \small
   \renewcommand{\arraystretch}{1.2}
@@ -139,17 +138,17 @@ Each version was compared with an OpenFOAM solution of the same equations. For a
     \toprule
     Problem & What was done\\
     \midrule
-    \cotwo{} stayed at zero & scaled all values so that every term has a similar size\\
-    air went through the walls & built the wall and window rules into the network\\
-    the sharp edges of the air jets could not be learned & made the built-in base flow smoother inside the room\\
-    the network found a flow that is too smooth but still fits the equations & gave the wall condition more weight\\
+    \cotwo{} stayed at zero & Scaled all values so that every term has a similar size\\
+    Air went through the walls & Built the wall and window rules into the network\\
+    The sharp edges of the air jets could not be learned & Made the built-in base flow smoother inside the room\\
+    The network found a flow that is too smooth but still fits the equations & Gave the wall condition more weight\\
     \bottomrule
   \end{tabular}
 \end{table}
 
 \medskip\noindent\textbf{Result.}
-In the closed room, the \cotwo{} was quite good. The best version had about 13\,\% difference to the finite-difference
-solution. With open windows, the airflow was not good. The velocity error against OpenFOAM went
+In the closed room, the best version had about 13\,\% difference to the finite-difference solution of the \cotwo{}. With open
+windows, the airflow was not accurate. The velocity error against OpenFOAM went
 down from 74\,\% to about 50\,\% and then stayed there, also with longer training. The total amount of
 \cotwo{} is about right, but it is at the wrong places, because the predicted airflow is too slow. One
 training took about 17~hours on the GPU.
@@ -163,23 +162,23 @@ versions 4 to 15. It was fixed in version 16, so the comparison of the versions 
   \caption{Main versions of the training without simulation data.}
   \label{tab:pinnversions}
   \small
-  \renewcommand{\arraystretch}{1.1}
-  \begin{tabular}{>{\raggedright}p{1.5cm}>{\raggedright}p{6.4cm}>{\raggedright\arraybackslash}p{5.5cm}}
+  \renewcommand{\arraystretch}{1.25}
+  \begin{tabular}{>{\centering\arraybackslash}p{1.6cm}>{\raggedright}p{6.2cm}>{\raggedright\arraybackslash}p{5.6cm}}
     \toprule
     Version & Change & Result\\
     \midrule
-    v1 & first version, physics loss for the air and the \cotwo{} & velocity plausible, \cotwo{} wrong in a closed room\\
-    v3--v5 & more training points at the source, more points at closed windows & no more spurious flow at closed windows (before: 0.13~m/s)\\
-    v8--v9 & all inputs scaled (time and number of people had been used unscaled), hard zero flow at closed windows & \cotwo{} correct in the closed room\\
-    v10 & exact initial condition & closed room, 20 people, 60~s: 13.9\,\% difference to the finite-difference solution\\
-    v12--v13 & the \cotwo{} exactly proportional to the number of people, all \cotwo{} losses evaluated at the full number of people & v13: mean difference of 15.9\,\% over 27 closed-room cases to the finite-difference solution (worst case 17.9\,\%)\\
-    v15 & optimiser SOAP & 21.6\,\%, not better\\
-    v16--v17 & training points fixed (see above), closed windows as walls for the \cotwo{} & v17: the flow collapsed\\
-    v19 & construction of the flow with an exact air balance (the air that comes in leaves through the doors) & closed room 12.9\,\% (best); open windows: velocity 74\,\% different to OpenFOAM\\
-    v21 & one scenario, viscosity from large to small & failed (136\,\%)\\
-    v22 & smoother base flow (its sharp edges were 99\,\% of the loss of the airflow equations) & first progress\\
-    v24 & fixed split of the air between the doors & velocity 51.3\,\% different (best version)\\
-    v25 & airflow equations on 400 uniform points only & 50.9\,\%, no further gain\\
+    v1 & First version, with a physics loss for the air and the \cotwo{} & Velocity plausible, \cotwo{} wrong in a closed room\\
+    v3--v5 & More training points at the source and at closed windows & No more spurious flow at closed windows (before: 0.13~m/s)\\
+    v8--v9 & All inputs scaled (time and number of people had been used unscaled), hard zero flow at closed windows & \cotwo{} correct in the closed room\\
+    v10 & Exact initial condition & Closed room, 20 people, 60~s: 13.9\,\% difference to the finite-difference solution\\
+    v12--v13 & \cotwo{} exactly proportional to the number of people, all \cotwo{} losses evaluated at the full number of people & v13: mean difference of 15.9\,\% to the finite-difference solution over 27 closed-room cases (worst case 17.9\,\%)\\
+    v15 & Optimiser SOAP & 21.6\,\%, not better\\
+    v16--v17 & Training points fixed (see above), closed windows as walls for the \cotwo{} & v17: the flow collapsed\\
+    v19 & Flow built with an exact air balance (the air that comes in leaves through the doors) & Closed room: 12.9\,\% (best). Open windows: velocity 74\,\% different to OpenFOAM\\
+    v21 & One scenario, viscosity from large to small & Failed (136\,\%)\\
+    v22 & Smoother base flow (its sharp edges were 99\,\% of the loss of the airflow equations) & First progress\\
+    v24 & Fixed split of the air between the doors & Velocity 51.3\,\% different (best version)\\
+    v25 & Airflow equations on 400 uniform points only & 50.9\,\%, no further gain\\
     \bottomrule
   \end{tabular}
 \end{table}
@@ -197,21 +196,21 @@ other points, so the optimiser is one of the limits of this approach.
 For the classroom, this approach was not accurate enough. The work continued with the simulation data.
 
 \FloatBarrier
-\section{Neural operator trained on laminar simulation data}
+\section{First data-driven model (laminar flow)}
 \medskip\noindent\textbf{Idea.}
 After the training without simulation data, a first data-driven model was made with the same network. It used OpenFOAM
-simulations of the laminar flow in the room. The \cotwo{} was computed for 20 people on the frozen flow, with the
-finite-volume solver written for this thesis.
+simulations of the laminar flow in the room. The \cotwo{} was computed for 20 people on the fixed flow field of the
+simulation, with the finite-volume solver written for this thesis.
 
 \medskip\noindent\textbf{Test.}
-40 scenarios were simulated with the three window groups W1--W3, W4--W6 and W7--W8 and speeds between 0 and 2~m/s. 8
-random scenarios were kept for testing. In a first test with one case, the network reproduced the velocity with about
+40 scenarios were simulated. The windows were opened in three groups: W1--W3, W4--W6 and W7--W8. The speeds were between 0
+and 2~m/s. 8 random scenarios were kept for testing. In a first test with one scenario, the network reproduced the velocity with about
 1.9\,\% error and the \cotwo{} with about 1\,\%. For a time that was left out of the training (30~s), the errors were 13.5\,\%
 and 4.2\,\%.
 
 \medskip\noindent\textbf{Result.}
-For scenarios that the model had not seen, the velocity error was 15 to 21\,\% (56 to 58\,\% in the worst scenario, S31). The
-\cotwo{} error was 9 to 90\,\% (210\,\% in S31).
+For scenarios that the model had not seen, the velocity error was 15 to 21\,\% (56 to 58\,\% in the worst scenario). The
+\cotwo{} error was 9 to 90\,\% (210\,\% in the worst scenario).
 
 A RANS pilot for the window W1 at 1~m/s showed why. The mean speed was 0.21~m/s with the k-$\omega$ SST model, against
 0.09~m/s in the laminar flow. The flow fluctuated by about 24\,\% around its mean and became stable after about 150~s.
@@ -244,7 +243,7 @@ shorter simulated time, a larger time step or looser solver tolerances.
     4 cores instead of 1 & 2.7$\times$ & same results\\
     450~s instead of 600~s & 1.33$\times$ & \cotwo{} 1.2--1.5\,\% different in the strict definition (N10: 3.1\,\%)\\
     300~s instead of 600~s & 2$\times$ & about 4\,\% different\\
-    Courant number 2 instead of 1 & 1.8$\times$ & flow about 20\,\% different\\
+    Courant number 2 instead of 1 (larger time steps) & 1.8$\times$ & flow about 20\,\% different\\
     looser solver tolerances & 1.1$\times$ & almost no gain\\
     \bottomrule
   \end{tabular}
@@ -260,7 +259,8 @@ scenarios are left. The simulated time of 600~s was kept for all scenarios, so t
 larger Courant number and the looser tolerances were not used.
 
 \medskip\noindent\textbf{Run times of three computers.}
-One short test was also run on three computers: the first 20~s of scenario N10 on one core (\tref{tab:bench}). The
+One short test was also run on three computers: an Apple M5 Max Mac, the lab computer and an NVIDIA DGX Spark. The test
+was the first 20~s of scenario N10 on one core (\tref{tab:bench}). The
 Mac and the lab computer ran the test alone, so these two numbers can be compared. One core of the lab computer
 is about twice as slow as one core of the Mac. On the DGX, 20 scenarios were running at the same time, so its
 number is not a direct comparison. A full run of N10 with 600~s took about 8~hours on the Mac. All 28
@@ -301,7 +301,8 @@ compared with OpenFOAM.
 \begin{itemize}
   \item The run took 7.3~hours on the RTX A2000. This is not faster than OpenFOAM on 4 cores.
   \item The mean flow is 68\,\% different from OpenFOAM, and the \cotwo{} at 600~s is 71\,\% different. In the
-        paper's metric this is 11.1\,\%. The \cotwo{} solver on the OpenFOAM flow has 4.1\,\% here.
+        definition of the paper, this is 11.1\,\%. The \cotwo{} solver on the OpenFOAM flow has 4.1\,\% in the same
+        definition.
   \item One difference is the air jet from window W1. In OpenFOAM it slows down to 0.27~m/s after 2~m. In the
         lattice Boltzmann solver it still has 0.47~m/s there.
 \end{itemize}
@@ -333,7 +334,7 @@ Besides the values of \tref{tab:sct}, the values 0.5 and 0.15 were also tested f
 1.1 and 1.6~m). It also shows the total amount of \cotwo{} compared with OpenFOAM. The value 0.3 was chosen, because the
 total amount of \cotwo{} is then close to that of OpenFOAM.
 
-\begin{table}[h]
+\begin{table}[t]
   \centering
   \caption{Turbulent Schmidt number, scenario with three windows at 1~m/s.}
   \label{tab:sctmore}
@@ -354,19 +355,17 @@ total amount of \cotwo{} is then close to that of OpenFOAM.
 
 \medskip\noindent\textbf{Forecast of the \cotwo{} itself.}
 The first version of the forecast model predicted the \cotwo{} maps directly. It was not better than persistence. The model
-was then changed to predict the change of the \cotwo{} over the 3~minutes. This change is scaled with its typical size
-(\cref{ch:model}).
+was then changed to predict the change of the \cotwo{} over 3~minutes, scaled with its typical size (\cref{ch:model}).
 
 \medskip\noindent\textbf{Runs that start from a clean room.}
 When every run starts with a clean room, the history only contains the response to the people. The forecast task is then
-easier than in the room. The transition runs of \sref{sec:transitions} were introduced for this reason. They start from the
-\cotwo{} of another scenario.
+easier than in the room. The transition runs of \sref{sec:transitions} were introduced for this reason. They start from
+the \cotwo{} of another scenario.
 
 \medskip\noindent\textbf{Other places for the station in the seating area.}
 Besides the middle of the seating area, the station was also placed on the door side, on the window side, at the back and on the
 blackboard side of the seating area (eight wall stations and one virtual station, first test split). The strict error was 28.8\,\%
 for the middle, 29.8\,\% for the door side, 30.2\,\% for the window side and 30.4\,\% for the back. So the place mattered little.
-
 The blackboard side gave no gain. The \cotwo{} there follows the average of the seating area poorly. Over all 68 scenarios, the
 squared correlation with the seating average is 0.35, against 0.76 to 0.87 at the other four places. The middle was kept.
 
@@ -378,10 +377,10 @@ setting. A grid of 16 stations is not planned for the room.
 \medskip\noindent\textbf{Warning rule based on the ensemble spread.}
 Another rule was tried instead of the margin. It looks at how much the networks of the ensemble disagree. It warns when the
 forecast plus 1.5 times this spread reaches the limit. With the eight wall stations, at 700~ppm and 87\,\% of the events found, it
-had 2.6\,\% false alarms instead of 3.4\,\% with the margin. In all other cases, it was not better than the margin.
+had 2.6\,\% false alarms instead of 3.4\,\% with the margin. In all other cases, it was not better.
 
+\enlargethispage{2\baselineskip}
 \medskip\noindent\textbf{Parallel runs of OpenFOAM.}
-The OpenFOAM version that was installed with conda ran without working MPI for a long time, so all earlier cases ran on one
-core. A link to the MPICH library of the installation fixed this. Runs with 4 cores then gave the speed-up of
-\tref{tab:speed}.
+The OpenFOAM version installed with conda ran without working MPI for a long time, so all earlier cases ran on one
+core. A link to the MPICH library of the installation fixed this. Runs with 4 cores then gave the speed-up of \tref{tab:speed}.
 
