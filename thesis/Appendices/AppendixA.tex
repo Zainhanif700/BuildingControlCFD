@@ -6,7 +6,7 @@ This appendix is the manual of the software of this thesis. It explains the stru
 test, the names of the files and the seven steps from the room to the forecast, so that somebody else can repeat the work. The
 code is in the repository of this thesis:\\
 \noindent\url{https://github.com/Zainhanif700/BuildingControlCFD}\\
-Its \texttt{README.md} has all commands with their options.
+Its \texttt{README.md} has all commands with their options, and the file \texttt{CHANGELOG.md} lists every change with its date.
 The versions are named by their date (for example \texttt{v2026-11-23}), and a script that was changed has an ``Updated'' line
 with the date in its first lines. Then nobody has to guess whether a copy of the code is the current one. The reasons for the
 choices in the steps are given in the chapters: the room and the airflow simulations in \cref{ch:room}, the \cotwo{} solver and
@@ -240,8 +240,8 @@ simulated CO$_2$ at the station positions plays the role of the sensor values. T
         writes the networks to \texttt{sensors/checkpoints/<tag>/}.
   \item \texttt{diagnose\_sensor.py}: prints the errors, also for the simple guesses (``stays as it is now'', ``the whole room at the
         mean of the stations''), near and far from a station.
-  \item \texttt{demo\_chain.py}: the whole chain in one program: sensor file $\rightarrow$ reader $\rightarrow$ mapper $\rightarrow$ sensor model
-        $\rightarrow$ forecast of the whole room, compared with the simulation.
+  \item \texttt{sensor\_forecast.py}: the whole chain in one program: sensor file $\rightarrow$ reader $\rightarrow$ mapper $\rightarrow$ sensor model
+        $\rightarrow$ forecast of the whole room $\rightarrow$ the CO$_2$ at a chosen point. It draws one overview picture.
         When the real stations deliver data, only the first step (the reader of the file) changes.
   \item \texttt{warning\_rules.py} and \texttt{lecture\_demo.py}: the warning at 700 and 800~ppm, and a synthetic lecture through the whole chain.
 \end{itemize}
@@ -252,8 +252,7 @@ python3 train_sensor.py --data-dir ../gnot_openfoam_rans/data_transitions_v4 --t
     --scenarios ../gnot_openfoam_rans/scenarios_v4.txt --tag my_run --noise 10 --virtual 1
 python3 diagnose_sensor.py --data-dir ../gnot_openfoam_rans/data_transitions_v4 --transitions \
     --scenarios ../gnot_openfoam_rans/scenarios_v4.txt --tag my_run
-python3 demo_chain.py --data-dir ../gnot_openfoam_rans/data_v4 \
-    --scenarios ../gnot_openfoam_rans/scenarios_v4.txt --tag st_chain --people 45 --device cuda
+python3 sensor_forecast.py --tag st_lecture --sim ../gnot_openfoam_rans/data_v4/N24.npz --xy 7.8 4.6
 \end{lstlisting}
 
 \section{Benchmark case study: running the published code}
