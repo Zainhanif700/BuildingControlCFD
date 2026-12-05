@@ -1,221 +1,259 @@
-\chapter{Building the \cotwo{} dataset}
+\chapter{\cotwo{} solver and training dataset}
 \label{ch:dataset}
 
-\section{Why the \cotwo{} is computed separately}
-The forecast model needs the \cotwo{} for 30~minutes per scenario, as in \citet{bian2025}: the \cotwo{} is
-still rising after 10~minutes when the ventilation is weak, and 30~minutes give 44 training samples,
-because a new sample of 9~minutes (6~minutes of history and 3~minutes of forecast) starts every 30~s. A run of
-30~minutes has 61 \cotwo{} maps, one every 30~s, a sample needs 12 maps (6~minutes of history) + 6 maps (3~minutes of forecast) = 18 maps, and so $61 - 18 + 1 = 44$.
-A 30-minute OpenFOAM run would take at least
-two days per scenario on one core of the computers I work with. I therefore split the work into two parts:
+\section{Approach: airflow simulation and \cotwo{} computation}
+\label{sec:approach}
+The forecast model needs the \cotwo{} of 30~minutes for every scenario. With weak ventilation the
+\cotwo{} is still rising after 10~minutes. Thirty minutes also give 44 samples per run. A sample uses 6~minutes of history
+and 3~minutes of forecast, and a new sample starts every 30~s. A run of 30~minutes has 61 \cotwo{} maps, one every 30~s. One
+sample needs 12 maps of history and 6 maps of forecast, which are 18 maps, so a run gives $61-18+1=44$ samples.
+
+A 30-minute OpenFOAM run would take at least two days per scenario on one core of the computers that were available. The
+work is therefore split into two steps:
 \begin{enumerate}
   \item OpenFOAM computes the airflow for 600~s and saves the velocity and the turbulent viscosity.
-  \item My own solver computes the \cotwo{} for the full 30~minutes on the GPU from this airflow. The
-        \cotwo{} map is stored every 30~s, which gives the 61 maps of one run.
+  \item A \cotwo{} solver that was written for this thesis computes the \cotwo{} for the full 30~minutes on the GPU from this
+        airflow. It stores a \cotwo{} map every 30~s, which gives the 61 maps of one run.
 \end{enumerate}
-When the windows open, the airflow needs about 2.5~minutes to develop. After that it fluctuates around the
-same pattern, because the window scenario does not change during a run. The \cotwo{} solver therefore uses the
-real OpenFOAM flow for the first 150~s. The flow saved between 150 and 600~s is averaged into one mean flow
-field, and from 160~s on the solver keeps this mean flow fixed until 30~minutes (the change from the last
-real flow to the mean flow takes 10~s). Only the airflow is kept fixed; the \cotwo{} is computed at every
-time step.
+When the windows open, the airflow needs about 2.5~minutes to develop. After that it fluctuates around the same pattern,
+because the scenario does not change during a run. For the first 150~s, the \cotwo{} solver therefore uses the real OpenFOAM
+flow. The flow saved between 150 and 600~s is averaged into one mean flow,
+\begin{equation}
+  \bar{\mathbf{u}}(\mathbf{x})=\frac{1}{M}\sum_{m=1}^{M}\mathbf{u}(\mathbf{x},t_m),\qquad 150~\mathrm{s}\le t_m\le 600~\mathrm{s},
+  \label{eq:meanflow}
+\end{equation}
+where $t_m$ are the $M$ save times. From 160~s on, the solver keeps this mean flow
+fixed until 30~minutes (the change from the last real flow to the mean flow takes 10~s). Only the airflow is fixed. The
+\cotwo{} is computed at every time step.
 
-\section{The \cotwo{} solver}
-The solver works on the same 8~cm grid as OpenFOAM and runs on the GPU with PyTorch. It does three things.
+\section{Numerical method of the \cotwo{} solver}
+The solver uses the same 8~cm grid as OpenFOAM and runs on the GPU with PyTorch. It does three things.
 
-First it corrects the airflow from OpenFOAM a little, so that exactly as much air goes out through the open
-door as comes in through the windows. Without this correction \cotwo{} would be created or lost in the room.
+First, it makes the airflow from OpenFOAM consistent with the air that enters and leaves the room. The \cotwo{} is moved
+through the faces of the cells, so the solver needs one velocity for every face. It gets it by averaging the saved cell
+velocities of OpenFOAM to the faces. At the open windows, the velocity through the face is set to the window speed,
+\begin{equation}
+  u_k(t)=-V_k\tanh\!\Big(\frac{3t}{2\,\mathrm{s}}\Big),
+  \label{eq:windowspeed}
+\end{equation}
+where $V_k$ is the speed of window $k$ and $t$ is the time. The minus sign in \eref{eq:windowspeed} means that the air moves from the
+window wall into the room, and the $\tanh$ gives the same slow start as in OpenFOAM. At the open doors and the outlet
+windows the velocity is taken from OpenFOAM, and at walls, columns and closed windows it is zero. Let $\mathbf{u}^{*}$ be this
+velocity field on the faces. It is not exactly free of divergence: in some cells a little more air leaves than enters, or the
+other way round. In such a cell, \cotwo{} would be created or lost. The solver therefore removes the divergence with a pressure
+correction. It solves
+\begin{equation}
+  \nabla^2\varphi=\nabla\cdot\mathbf{u}^{*},
+  \label{eq:poisson}
+\end{equation}
+where $\nabla\cdot\mathbf{u}^{*}$ is the divergence of $\mathbf{u}^{*}$, which is the air that leaves a cell minus the air
+that enters it, and $\nabla^2\varphi$ is the Laplace operator applied to the correction potential $\varphi$. This is a Poisson
+equation for $\varphi$. At the doors and the outlet windows $\varphi=0$, because the air can adjust there. At all other
+boundaries the normal gradient of $\varphi$ is zero, so the prescribed velocity through the face does not change. A
+conjugate-gradient method solves the equation until the residual is below $10^{-10}$ of the right-hand side. The corrected
+velocity is
+\begin{equation}
+  \mathbf{u}=\mathbf{u}^{*}-\nabla\varphi .
+  \label{eq:ucorr}
+\end{equation}
+With \eref{eq:poisson} it follows that $\nabla\cdot\mathbf{u}=\nabla\cdot\mathbf{u}^{*}-\nabla^2\varphi=0$. Afterwards, exactly as
+much air leaves through the open doors as enters through the windows, and no \cotwo{} is created or lost in the room.
 
-Then it moves the \cotwo{} with the air. I use an upwind scheme with a limiter, which makes sure that the
-\cotwo{} never becomes negative and that the total amount only changes through the people and through the air
-that leaves the room. The upwind scheme takes the \cotwo{} from the cell that the air comes from. The limiter keeps
-the result sharp without letting it overshoot, which is where negative values would come from. The mixing of the
-\cotwo{} is $D+\nu_t/\mathrm{Sc}_t$ as in \eref{eq:co2}.
+The size of the correction was measured on the saved flows of six scenarios (N01, N12, N14, N24, A02 and A32) at 10, 30,
+60, 100 and 150~s and for the mean flow, which are 36 flows. On average the correction changes the face velocity by 0.63\,\%
+of its norm (at most 0.97\,\%). The largest change of one face is up to 6.7\,\% of the largest velocity. Before the
+correction, the air that enters through the windows and the air that leaves through the doors differ by 2.2\,\% on average
+(at most 2.7\,\%). After the correction, this difference is below $2\times10^{-10}\,\%$.
 
-The solver goes forward in small time steps with a Runge--Kutta scheme with three stages. The time step is
-chosen so that the air moves at most half a cell in one step. Fresh air comes in with 0~ppm above the outdoor
-level, and the \cotwo{} leaves the room with the air through the door.
+Second, the solver moves the \cotwo{} with the air. It solves \eref{eq:co2} with the finite-volume method on the grid. For a
+cell $i$ with the cell sizes $h_x$, $h_y$ and $h_z$, the concentration $c_i$ changes in time as
+\begin{equation}
+  \frac{\mathrm{d}c_i}{\mathrm{d}t}
+  =-\sum_{a=x,y,z}\frac{F^{a}_{i+1/2}-F^{a}_{i-1/2}}{h_a}
+  +\sum_{a=x,y,z}\frac{K^{a}_{i+1/2}\,(c_{i+1}-c_i)-K^{a}_{i-1/2}\,(c_i-c_{i-1})}{h_a^{2}}
+  +S_i .
+  \label{eq:fv}
+\end{equation}
+In \eref{eq:fv}, the first sum is the transport by the air. $F^{a}_{i+1/2}=u^{a}_{i+1/2}\,c_{i+1/2}$ is the flux through the face between the
+cell $i$ and its neighbour in the direction $a$, with the corrected face velocity $u^{a}_{i+1/2}$ from \eref{eq:ucorr}. The
+second sum is the mixing. Its coefficient $K=D+\nu_t/\mathrm{Sc}_t$ is the same as in \eref{eq:co2}, taken as the mean of the
+two cells at the face. $S_i$ is the \cotwo{} from the people in the cell. The sum of the fluxes of a cell is the amount of
+\cotwo{} that flows in and out through its faces. The same flux leaves one cell and enters the next, so the total amount of
+\cotwo{} only changes through the people and through the air that leaves the room.
 
-I checked the solver with five tests (\tref{tab:solvertests}).
+At each face, a value $c_{i+1/2}$ of the concentration is needed for the flux. The solver takes the value from the side that the air comes
+from (upwind), and it corrects this value with a slope $s_i$ inside the cell:
+\begin{equation}
+  c_{i+1/2}=\begin{cases} c_i+\tfrac12 s_i & \text{if } u_{i+1/2}>0,\\[2pt] c_{i+1}-\tfrac12 s_{i+1} & \text{if } u_{i+1/2}<0,\end{cases}
+  \qquad
+  s_i=\mathrm{minmod}\,(c_i-c_{i-1},\;c_{i+1}-c_i),
+  \label{eq:minmod}
+\end{equation}
+where $\mathrm{minmod}(p,q)$ is the one of the two numbers with the smaller absolute value if $p$ and $q$ have the same sign, and
+zero otherwise. With $s_i=0$, \eref{eq:minmod} is the simple upwind scheme, which is stable but smears the \cotwo{} out. The slope keeps the
+front of the \cotwo{} sharp. The limiter sets the slope to zero at a maximum or a minimum of $c$, so the scheme creates no new
+maxima or minima. This is why the \cotwo{} does not overshoot and never becomes negative. Fresh air comes in with 0~ppm above
+the outdoor level, and the \cotwo{} leaves the room with the air through the door.
+
+Third, the solver goes forward in small time steps with a Runge--Kutta scheme with three stages. The time step is chosen so
+that the air moves at most half a cell in one step, and so that the mixing stays stable.
+
+The solver was checked with five tests: the same result as the first solver without flow, the air balance, a swirling flow
+in a closed room, the amount of \cotwo{} from a source, and the limiter. All five were passed. The results are in
+\tref{tab:solvertests} (Appendix~\ref{app:solvertests}).
+The first \cotwo{} solver had no limiter. In the first dataset it produced small negative values, down to $-15$~ppm. In one
+case after 30~minutes, the cells below $-1$~ppm were 1.3\,\% of the cells, and the negative amount was 0.08\,\% of the total
+\cotwo{}. In the tests, the new solver does not produce negative values.
+
+\section{Comparison of the \cotwo{} solver with OpenFOAM}
+The \cotwo{} solver was checked against OpenFOAM. OpenFOAM also solves the transport equation (\eref{eq:co2}), on its own
+flow, so its \cotwo{} can serve as a reference. The two results were compared at the end of the OpenFOAM run, after 600~s,
+with the relative error of \eref{eq:relerr}. Here $c$ is the \cotwo{} of OpenFOAM and $\hat{c}$ is the \cotwo{} of the
+solver. The comparison was made in two ways. In the definition of the paper, the 400~ppm of the outdoor air
+are included, and the planes at 1.1 and 1.6~m are used. In the strict definition, only the \cotwo{} above the outdoor level
+counts, and the whole room is used.
+
+The first checks, with scenario set 1, showed two problems. The total amount of \cotwo{} was not kept exactly, and the mean
+flow mixed the \cotwo{} too little, because the averaging removes the fluctuations of the flow. The solver was therefore
+made mass-conserving, and the turbulent Schmidt number was set to $\mathrm{Sc}_t=0.3$ instead of 0.7 \citep{tominaga2007}. A
+lower Schmidt number means more mixing. With these changes, the difference in the definition of the paper fell from 6--9\,\%
+to 1--4\,\%. For one scenario, OpenFOAM was also run for the full 30~minutes. There, the \cotwo{} of the solver stayed within
+about 3\,\% of OpenFOAM during the whole time.
+
+The value 0.3 was chosen with three scenarios of scenario set 1. \tref{tab:sct} (Appendix~\ref{app:solvertests}) shows the
+difference to OpenFOAM after 10~minutes, at 1.1~m and at 1.6~m. The values 0.25 and 0.35 are both clearly better than 0.7, so
+the value in the middle, 0.3, was taken.
+
+\section{Reproducibility of the simulations and reduced simulation time}
+Two checks were made with the OpenFOAM simulations. The first checks whether a simulation gives the same dataset when it is
+repeated. Scenario N10 was simulated a second time and its dataset was built again. The \cotwo{} of both runs differs by at
+most 0.15\,\% in the definition of the paper, and by 1.1\,\% over all points and times (strict).
+
+The second check tests a shorter simulated time. If only the first 450~s of the OpenFOAM run are used instead of 600~s, the
+\cotwo{} changes by at most 0.48\,\% in the definition of the paper (3.1\,\% strict). This would make the simulations about
+1.33 times faster.
+
+\section{Effect of the time between saved flow fields on the \cotwo{}}
+OpenFOAM saves the airflow (the velocity and the turbulent viscosity) at fixed times, and the \cotwo{} solver reads these
+saves. The time between two saves is called the save interval. In some scenarios with high window speeds, the \cotwo{} of
+the solver differed a lot from the \cotwo{} of OpenFOAM. This happened already when the solver used the real OpenFOAM flow
+without any averaging (for example 114\,\% in N14 and 131\,\% in N28 after 600~s). In all these scenarios W1, W3 and W6 are
+open at speeds between about 0.9 and 2~m/s, and the flow fluctuates strongly.
+
+The cause is the save interval. In the first dataset, OpenFOAM saved the flow every 10~s, and the solver interpolates linearly between
+the saves,
+\begin{equation}
+  \mathbf{u}(t)=(1-\alpha)\,\mathbf{u}(t_j)+\alpha\,\mathbf{u}(t_{j+1}),\qquad \alpha=\frac{t-t_j}{t_{j+1}-t_j},\qquad t_j\le t\le t_{j+1}.
+  \label{eq:interp}
+\end{equation}
+In \eref{eq:interp}, $\mathbf{u}(t)$ is the velocity at a time $t$ between two saves, $t_j$ and $t_{j+1}$ are the times of the two saves around
+$t$, and $\mathbf{u}(t_j)$ and $\mathbf{u}(t_{j+1})$ are the saved velocities. The weight $\alpha$ goes from 0 at $t_j$ to 1 at
+$t_{j+1}$. The flow between two saves is therefore a straight line between two snapshots. At 2~m/s the air moves about 20~m in 10~s, which is more than the length of the room, so the saves miss most of
+what the air does. To test this, N28 was simulated for 150~s with a save every second, and the \cotwo{} was computed from
+every 1st, 2nd, 5th and 10th save (\tref{tab:saves} and \tref{tab:savesratio}).
 
 \begin{table}[h]
   \centering
-  \caption{Tests of the \cotwo{} solver.}
-  \label{tab:solvertests}
-  \begin{tabular}{>{\raggedright}p{7cm}>{\raggedright\arraybackslash}p{6.7cm}}
-    \toprule
-    What I checked & Result\\
-    \midrule
-    Without flow, the new solver gives the same \cotwo{} as my first solver
-      & The same result (largest difference 0)\\
-    After the flow correction, no air is created or lost in the room, and as much air goes out through the door as
-      comes in through the windows
-      & Air in 2.8823~m\textsuperscript{3}/s, air out 2.8822~m\textsuperscript{3}/s (expected 2.8822); the air balance is
-        correct to about $10^{-11}$\\
-    In a closed room with the same \cotwo{} everywhere, a swirling flow must not change anything
-      & The \cotwo{} stays the same everywhere (largest deviation $4.5\times10^{-10}$)\\
-    In a closed room with a \cotwo{} source, the \cotwo{} is the start amount plus what the source adds
-      & Ratio 1.0000\\
-    The \cotwo{} never becomes negative (limiter)
-      & The smallest value is $2.3\times10^{-3}$, so it stays above zero\\
-    \bottomrule
-  \end{tabular}
-\end{table}
-
-My first \cotwo{} solver had no such limiter. In the first dataset it produced small negative values, down
-to $-15$~ppm. In one case after 30~minutes, the cells below $-1$~ppm were 1.3\,\% of the cells, and the
-negative amount was 0.08\,\% of the total \cotwo{}. In the tests, the new solver does not produce
-negative values.
-
-\section{Checks against OpenFOAM}
-OpenFOAM computes the \cotwo{} itself on its own flow. I use this as the reference and compare it with my
-\cotwo{} at the last OpenFOAM time, in two ways: in the metric of \citet{bian2025}, which includes the
-400~ppm of the outdoor air and is evaluated on the planes at 1.1 and 1.6~m, and as the relative $\ell_2$
-difference of the \cotwo{} above the outdoor level in the whole room (strict).
-
-In the first setup the checks showed two points to improve: the total amount of \cotwo{} was not kept exactly, and
-the mean flow mixed the \cotwo{} too little, because the averaging removes the fluctuations. After making the
-solver mass-conserving and using a turbulent Schmidt number of $\mathrm{Sc}_t=0.3$ instead of 0.7
-\citep{tominaga2007}, the difference in the paper's metric fell from 6--9\,\% to 1--4\,\%. In one scenario
-that was simulated in OpenFOAM for the full 30~minutes, my \cotwo{} stayed within about 3\,\% of OpenFOAM's
-over the whole time.
-
-I chose the Schmidt number with three scenarios of the first setup (\tref{tab:sct}). The table shows the
-difference to the \cotwo{} of OpenFOAM after 10~minutes in the metric of the paper, at 1.1~m and at 1.6~m
-height. The values 0.25 and 0.35 are both clearly better than 0.7, so I took 0.3 in the middle.
-
-\begin{table}[h]
-  \centering
-  \caption{Tests of the Schmidt number.}
-  \label{tab:sct}
-  \begin{tabular}{lrrr}
-    \toprule
-    $\mathrm{Sc}_t$ & 3 windows, 1~m/s & 3 windows, 0.5~m/s & 8 windows, 0.5~m/s\\
-    \midrule
-    0.70 & 7.3 / 6.5\,\% & 6.1 / 5.6\,\% & 2.9 / 2.4\,\%\\
-    0.35 & 4.6 / 3.8\,\% & 4.2 / 4.0\,\% & 1.9 / 1.2\,\%\\
-    0.25 & 4.0 / 3.0\,\% & 4.2 / 3.8\,\% & 2.7 / 1.4\,\%\\
-    \bottomrule
-  \end{tabular}
-\end{table}
-
-\section{Reproducibility and simulated time}
-To check that the data can be reproduced, I simulated scenario N10 a second time
-and built its dataset again. The \cotwo{} of both runs differs by at most 0.15\,\% in the paper's metric, and by
-1.1\,\% over all points and times (strict). Using only the first 450~s of the OpenFOAM run instead of 600~s
-changes the \cotwo{} by at most 0.48\,\% in the paper's metric (3.1\,\% strict) and would make the simulations
-about 1.33 times faster.
-
-\section{The save interval of the flow}
-Comparing all 28 scenarios with OpenFOAM's \cotwo{} showed large differences in some scenarios with high
-window speeds, already when my solver used the real OpenFOAM flow without any averaging (for example
-114\,\% in N14 and 131\,\% in N28 after 600~s). The scenarios with these differences all have W1, W3 and W6 open
-at speeds between about 0.9 and 2~m/s and a strongly fluctuating flow.
-
-This is caused by the save interval of the flow. OpenFOAM saved the flow every 10~s, and my solver interpolates linearly
-between the saves. At 2~m/s the air moves about 20~m in 10~s, more than the length of the room, so the saves
-miss most of what the air does. To test this, I simulated N28 for 150~s with a save every second and computed
-the \cotwo{} from every 1st, 2nd, 5th and 10th save (\tref{tab:saves}).
-
-\begin{table}[h]
-  \centering
-  \caption[Save interval test for N28.]{Save interval test for N28 (difference to OpenFOAM in the whole
-  room / total \cotwo{} divided by OpenFOAM's).}
+  \caption[Difference to OpenFOAM for different save intervals.]{Scenario N28: difference between the \cotwo{} of the solver and
+  the \cotwo{} of OpenFOAM in the whole room (strict definition), for different times between the saved flow fields.}
   \label{tab:saves}
-  \footnotesize
-  \begin{tabular}{lrrrrr}
-    \toprule
-    Saved every & 30~s & 60~s & 90~s & 120~s & 150~s\\
-    \midrule
-    1~s  & 3.1\,\% / 1.001 & 2.1\,\% / 0.998 & 2.2\,\% / 0.998 & 2.0\,\% / 1.000 & 2.0\,\% / 1.001\\
-    2~s  & 4.3\,\% / 1.004 & 4.4\,\% / 0.999 & 4.0\,\% / 1.002 & 4.0\,\% / 1.008 & 4.7\,\% / 1.012\\
-    5~s  & 12.5\,\% / 1.021 & 16.0\,\% / 1.002 & 13.1\,\% / 1.027 & 17.7\,\% / 1.077 & 19.4\,\% / 1.103\\
-    10~s & 30.6\,\% / 1.032 & 29.7\,\% / 0.997 & 27.2\,\% / 1.060 & 40.0\,\% / 1.156 & 45.4\,\% / 1.232\\
-    \bottomrule
-  \end{tabular}
-\end{table}
-
-With saves every second my solver matches OpenFOAM within about 2\,\%. N14 gives the same picture: 1.9--3.7\,\%
-with 1~s saves and 24--45\,\% with 10~s saves. For the calm scenario N01 (one window at 0.5~m/s) the save
-interval hardly matters (25.8\,\% with 10~s and 25.6\,\% with 1~s saves at 150~s, both with $\mathrm{Sc}_t=0.3$).
-So my solver itself is accurate; only its input was too coarse in fast scenarios.
-
-\section{The flow after 150~s}
-With a run of 450~s and saves every second for N28 and N01, I also tested how the \cotwo{} after 150~s can be
-made more accurate (\tref{tab:after150}). The real flow saved every second gives about 2\,\% at all times,
-which is the best that is possible with this solver.
-
-\begin{table}[h]
-  \centering
-  \caption[Methods for the time after 150~s.]{Methods for the time after 150~s (difference to OpenFOAM
-  at 450~s: the paper's metric at 1.1~m, in brackets the strict difference in the whole room).}
-  \label{tab:after150}
   \small
-  \begin{tabular}{>{\raggedright}p{8.2cm}rr}
+  \begin{tabular}{lrrrrr}
     \toprule
-    Method & N28 (fast) & N01 (calm)\\
+     & \multicolumn{5}{c}{\shortstack{Difference to OpenFOAM [\%]\\at time after the start [s]}}\\
+    \cmidrule(lr){2-6}
+    Time between saves [s] & 30 & 60 & 90 & 120 & 150\\
     \midrule
-    10~s saves to 150~s, then mean flow, $\mathrm{Sc}_t=0.3$ (first dataset) & 3.4\,\% (106.9\,\%) & 10.1\,\% (32.8\,\%)\\
-    1~s saves to 150~s, then mean flow, $\mathrm{Sc}_t=0.3$ & 3.2\,\% (100.7\,\%) & 10.2\,\% (33.1\,\%)\\
-    1~s saves to 150~s, then mean flow, $\mathrm{Sc}_t=0.7$ & 5.6\,\% (143.6\,\%) & 11.9\,\% (35.2\,\%)\\
-    real flow to 300~s, then the 150--300~s flow in a loop, $\mathrm{Sc}_t=0.7$ & 1.5\,\% (42.2\,\%) & 31.6\,\% (76.0\,\%)\\
-    real flow to 450~s (upper limit), $\mathrm{Sc}_t=0.7$ & 0.1\,\% (1.9\,\%) & 0.3\,\% (1.4\,\%)\\
+    1  & 3.1 & 2.1 & 2.2 & 2.0 & 2.0\\
+    2  & 4.3 & 4.4 & 4.0 & 4.0 & 4.7\\
+    5  & 12.5 & 16.0 & 13.1 & 17.7 & 19.4\\
+    10 & 30.6 & 29.7 & 27.2 & 40.0 & 45.4\\
     \bottomrule
   \end{tabular}
 \end{table}
-
-Neither alternative works for both scenarios. In the fast scenario the fixed mean flow keeps too much
-\cotwo{} in the room (about 1.8 times OpenFOAM's amount in N28 at 450~s): the mean flow has calm zones that trap the
-\cotwo{}, while the real, fluctuating flow flushes them. Repeating the real flow in a loop helps there, but in
-the calm scenario it is much worse, probably because the slow flow keeps changing and the first part is not
-typical for the later part. A turbulent Schmidt number of 0.7 is right while the real flow is used
-(1.9\,\% at 150~s instead of 25.6\,\% in N01), but with the mean flow 0.3 is better. I therefore use the mean
-flow after 150~s, and \tref{tab:after150} shows its effect. The only way to remove this effect would be to
-simulate the full 30~minutes in OpenFOAM.
-
-\section{The corrected dataset}
-Based on these tests I rebuilt the dataset (data~v3) in the same way for all 28 scenarios:
-\begin{itemize}
-  \item OpenFOAM is run again for the first 150~s with a save every second;
-  \item for 0--150~s my solver uses this flow with $\mathrm{Sc}_t=0.7$, as OpenFOAM;
-  \item after 150~s it uses the mean flow of the first dataset with $\mathrm{Sc}_t=0.3$.
-\end{itemize}
-At 150~s the new dataset matches OpenFOAM's \cotwo{} within 0.1\,\% in the paper's metric and within 1.0--2.2\,\%
-in the strict measure in the scenarios I have checked so far, compared with up to 45\,\% (strict) before.
-
-\tref{tab:v3v2} shows how much the data changed. The differences are in the first minutes, when the fresh air
-spreads into the room. After about 10~minutes both datasets become the same, because they use the same mean
-flow, and at 30~minutes they are identical. After 20~minutes the corrected and the first dataset differ by at most 0.15\,\%, much less than the accuracy
-of my solver. So for 20 of the 28 scenarios I recomputed only the first 20~minutes with the corrected flow and took
-the last 10~minutes from the first dataset. This saved GPU time. The other 8 scenarios were recomputed for the full
-30~minutes.
 
 \begin{table}[h]
   \centering
-  \caption{Difference between the corrected and the first dataset.}
-  \label{tab:v3v2}
+  \caption[Total CO2 for different save intervals.]{Scenario N28: total \cotwo{} in the room of the solver divided by the total
+  \cotwo{} of OpenFOAM, for different times between the saved flow fields.}
+  \label{tab:savesratio}
+  \small
   \begin{tabular}{lrrrrr}
     \toprule
-    Scenario & 1~min & 2.5~min & 5~min & 10~min & 30~min\\
+     & \multicolumn{5}{c}{\shortstack{Ratio of the total \cotwo{}\\at time after the start [s]}}\\
+    \cmidrule(lr){2-6}
+    Time between saves [s] & 30 & 60 & 90 & 120 & 150\\
     \midrule
-    N01 & 24.8\,\% & 29.3\,\% & 1.4\,\% & 0.2\,\% & 0.0\,\%\\
-    N07 & 32.1\,\% & 26.3\,\% & 2.1\,\% & 0.6\,\% & 0.1\,\%\\
-    N09 & 34.5\,\% & 18.5\,\% & 1.5\,\% & 0.2\,\% & 0.0\,\%\\
-    N10 & 36.8\,\% & 31.1\,\% & 1.8\,\% & 0.4\,\% & 0.1\,\%\\
-    N14 & 38.1\,\% & 35.9\,\% & 5.1\,\% & 0.7\,\% & 0.0\,\%\\
-    N20 & 29.2\,\% & 23.8\,\% & 0.9\,\% & 0.2\,\% & 0.0\,\%\\
-    N27 & 43.8\,\% & 27.2\,\% & 1.9\,\% & 0.4\,\% & 0.0\,\%\\
-    N28 & 36.3\,\% & 36.1\,\% & 7.8\,\% & 1.6\,\% & 0.0\,\%\\
+    1  & 1.001 & 0.998 & 0.998 & 1.000 & 1.001\\
+    2  & 1.004 & 0.999 & 1.002 & 1.008 & 1.012\\
+    5  & 1.021 & 1.002 & 1.027 & 1.077 & 1.103\\
+    10 & 1.032 & 0.997 & 1.060 & 1.156 & 1.232\\
     \bottomrule
   \end{tabular}
 \end{table}
 
-\section{Paper-like transition data}
-In \citet{bian2025} every run starts from the steady state of another scenario. I do the same without new
-OpenFOAM runs: for each scenario I start from the \cotwo{} of a randomly chosen other scenario after 30~minutes,
-switch off the people, and let the new flow carry this \cotwo{} away. Because \eref{eq:co2} is linear, the
-\cotwo{} of the new scenario's people can then be added with any number of people, and the numbers before and
-after the change are drawn between 10 and 80 during training, as in the paper.
+With saves every second, the solver matches OpenFOAM within about 2\,\%. N14 gives the same picture: 1.9--3.7\,\% with 1~s
+saves and 24--45\,\% with 10~s saves. For the calm scenario N01 (one window at 0.5~m/s), the save interval hardly matters
+(25.8\,\% with 10~s and 25.6\,\% with 1~s saves at 150~s, both with $\mathrm{Sc}_t=0.3$). The large value in N01 comes from
+the different Schmidt number: the solver uses 0.3 and OpenFOAM uses 0.7 (next section). So the solver itself matches
+OpenFOAM within about 2\,\% when the flow is saved every second. Only its input was too coarse in fast scenarios.
 
-For the corrected dataset the transition runs had to be computed again for the full 30~minutes. Here the
-\cotwo{} only decays, so the difference to the old transition runs does not become small over time.
+\section{Airflow after 150~s: mean flow compared with real flow}
+From 160~s on, the \cotwo{} solver does not use the real flow of OpenFOAM but the mean flow of \eref{eq:meanflow}
+(\sref{sec:approach}). The reason is time. The real flow after 150~s would need an OpenFOAM run for the full 30~minutes, which
+takes days. This section shows how much the mean flow changes the \cotwo{}, and whether another choice would be better.
+
+For the fast scenario N28 and the calm scenario N01, OpenFOAM was run for 450~s with a save every second. The \cotwo{} of the
+solver at 450~s was compared with the \cotwo{} of OpenFOAM for five ways of using the flow after 150~s
+(\tref{tab:after150}, Appendix~\ref{app:solvertests}). Using the real flow up to 450~s, which is the upper limit of this test,
+gives a difference of about 2\,\% at all times.
+
+The mean flow keeps too much \cotwo{} in the fast scenario: about 1.8 times the amount of OpenFOAM in N28 at 450~s. The mean
+flow has calm zones that trap the \cotwo{}, while the real, fluctuating flow flushes them. Repeating the real flow of
+150 to 300~s in a loop helps in N28, but it is much worse in the calm scenario N01. A likely reason is that the slow flow in
+N01 keeps changing, so its first part is not typical for the later part. The Schmidt number also plays a role. The value 0.7
+agrees better with OpenFOAM while the real flow is used (1.9\,\% at 150~s instead of 25.6\,\% in N01), but with the mean flow
+0.3 is better. None of the options is good for both scenarios, so the mean flow with $\mathrm{Sc}_t=0.3$ is used after 150~s.
+The only way to remove its effect would be to simulate the full 30~minutes in OpenFOAM.
+
+\section{Rebuilding the dataset with the airflow saved every second until 150~s}
+\label{sec:corrected}
+The tests of the last two sections showed that the first dataset had to be made again. It was built from OpenFOAM flows that
+were saved only every 10~s. The dataset (data~v3) was therefore rebuilt for all 28 scenarios of scenario set 2, in three steps:
+\begin{itemize}
+  \item OpenFOAM was run again for the first 150~s, and the flow was saved every second;
+  \item for 0 to 150~s, the solver uses this flow with $\mathrm{Sc}_t=0.7$, like OpenFOAM;
+  \item after 150~s, it uses the mean flow of the first dataset with $\mathrm{Sc}_t=0.3$.
+\end{itemize}
+With this, the \cotwo{} at 150~s is close to OpenFOAM. For the checked scenarios, the difference is at most 0.1\,\% in
+the definition of the paper and 1.0 to 2.2\,\% in the strict definition. With the first dataset, the strict difference was up
+to 45\,\%.
+
+\tref{tab:v3v2} (Appendix~\ref{app:solvertests}) compares the new dataset with the first one. In the first minutes the two
+differ a lot, by 18 to 44\,\% after 1 and 2.5~minutes, because the fresh air spreads in a different way. Later the difference
+gets small. After 10~minutes it is at most 1.6\,\%, and after 30~minutes at most 0.1\,\%, because both datasets use the same
+mean flow.
+
+After 20~minutes the two datasets differ by at most 0.15\,\%. This is much less than the error of the solver itself. For 20 of
+the 28 scenarios, only the first 20~minutes were therefore calculated again, and the last 10~minutes were taken from the first
+dataset. This saved GPU time. The other 8 scenarios were calculated again for the full 30~minutes.
+
+\section{Transition runs: start from the \cotwo{} of another scenario}
+\label{sec:transitions}
+In a real classroom, the air is never clean when the forecast starts. The \cotwo{} of the time before is still in the room,
+people come and go, and windows are opened or closed. The training data should contain this. In a transition run, the room
+therefore starts with the \cotwo{} that was left from another situation, and then the window setting and the number of people
+change. The benchmark case study is built in the same way \citep{bian2025}. No new OpenFOAM simulations are needed for this.
+For each scenario, the start is the \cotwo{} that a randomly chosen other scenario has after 30~minutes. At the start, all people leave the room, and the new flow slowly carries this \cotwo{} out.
+\eref{eq:co2} is linear, so the \cotwo{} is proportional to the number of people. One simulation with 20 people is therefore
+enough for any number of people:
+\begin{equation}
+  c(\mathbf{x},t)=\frac{n_1}{20}\,c_{\mathrm{decay}}(\mathbf{x},t)+\frac{n_2}{20}\,c_{\mathrm{new}}(\mathbf{x},t).
+  \label{eq:superposition}
+\end{equation}
+In \eref{eq:superposition}, $n_1$ is the number of people before the change and $n_2$ the number after it. $c_{\mathrm{decay}}$ is the \cotwo{} that the
+new flow carries away from the start state of 20 people, with nobody in the room, and $c_{\mathrm{new}}$ is the \cotwo{} of 20
+people in the new scenario, starting from a clean room. In training, $n_1$ and $n_2$ are drawn between 10 and 80.
+
+For the corrected dataset, the transition runs had to be calculated again for the full 30~minutes. In these runs the \cotwo{}
+only decays, so the difference to the old transition runs does not become small over time.

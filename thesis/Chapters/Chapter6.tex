@@ -1,103 +1,217 @@
-\chapter{Results}
+\chapter{Evaluation of the forecast model on simulated scenarios}
 \label{ch:results}
 
-The error measures are explained in \cref{ch:model}. Where two numbers are given, one is the error in the
-definition of the paper, which adds the 400~ppm of the outdoor air, and the other counts only the \cotwo{} above
-the outdoor level. The text says which is which. Persistence is the forecast that the \cotwo{} stays as it is now.
+This chapter shows how well the forecast model of \cref{ch:model} works on simulated scenarios that it did not see in training. The
+error is given in two ways. In the definition of the paper, the 400~ppm of the outdoor air are part of the \cotwo{} value. In the
+second way, called the strict error, only the \cotwo{} above the outdoor level counts (\sref{sec:metrics}). As a reference, the results are compared with
+persistence, which uses the current \cotwo{} value as the forecast.
 
-\section{First setup}
-In the first setup the windows were opened in three groups, both doors were open and the mesh had 10~cm
-cells. I trained the model on the transition runs of 31 scenarios and tested it on the other 8. The test error
-is 0.01\,\% in the paper's metric, and persistence has 0.05\,\%. When only the \cotwo{} above the outdoor level
-counts, the values are 0.11\,\% and 0.39\,\%, so the model is about 4 times better. I also trained the model with only 5, 10
-and 20 of the training scenarios. \fref{fig:lc1} shows that the error goes down fast at the beginning and
-changes only a little between 20 and 31 scenarios.
-
-\fref{fig:s37series} and \fref{fig:s37maps} show one test scenario of the first setup. In S37 only the windows
-W7 and W8 are open, and the model did not see this scenario in training. The lines are the simulation and the
-dots are the forecasts of the model, each made 3~minutes before. In the first minutes the \cotwo{} of the
-scenario before is pushed out of the room, and after that the \cotwo{} of the people builds up slowly. The
-maps show that the forecast and the simulation look the same, and the difference is only a few ppm.
-
-\begin{figure}[h]
-  \centering
-  \includegraphics[width=\textwidth]{s37_series.png}
-  \caption{Test scenario S37, \cotwo{} at four points.}
-  \label{fig:s37series}
-\end{figure}
-
-\begin{figure}[h]
-  \centering
-  \includegraphics[width=\textwidth]{s37_maps.png}
-  \caption{Test scenario S37, simulation and forecast.}
-  \label{fig:s37maps}
-\end{figure}
-
-\begin{figure}[h]
-  \centering
-  \includegraphics[width=0.75\textwidth]{learning_curve.png}
-  \caption{Learning curve of the first setup.}
-  \label{fig:lc1}
-\end{figure}
-
-\section{Second setup}
-In the second setup the windows W1, W3 and W6 can be opened, and the mesh has 8~cm cells. There are 20
-scenarios for training and 8 for testing. With the first dataset and the transition runs the test error is
-0.240\,\% in the paper's metric and 0.61\,\% above the outdoor level, and persistence has 2.74\,\% above the
-outdoor level, so the model is 4.5 times better. \tref{tab:lc} shows the test error
-for fewer training scenarios. With 15 scenarios the result is almost the same as with 20.
+The scenarios come from three scenario sets (\sref{sec:scenarios}). \tref{tab:setsdef} shows what each set contains and why it was
+made. Scenario set 1 is the first dataset and was used to develop the method. It cannot be mixed with the later sets, because its
+mesh has 10~cm cells instead of 8~cm and both doors are always open. Scenario set 2 follows the sensor plan of that time and uses
+the finer mesh. Scenario set 3 contains all windows and doors of the real room, including outlet windows and closed doors. A model
+is trained on scenario set 3 alone, and one more model on scenario sets 2 and 3 together. Scenario sets 2 and 3 have the same
+mesh, and the model is told which windows and doors are open.
 
 \begin{table}[h]
   \centering
-  \caption{Learning curve of the second setup (error above the outdoor level).}
-  \label{tab:lc}
-  \begin{tabular}{lrrrr}
+  \caption{The three scenario sets.}
+  \label{tab:setsdef}
+  \small
+  \setlength{\tabcolsep}{3.5pt}
+  \begin{tabular}{>{\raggedright}p{1.3cm}>{\raggedright}p{1.6cm}>{\raggedright}p{3.6cm}>{\raggedright}p{2.6cm}>{\raggedright}p{1.2cm}>{\raggedright\arraybackslash}p{2.6cm}}
     \toprule
-    Training scenarios & 5 & 10 & 15 & 20\\
+    Set & Scenarios & Windows & Doors & Mesh & Reason\\
     \midrule
-    Test error & 0.76\,\% & 0.71\,\% & 0.62\,\% & 0.61\,\%\\
+    1 & 39 & W1--W3, W4--W6 and W7--W8 opened as three groups & both open & 10~cm & first dataset, development of the method\\
+    2 & 28 & W1, W3 and W6, each closed or open with 0.2 to 2.0~m/s & door~1 open, door~2 closed & 8~cm & sensor plan at that time\\
+    3 & 40 & all 8 windows: closed, inlet or outlet & each door open or closed & 8~cm & all windows and doors of the real room\\
     \bottomrule
   \end{tabular}
 \end{table}
 
-\section{First and corrected dataset}
-In \cref{ch:dataset} I built the dataset of the second setup again with the airflow saved every second. To
-see what this means for the forecast, I trained the model two times in exactly the same way. Model A is
-trained on the first dataset and model B on the corrected dataset. Then I tested both models on the test
-scenarios of both datasets.
-
-\tref{tab:ab} shows the result for the direct runs. On the corrected data model B has an error of 0.046\,\% in the
-paper's metric (0.33\,\% above the outdoor level) and model A 0.049\,\% (0.37\,\%). Both are about 9 to 10 times
-better than persistence. On the first data both models are equally good.
+\tref{tab:sets} gives the test error of the model of each scenario set. The models of scenario sets 1, 2 and 3 were each trained
+on the training scenarios of their own set and tested on the test scenarios of that set. The model of scenario sets 2 and 3 was
+trained on the training scenarios of both sets together. Each section gives the split into training and test scenarios, the
+result and one example scenario. For the models of scenario set 1, scenario set 2 and scenario sets 2 and 3 there is also a
+learning curve.
 
 \begin{table}[h]
   \centering
-  \caption[Models A and B, direct runs.]{Test error of models A and B for the direct runs in the paper's metric
-  (in brackets the error above the outdoor level).}
-  \label{tab:ab}
-  \begin{tabular}{lrr}
+  \caption[Test error of the three scenario sets.]{Test error of the model of each scenario set (transition runs,
+  ensemble of 5 networks). Persistence is the forecast that keeps the current \cotwo{}.}
+  \label{tab:sets}
+  \small
+  \setlength{\tabcolsep}{4.5pt}
+  \begin{tabular}{>{\raggedright}p{4.4cm}rrrrrr}
     \toprule
-     & Tested on first data & Tested on corrected data\\
+     & \multicolumn{2}{c}{Scenarios} & \multicolumn{2}{c}{\shortstack{Definition of\\the paper [\%]}} & \multicolumn{2}{c}{\shortstack{Strict\\definition [\%]}}\\
+    \cmidrule(lr){2-3}\cmidrule(lr){4-5}\cmidrule(lr){6-7}
+    Model trained on & Training & Test & Model & Persistence & Model & Persistence\\
     \midrule
-    Model A (trained on first data) & 0.043\,\% (0.30\,\%) & 0.049\,\% (0.37\,\%)\\
-    Model B (trained on corrected data) & 0.044\,\% (0.30\,\%) & 0.046\,\% (0.33\,\%)\\
-    Persistence & 0.420\,\% (3.15\,\%) & 0.421\,\% (3.20\,\%)\\
+    Scenario set 1 (39 scenarios) & 31 & 8 & 0.01 & 0.05 & 0.11 & 0.39\\
+    Scenario set 2 (28 scenarios) & 20 & 8 & 0.24 & 0.68 & 0.61 & 2.74\\
+    Scenario set 3 (40 scenarios) & 32 & 8 & 0.03 & 0.19 & 0.18 & 0.95\\
+    Scenario sets 2 and 3 together (68 scenarios) & 52 & 16 & 0.14 & 0.44 & 0.40 & 1.77\\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\section{Model trained on scenario set 1}
+In scenario set 1, the windows were opened as the groups W1--W3, W4--W6 and W7--W8, both doors were open and the mesh had 10~cm
+cells. The model was trained on the transition runs of 31 scenarios and tested on the other 8. The test error
+is 0.01\,\% in the definition of the paper, and persistence has 0.05\,\%. The strict error is 0.11\,\% for the model and
+0.39\,\% for persistence, so the model is about 3.5 times better.
+The model was also trained with only 5, 10 and 20 of the training scenarios. \fref{fig:lc1} shows that the error goes
+down fast at the beginning and changes only a little between 20 and 31 scenarios. \tref{tab:lc1} gives the values.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.95\textwidth]{learning_curve_set1.png}
+  \caption{Learning curve of scenario set 1: test error in the definition of the paper (left) and the strict error (right).}
+  \label{fig:lc1}
+\end{figure}
+
+\begin{table}[htbp]
+  \centering
+  \caption[Test error of set 1 for different numbers of training scenarios.]{Test error of the model trained on scenario set 1 for different numbers of training scenarios (transition runs, 8 test scenarios).}
+  \label{tab:lc1}
+  \small
+  \begin{tabular}{rrrrr}
+    \toprule
+     & \multicolumn{2}{c}{Definition of the paper [\%]} & \multicolumn{2}{c}{Strict definition [\%]}\\
+    \cmidrule(lr){2-3}\cmidrule(lr){4-5}
+    Training scenarios & Model & Persistence & Model & Persistence\\
+    \midrule
+    5 & 0.03 & 0.05 & 0.27 & 0.39\\
+    10 & 0.02 & 0.05 & 0.15 & 0.39\\
+    20 & 0.01 & 0.05 & 0.12 & 0.39\\
+    31 & 0.01 & 0.05 & 0.11 & 0.39\\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+With only 5 scenarios, the strict error is 0.27\,\%, against 0.39\,\% for persistence. With 20 scenarios it is 0.12\,\%,
+which is about a third of the error of persistence.
+
+\fref{fig:ov1} shows the test scenario S37, in which only the windows W7 and W8 are open (with 1.2~m/s) and both doors
+are open. The model did not see this scenario in training. The maps at the top show the \cotwo{} after
+9~minutes: the simulation, the forecast and the difference. The curves at the bottom show the average \cotwo{} in the seating
+area and the \cotwo{} at four points over time, and the dots are the forecast made 3~minutes earlier. The forecast has the
+same shape as the simulation, and the difference is at
+most about 5~ppm, mostly near the open windows. The average \cotwo{} in the seating area is forecast with a mean error of
+0.0~ppm, against 1.1~ppm for persistence. In the first minutes the \cotwo{} of the scenario before is pushed out of the
+room, and after that the \cotwo{} of the people builds up slowly: the average in the seating area rises from about 463 to
+about 503~ppm. The figure was made with 20 people.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.72\textwidth]{overview_set1_S37.png}
+  \caption{Model trained on scenario set 1, test scenario S37: forecast of the \cotwo{} in the whole room.}
+  \label{fig:ov1}
+\end{figure}
+
+\FloatBarrier
+\section{Model trained on scenario set 2}
+In scenario set 2, the windows W1, W3 and W6 can be opened, and the mesh has 8~cm cells. There are 20
+scenarios for training and 8 for testing. With the first dataset and the transition runs, the test error is
+0.24\,\% in the definition of the paper (persistence 0.68\,\%) and 0.61\,\% in the strict error (persistence 2.74\,\%), so the
+model is 4.5 times better in the strict error. The model was also trained with 5, 10 and 15 of the training scenarios.
+\fref{fig:lc2} and \tref{tab:lc2} show the test error for 5, 10, 15 and 20 scenarios. With 15 scenarios the result is
+almost the same as with 20.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.95\textwidth]{learning_curve_set2.png}
+  \caption{Learning curve of scenario set 2: test error in the definition of the paper (left) and the strict error (right).}
+  \label{fig:lc2}
+\end{figure}
+
+\begin{table}[htbp]
+  \centering
+  \caption[Test error of set 2 for different numbers of training scenarios.]{Test error of the model trained on scenario set 2 for different numbers of training scenarios (transition runs, 8 test scenarios).}
+  \label{tab:lc2}
+  \small
+  \begin{tabular}{rrrrr}
+    \toprule
+     & \multicolumn{2}{c}{Definition of the paper [\%]} & \multicolumn{2}{c}{Strict definition [\%]}\\
+    \cmidrule(lr){2-3}\cmidrule(lr){4-5}
+    Training scenarios & Model & Persistence & Model & Persistence\\
+    \midrule
+    5 & 0.30 & 0.68 & 0.76 & 2.74\\
+    10 & 0.28 & 0.68 & 0.71 & 2.74\\
+    15 & 0.24 & 0.68 & 0.62 & 2.74\\
+    20 & 0.24 & 0.68 & 0.61 & 2.74\\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+With only 5 scenarios, the strict error is already 0.76\,\%, which is about a quarter of the error of persistence
+(2.74\,\%). From 5 to 20 scenarios it falls by 0.15 percentage points.
+
+\fref{fig:ov2} shows the test scenario N14, in which the windows W1, W3 and W6 are open (with 1.85, 1.5 and 1.9~m/s) and
+door~1 is open. The maps at the top show the \cotwo{} after 9~minutes. The forecast has the same shape as
+the simulation, and the difference is at most about 0.6~ppm. The average \cotwo{} in the seating area is forecast with a mean
+error of 0.0~ppm, against 0.1~ppm for persistence. The three open windows ventilate strongly, so the \cotwo{} at the four
+points marked in the figure stays between about 408 and 434~ppm. The figure was made with 20 people.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.8\textwidth]{overview_set2_N14.png}
+  \caption{Model trained on scenario set 2, test scenario N14: forecast of the \cotwo{} in the whole room.}
+  \label{fig:ov2}
+\end{figure}
+
+\FloatBarrier
+\section{Models trained on first and corrected dataset of scenario set 2}
+In \cref{ch:dataset} the dataset of scenario set 2 was built again with the airflow saved every second. To
+see what this means for the forecast, the model was trained two times in exactly the same way. Model A is
+trained on the first dataset and model B on the corrected dataset. Then both models were tested on the test
+scenarios of both datasets.
+
+The two datasets differ in the airflow that the \cotwo{} solver gets. With the airflow saved every second, the solver
+matches the \cotwo{} of OpenFOAM within about 2\,\%. With a save every 10~s, the difference was up to 45\,\% in
+scenarios with fast air (\cref{ch:dataset}). So the first dataset is least exact in the scenarios with high window speeds,
+and these are the scenarios where the two models can be expected to differ.
+
+\tref{tab:ab} shows the result for the direct runs. On the corrected data, model B has an error of 0.046\,\% in the
+definition of the paper and 0.33\,\% in the strict error. Model A has 0.049\,\% and 0.37\,\%. Both are about 9 to 10 times
+better than persistence. On the first data both models are equally good. So the correction of the data changes the forecast only a little.
+
+\begin{table}[h]
+  \centering
+  \caption[Models A and B, direct runs.]{Test error of models A and B for the direct runs. Paper: definition of the paper; strict: only the
+  \cotwo{} above the outdoor level.}
+  \label{tab:ab}
+  \small
+  \begin{tabular}{lrrrr}
+    \toprule
+     & \multicolumn{2}{c}{\shortstack{Tested on\\first data [\%]}} & \multicolumn{2}{c}{\shortstack{Tested on\\corrected data [\%]}}\\
+    \cmidrule(lr){2-3}\cmidrule(lr){4-5}
+     & Paper & Strict & Paper & Strict\\
+    \midrule
+    Model A (trained on first data) & 0.043 & 0.30 & 0.049 & 0.37\\
+    Model B (trained on corrected data) & 0.044 & 0.30 & 0.046 & 0.33\\
+    Persistence & 0.420 & 3.15 & 0.421 & 3.20\\
     \bottomrule
   \end{tabular}
 \end{table}
 
 \tref{tab:ab_cases} shows the error for each test scenario. Model B is better in the scenarios with high
-window speeds (N14, N27, N28). These are the scenarios where the data changed most. In the calm scenarios both
-models are the same.
+window speeds (N14, N27, N28). These are the scenarios where the data changed most. In N14 the strict error falls from
+0.23 to 0.14\,\%, in N27 from 0.23 to 0.16\,\% and in N28 from 0.32 to 0.21\,\%. In the five other scenarios the two models
+differ by at most 0.03 percentage points.
 
 \begin{table}[h]
   \centering
-  \caption[Test error per test scenario.]{Test error per test scenario on the corrected data in \%
-  (direct runs, counting only the \cotwo{} above the outdoor level).}
+  \caption[Test error per test scenario, models A and B.]{Test error per test scenario on the corrected data
+  (direct runs, strict error).}
   \label{tab:ab_cases}
   \footnotesize
   \begin{tabular}{lrrrrrrrr}
     \toprule
+     & \multicolumn{8}{c}{Strict error [\%]}\\
+    \cmidrule(lr){2-9}
      & N14 & N15 & N19 & N20 & N23 & N24 & N27 & N28\\
     \midrule
     Model A & 0.23 & 0.58 & 0.12 & 0.08 & 0.25 & 1.17 & 0.23 & 0.32\\
@@ -107,96 +221,126 @@ models are the same.
   \end{tabular}
 \end{table}
 
-I did the same comparison with the transition runs (\tref{tab:abtr}). Here the difference between the two
-models is smaller. On the corrected data model B has 0.239\,\% in the paper's metric (0.64\,\% above the outdoor
-level) and model A 0.247\,\% (0.67\,\%), and persistence has 2.57\,\% above the outdoor level. Model A on the
-first data gives 0.240\,\% (0.61\,\%) again, the same value as in the section before.
+The same comparison was done with the transition runs (\tref{tab:abtr}). Here the difference between the two
+models is smaller. On the corrected data, model B has 0.239\,\% in the definition of the paper and 0.64\,\% in the strict error. Model A has 0.247\,\% and 0.67\,\%, and persistence has 2.57\,\% in the strict error. Model A on the
+first data gives 0.240\,\% and 0.61\,\% again, which is the same value as in the section before.
 
 \begin{table}[h]
   \centering
-  \caption[Models A and B, transition runs.]{Test error of models A and B for the transition runs in the paper's
-  metric (in brackets the error above the outdoor level).}
+  \caption[Models A and B, transition runs.]{Test error of models A and B for the transition runs. Paper: definition of the paper; strict: only
+  the \cotwo{} above the outdoor level.}
   \label{tab:abtr}
-  \begin{tabular}{lrr}
-    \toprule
-     & Tested on first data & Tested on corrected data\\
-    \midrule
-    Model A (trained on first data) & 0.240\,\% (0.61\,\%) & 0.247\,\% (0.67\,\%)\\
-    Model B (trained on corrected data) & 0.235\,\% (0.60\,\%) & 0.239\,\% (0.64\,\%)\\
-    \bottomrule
-  \end{tabular}
-\end{table}
-
-Each model was trained only one time with 5 networks, so a part of the difference can be chance. But the
-difference shows up in the scenarios with high window speeds and not in the others, which fits to the
-correction of the data. For the next trainings I use the corrected dataset.
-
-\section{All windows and doors}
-The 40 new scenarios with all windows and doors (\sref{sec:allopen}) are finished, so I now have 68 scenarios:
-28 of the second setup and 40 new ones. I trained the model on 52 of them and tested it on 16 it had never seen,
-8 of the second setup and 8 of the new ones. The model also gets the information which windows and doors are
-open. I trained five networks with 40,000 steps each, which took about 38~minutes per network on the lab
-computer. The 52 training scenarios give 2,288 samples and the 16 test scenarios 704 samples.
-
-On the transition runs the test error is 0.14\,\% in the definition of the paper, and persistence has 0.44\,\%.
-When only the \cotwo{} above the outdoor level counts, the values are 0.40\,\% and 1.77\,\%. \tref{tab:final} shows
-both measures for the transition runs and the direct runs. In all four cases the model is clearly better than
-persistence. For the transition runs its error is about a third of the error of persistence in the definition
-of the paper, and about a quarter above the outdoor level. For the direct runs it is about a tenth in both.
-
-\begin{table}[h]
-  \centering
-  \caption[Test error of the final model.]{Error of the final model on the 52 training and the 16 test scenarios.
-  The second part counts only the \cotwo{} above the outdoor level.}
-  \label{tab:final}
+  \small
   \begin{tabular}{lrrrr}
     \toprule
-     & \multicolumn{2}{c}{Definition of the paper} & \multicolumn{2}{c}{Above outdoor level}\\
-     & Model & Persistence & Model & Persistence\\
+     & \multicolumn{2}{c}{\shortstack{Tested on\\first data [\%]}} & \multicolumn{2}{c}{\shortstack{Tested on\\corrected data [\%]}}\\
+    \cmidrule(lr){2-3}\cmidrule(lr){4-5}
+     & Paper & Strict & Paper & Strict\\
     \midrule
-    Transition runs, test & 0.14\,\% & 0.44\,\% & 0.40\,\% & 1.77\,\%\\
-    Transition runs, training & 0.08\,\% & 0.53\,\% & 0.27\,\% & 1.95\,\%\\
-    Direct runs, test & 0.03\,\% & 0.30\,\% & 0.23\,\% & 2.35\,\%\\
-    Direct runs, training & 0.03\,\% & 0.40\,\% & 0.21\,\% & 2.77\,\%\\
+    Model A (trained on first data) & 0.240 & 0.61 & 0.247 & 0.67\\
+    Model B (trained on corrected data) & 0.235 & 0.60 & 0.239 & 0.64\\
     \bottomrule
   \end{tabular}
 \end{table}
 
-The model is better than persistence for different numbers of people. In the transition runs and counting only the
-\cotwo{} above the outdoor level, the error is 0.71\,\% with 10 people (persistence 4.05\,\%) and 0.35\,\% with 80 people (persistence
-1.51\,\%).
-
-\fref{fig:lcfinal} shows the learning curve of the final model. I trained the model again with 13, 26 and 39 of
-the 52 training scenarios and tested it on the same 16 test scenarios. In the definition of the paper the error is
-0.21\,\% with 13 scenarios, 0.15\,\% with 26 and 0.14\,\% with 39. With all 52 scenarios it is also 0.14\,\%, and
-persistence has 0.44\,\%. Counting only the \cotwo{} above the outdoor level, the error is 0.63\,\%, 0.46\,\%,
-0.41\,\% and 0.40\,\% (persistence 1.77\,\%). So the model is better than persistence already with 13 scenarios,
-and from 39 scenarios on more scenarios change little.
+\fref{fig:ov2b} shows the test scenario N14 for model B, the same scenario as \fref{fig:ov2} for model A. The average
+\cotwo{} in the seating area is forecast with a mean error of 0.0~ppm, against 0.1~ppm for persistence. Over all 44 samples
+of this scenario, the strict error is 0.10\,\% for the model and 0.54\,\% for
+persistence. The figure was made with 20 people.
 
 \begin{figure}[htbp]
   \centering
-  \includegraphics[width=0.95\textwidth]{learning_curve_final.png}
-  \caption{Learning curve of the final model: test error in the definition of the paper (left) and counting only
-  the \cotwo{} above the outdoor level (right).}
-  \label{fig:lcfinal}
+  \includegraphics[width=0.8\textwidth]{overview_set2_corrected_N14.png}
+  \caption{Model trained on the corrected dataset of scenario set 2, test scenario N14: forecast of the \cotwo{} in the whole room.}
+  \label{fig:ov2b}
 \end{figure}
 
-\tref{tab:final_cases} shows the error of each test scenario. The model is better than persistence in all 16
-scenarios, in both kinds of runs. The weakest case is N24, where only W3 is open with 0.55~m/s and door~1 is open
-(3.48\,\% against 5.31\,\% for persistence in the transition runs, counting only the \cotwo{} above the outdoor
-level). This is the weakest case of this test set. In the scenarios A03, A11, A28 and A35 the
-\cotwo{} hardly changes in 3~minutes, so persistence is already very good (0.14 to 0.35\,\%), and the model is
-still better (0.04 to 0.14\,\%).
+Each model was trained only once with 5 networks, so a part of the difference can be chance. But the difference shows up
+in the scenarios with high window speeds and not in the others, which fits the correction of the data. The corrected dataset
+is used for all later trainings.
+
+\FloatBarrier
+\section{Model trained on scenario set 3}
+\label{sec:set3}
+Scenario set 3 (\sref{sec:scenarios}) has 40 scenarios in which each window is closed, an inlet or an outlet and each door is
+open or closed. The model was trained on 32 of them and tested on the other 8 (A02, A03, A11, A19, A24, A28, A32 and A35). It
+gets the information which windows and doors are open. Five networks were trained with 40,000 steps each, with the same
+settings as the model of scenario sets 2 and 3 (\sref{sec:set23}).
+
+On the transition runs, the test error is 0.03\,\% in the definition of the paper, and persistence has 0.19\,\%. In the strict
+definition the values are 0.18\,\% for the model and 0.95\,\% for persistence, so the model is about 5 times better. The model
+is also better than persistence for different numbers of people. The strict error is 0.41\,\% with 10 people (persistence
+2.44\,\%) and 0.16\,\% with 80 people (persistence 0.99\,\%). The weakest test scenario is A32, with a strict error of
+0.53\,\% against 2.83\,\% for persistence.
+
+\fref{fig:ov3} shows the test scenario A02, in which the windows W1, W3, W4 and W8 are open (with 1.15, 0.75, 0.45 and
+0.7~m/s) and both doors are open. The maps at the top show the \cotwo{} after 9~minutes. The forecast has the same shape as
+the simulation, and the difference is at most about 0.9~ppm. The average \cotwo{} in the seating area is forecast with a
+mean error of 0.0~ppm, against 0.3~ppm for persistence. In the first minutes the \cotwo{} of the scenario before is pushed
+out of the room: the average in the seating area falls from about 542 to about 460~ppm. Over all 44 samples of this
+scenario, the strict error is 0.07\,\% for the model and 0.57\,\% for persistence. The figure was made with 20 people.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.8\textwidth]{overview_set3_A02.png}
+  \caption{Model trained on scenario set 3, test scenario A02: forecast of the \cotwo{} in the whole room.}
+  \label{fig:ov3}
+\end{figure}
+
+\FloatBarrier
+\section{Main model: trained on scenario sets 2 and 3}
+\label{sec:set23}
+Scenario sets 2 and 3 together have 28 + 40 = 68 scenarios.
+The model was trained on 52 of them and tested on 16 that it had never seen,
+8 of scenario set 2 and 8 of scenario set 3. The model also gets the information which windows and doors are
+open. Five networks were trained with 40,000 steps each, which took about 38~minutes per network on the lab
+computer.
+
+On the transition runs the test error is 0.14\,\% in the definition of the paper, and persistence has 0.44\,\%.
+The strict error is 0.40\,\% for the model and 1.77\,\% for persistence. \tref{tab:final} shows
+both measures for the transition runs and the direct runs. In all four cases the model is clearly better than
+persistence. For the transition runs its error is about a third of the error of persistence in the definition
+of the paper, and about a quarter in the strict error. For the direct runs it is about a tenth in both.
 
 \begin{table}[h]
   \centering
-  \caption[Test error per test scenario.]{Test error per test scenario, counting only the \cotwo{} above the
-  outdoor level (in \%).}
+  \caption[Test error of the model of sets 2 and 3.]{Error of the model trained on scenario sets 2 and 3 on the 52 training and the 16 test scenarios.}
+  \label{tab:final}
+  \small
+  \begin{tabular}{lrrrr}
+    \toprule
+     & \multicolumn{2}{c}{Definition of the paper [\%]} & \multicolumn{2}{c}{Strict definition [\%]}\\
+    \cmidrule(lr){2-3}\cmidrule(lr){4-5}
+     & Model & Persistence & Model & Persistence\\
+    \midrule
+    Transition runs, test & 0.14 & 0.44 & 0.40 & 1.77\\
+    Transition runs, training & 0.08 & 0.53 & 0.27 & 1.95\\
+    Direct runs, test & 0.03 & 0.30 & 0.23 & 2.35\\
+    Direct runs, training & 0.03 & 0.40 & 0.21 & 2.77\\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+The model is better than persistence for different numbers of people. In the transition runs, the strict error is 0.71\,\% with 10 people (persistence 4.05\,\%) and 0.35\,\% with 80 people (persistence
+1.51\,\%).
+
+\tref{tab:final_cases} shows the error of each test scenario. The model is better than persistence in all 16
+scenarios, in both kinds of runs. The weakest scenario of this test set is N24, where only W3 is open with 0.55~m/s and
+door~1 is open (strict error in the transition runs: 3.48\,\% against 5.31\,\% for persistence). In the scenarios A03, A11, A28 and A35 the
+\cotwo{} hardly changes in 3~minutes, so persistence is already very good (0.14 to 0.35\,\%), and the model is
+still better (0.04 to 0.14\,\%). Both the model of scenario set 3 and the model of scenario sets 2 and 3 are tested on the same 8
+scenarios of scenario set 3. In the weakest one, A32, the strict error is 0.53\,\% for the model of scenario set 3
+(\sref{sec:set3}) and 0.59\,\% for the model of scenario sets 2 and 3. So the two models are close.
+
+\begin{table}[htbp]
+  \centering
+  \caption[Strict error per test scenario.]{Strict error per test scenario.}
   \label{tab:final_cases}
   \small
   \begin{tabular}{lrrrr}
     \toprule
-     & \multicolumn{2}{c}{Transition runs} & \multicolumn{2}{c}{Direct runs}\\
+     & \multicolumn{2}{c}{Transition runs [\%]} & \multicolumn{2}{c}{Direct runs [\%]}\\
+    \cmidrule(lr){2-3}\cmidrule(lr){4-5}
     Scenario & Model & Persistence & Model & Persistence\\
     \midrule
     N14 & 0.11 & 0.87 & 0.10 & 1.32\\
@@ -219,44 +363,71 @@ still better (0.04 to 0.14\,\%).
   \end{tabular}
 \end{table}
 
-\fref{fig:finalN14} shows the final model for the test scenario N14. The windows W1, W3 and W6 are open and
-door~1 is open. The maps at the top show the \cotwo{} at 1.6~m height after 9~minutes. The forecast, which was
-made 3~minutes earlier, looks the same as the simulation, and the difference is less than 1~ppm. The two graphs
-below show the average \cotwo{} in the seating area and the \cotwo{} at four points over the whole run. The
-lines are the simulation and the dots are the forecasts. This figure was made with 40 people.
+\fref{fig:lcfinal} shows the learning curve of this model. The model was trained again with 13, 26 and 39 of
+the 52 training scenarios and tested on the same 16 test scenarios. In the definition of the paper the error is
+0.21\,\% with 13 scenarios, 0.15\,\% with 26 and 0.14\,\% with 39. With all 52 scenarios it is also 0.14\,\%, and
+persistence has 0.44\,\%. The strict error is 0.63\,\%, 0.46\,\%,
+0.41\,\% and 0.40\,\% (persistence 1.77\,\%). So the model is better than persistence already with 13 scenarios,
+and from 39 scenarios on the error does not get smaller any more.
 
 \begin{figure}[htbp]
   \centering
-  \includegraphics[width=\textwidth]{final_overview_N14.png}
-  \caption{Final model, test scenario N14: forecast of the \cotwo{} in the whole room.}
+  \includegraphics[width=0.95\textwidth]{learning_curve_final.png}
+  \caption{Learning curve of the model trained on scenario sets 2 and 3: test error in the definition of the paper (left) and the strict error (right).}
+  \label{fig:lcfinal}
+\end{figure}
+
+\fref{fig:finalN14} shows the test scenario N14 for this model, with the same windows as in \fref{fig:ov2}: W1, W3
+and W6 are open and door~1 is open. The maps at the top show the \cotwo{} after 9~minutes. The forecast has
+the same shape as the simulation, and the difference is at most about 0.4~ppm. The average \cotwo{} in the seating area is
+forecast with a mean error of 0.0~ppm, against 0.1~ppm for persistence. The figure was made with 20 people.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.8\textwidth]{overview_final_N14.png}
+  \caption{Model trained on scenario sets 2 and 3, test scenario N14: forecast of the \cotwo{} in the whole room.}
   \label{fig:finalN14}
 \end{figure}
 
-In the second setup the test error was 0.61\,\% against 2.74\,\% for persistence (transition runs, counting only the
-\cotwo{} above the outdoor level). The test scenarios are different, so I do not compare the numbers directly, but
-the picture is the same: the error of the model is about a quarter of the error of persistence.
+All errors in this chapter are measured against simulated data (\cref{ch:dataset}). The model of this chapter needs the \cotwo{}
+map of now. \cref{ch:sensors} shows what the model can do with only the sensor stations of the room.
 
-All errors in this chapter are measured against my simulated data. After 150~s this data has a known limit
-(\cref{ch:dataset}), so the model learned this data and not the real room. The model of this chapter needs the
-\cotwo{} map of now. What the model can do with only the sensors of the real room is the subject of
-\cref{ch:sensors}.
-
-\section{A window change inside the history}
+\FloatBarrier
+\section{Forecasting after a window change}
 \label{sec:winchange}
-In the room a window can be opened at any time, so the 6~minutes of history can contain the old and the new
-state. In the training runs this does not happen, because a transition run starts at the change. For a test I
-built such samples from the transition runs of the 16 test scenarios: the maps before the change are the map at
-the change, repeated. This is an assumption, I did not simulate the old state. For the final model, 90\,\% of
-the training samples are built in this way, and the model gets the time since the last window change as an
-additional input. For the samples with the change inside the history, the error is now 4.03\,\% in the
-definition of the paper, and persistence has 7.09\,\%. Counting only the \cotwo{} above the outdoor level, the
-error is 21.3\,\% and persistence has 40.1\,\%. A model trained without this treatment was no better than
-persistence for these samples: 7.12\,\% in the definition of the paper and 41.4\,\% above the outdoor level.
-The normal test did not get worse: 0.14\,\% in the definition of the paper
-(0.16\,\% before) and 0.40\,\% above the outdoor level (0.46\,\% before).
+In the room, a window can be opened at any time, so the 6~minutes of history can contain the old and the new state. In the
+training runs this does not happen, because a transition run starts at the change. For a test, such samples were built from the
+transition runs of the 16 test scenarios: the maps before the change are the map at the change, repeated. This is an assumption,
+because the old state was not simulated. For the model trained on scenario sets 2 and 3, 90\,\% of the training samples are built in this way, and the
+model gets the time since the last window change as an additional input.
 
-The first minutes after a change are still weak. At the moment of the change the error is 8.5\,\% in the
-definition of the paper, and persistence has 16.8\,\%. Above the outdoor level it is 48\,\% against 100\,\%.
-With the change 5~minutes back the error is 0.67\,\% against 1.89\,\% for persistence in the definition of the
-paper, and 2.8\,\% against 9.5\,\% above the outdoor level. The time since the change is an input of the model with the full \cotwo{} map only. The sensor
-model and the room chain of \cref{ch:sensors} do not have it.
+\tref{tab:winchange} shows the result. For the samples with the change inside the history, the error is 4.03\,\% in the
+definition of the paper, and persistence has 7.09\,\%. A model that was trained without these samples and without the extra
+input is no better than persistence on them: 7.12\,\% in the definition of the paper and 41.4\,\% in the strict error. The
+normal test did not get worse with the new training: this model has 0.14\,\% and 0.40\,\%, against 0.16\,\% and 0.46\,\%
+before. Right after a change the error is larger. At the moment of the change it is 8.5\,\% in the definition of the paper, and
+persistence has 16.8\,\%. With the change 5~minutes back, the error is only 0.67\,\% against 1.89\,\% for persistence.
+
+\begin{table}[H]
+  \centering
+  \caption[Forecast after a window change.]{Test error of the model trained on scenario sets 2 and 3 on samples with a window change inside the history.}
+  \label{tab:winchange}
+  \small
+  \setlength{\tabcolsep}{6pt}
+  \begin{tabular}{>{\raggedright}p{5.6cm}rrrr}
+    \toprule
+     & \multicolumn{2}{c}{Definition of the paper [\%]} & \multicolumn{2}{c}{Strict definition [\%]}\\
+    \cmidrule(lr){2-3}\cmidrule(lr){4-5}
+    Samples & Model & Persistence & Model & Persistence\\
+    \midrule
+    Change inside the history & 4.03 & 7.09 & 21.3 & 40.1\\
+    Same samples, model trained without the change & 7.12 & 7.09 & 41.4 & 40.1\\
+    At the moment of the change & 8.5 & 16.8 & 48 & 100\\
+    Change 5~minutes back & 0.67 & 1.89 & 2.8 & 9.5\\
+    Normal test, no change in the history & 0.14 & 0.44 & 0.40 & 1.77\\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+The time since the change is an input of the model with the full \cotwo{} map only. The sensor model and the chain of
+\cref{ch:sensors} do not have it.

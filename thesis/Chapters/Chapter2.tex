@@ -1,38 +1,63 @@
-\chapter{Background}
+\chapter{Background: \cotwo{}, airflow and neural operators}
 \label{ch:background}
 
 \section{\cotwo{} in classrooms}
-The air we breathe out has about 40,000~ppm of \cotwo{} and the outdoor air about 400~ppm. I use the same
-values as \citet{bian2025}, who also assume that one person breathes out 6~L of air per minute. So in a closed
-room the \cotwo{} goes up as long as people are inside, and it only goes down when fresh air comes in. For
-20 people this gives about 79~ppm\,m\textsuperscript{3} of \cotwo{} per second. Our room has about
-450~m\textsuperscript{3}, so with closed windows and well mixed air the \cotwo{} would rise by about 10~ppm
-per minute. As a guideline, the German Environment Agency rates values below 1000~ppm as harmless, values between 1000
-and 2000~ppm as elevated and values above 2000~ppm as not acceptable \citep{uba2008}.
+People breathe out air with about 40,000~ppm of \cotwo{}. Outdoor air has more than 400~ppm \citep{noaa2026}. In a
+closed room the \cotwo{} therefore keeps rising as long as people are inside, and it only falls when fresh air comes in.
 
-\section{Airflow simulation}
-To know where the \cotwo{} goes we have to know how the air moves in the room. In CFD the room is divided
-into many small cells, which together are called the mesh. The program calculates the air velocity and the
-pressure in each cell for one time step after the other. It solves the incompressible Navier--Stokes
-equations, which describe how air moves under pressure and friction.
+The simulations use the breath values of the benchmark case study \citep{bian2025}, so that the data can be compared with it.
+One person breathes out 6~L of air per minute, with 40,000~ppm of \cotwo{}. The 6~L per minute are $10^{-4}$~m\textsuperscript{3} per second. Compared with outdoor air, this
+air has $40{,}000-400=39{,}600$~ppm more \cotwo{}, so one person adds $10^{-4}\times39{,}600\approx3.96$~ppm\,m\textsuperscript{3}/s.
+In words: every second, one person raises the \cotwo{} in 1~m\textsuperscript{3} of air by about 4~ppm. Twenty people add
+$20\times3.96\approx79$~ppm\,m\textsuperscript{3}/s. The classroom has about 450~m\textsuperscript{3}. With closed windows and
+well mixed air, the \cotwo{} would therefore rise by $79/450\approx0.18$~ppm per second, which is more than 10~ppm per minute.
 
-The air that comes through an open window is turbulent, so it has many small eddies. These eddies are much
-smaller than the cells of the mesh and cannot be calculated directly. A RANS model calculates only the mean
-flow and describes the eddies with a turbulent viscosity $\nu_t$. This is not a property of the air: it is a number
-for each cell that says how strongly the eddies mix the air there. I use the k-$\omega$ SST model of
-\citet{menter1994}, like \citet{bian2025}. It is a common model for indoor airflow. It has two more equations,
-one for the turbulent kinetic energy $k$ and one for the dissipation rate $\omega$, and $\nu_t$ is calculated
-from these two.
+The German Environment Agency calls values below 1000~ppm harmless, values between 1000 and 2000~ppm elevated and values
+above 2000~ppm not acceptable \citep{uba2008}.
 
-I run the simulations with OpenFOAM \citep{weller1998}, version v2412 from openfoam.com, and its solver
-\texttt{pimpleFoam}. The flow in our room does not become completely steady. The air jets from the windows
-keep moving a little, and the flow changes around a mean pattern (\cref{ch:dataset}).
+\section{Airflow modelling with CFD}
+To know where the \cotwo{} goes, it has to be known how the air moves in the room. In CFD the room is divided into many
+small cells, which together are called the mesh, and the flow is calculated for one time step after the other. The
+speeds in the classroom are far below the speed of sound, so the air is described as incompressible, with the velocity
+$\mathbf{u}$ and the pressure $p$ divided by the density:
+\begin{align}
+  \nabla\cdot\mathbf{u} &= 0, \label{eq:continuity}\\
+  \frac{\partial \mathbf{u}}{\partial t} + (\mathbf{u}\cdot\nabla)\mathbf{u} &= -\nabla p + \nu\,\nabla^2\mathbf{u}. \label{eq:ns}
+\end{align}
+\eref{eq:continuity} and \eref{eq:ns} are the incompressible Navier--Stokes equations, with the kinematic viscosity $\nu=1.5\times10^{-5}$~m\textsuperscript{2}/s
+of air.
 
-Another method is the lattice Boltzmann method \citep{kruger2017}, which runs well on GPUs. It is normally
-used with a large-eddy simulation (LES), where the big eddies are calculated and only the smallest ones are
-modelled \citep{smagorinsky1963}. I tested it in \cref{ch:notused}.
+The air that comes through an open window is turbulent, so it has many small eddies. These eddies are much smaller than
+the cells of the mesh and cannot be calculated directly. A RANS model (Reynolds-averaged Navier--Stokes) calculates only
+the mean flow $\bar{\mathbf{u}}$ and $\bar{p}$ and describes the effect of the eddies with a turbulent viscosity $\nu_t$:
+\begin{equation}
+  \nabla\cdot\bar{\mathbf{u}} = 0, \qquad
+  \frac{\partial \bar{\mathbf{u}}}{\partial t} + (\bar{\mathbf{u}}\cdot\nabla)\bar{\mathbf{u}}
+  = -\nabla\bar{p} + \nabla\cdot\!\Big[(\nu+\nu_t)\big(\nabla\bar{\mathbf{u}} + (\nabla\bar{\mathbf{u}})^{\mathsf{T}}\big)\Big].
+  \label{eq:rans}
+\end{equation}
+In \eref{eq:rans}, the turbulent viscosity is not a property of the air: it is a number for each cell that says how strongly the eddies mix
+the air there. It is calculated with the k-$\omega$ SST model of \citet{menter1994}. This model
+has two more transport equations: \eref{eq:sstk} for the turbulent kinetic energy $k$ and \eref{eq:sstw} for the specific
+dissipation rate $\omega$. \eref{eq:sstnut} gives the turbulent viscosity:
+\begin{align}
+  \frac{\partial k}{\partial t} + \nabla\cdot(\bar{\mathbf{u}}\,k) &= \nabla\cdot\big[(\nu+\alpha_k\nu_t)\nabla k\big] + P_k - \beta^{*}\omega k, \label{eq:sstk}\\
+  \frac{\partial \omega}{\partial t} + \nabla\cdot(\bar{\mathbf{u}}\,\omega) &= \nabla\cdot\big[(\nu+\alpha_\omega\nu_t)\nabla \omega\big]
+  + \gamma S^2 - \beta\omega^2 + (1-F_1)\,CD_{k\omega}, \label{eq:sstw}\\
+  \nu_t &= \frac{a_1 k}{\max(a_1\omega,\; S F_2)}. \label{eq:sstnut}
+\end{align}
+Here $P_k$ is the production of $k$, $S$ the magnitude of the mean strain rate, $F_1$ and $F_2$ are blending functions and
+$CD_{k\omega}$ is a cross-diffusion term. The coefficients $\alpha_k$, $\alpha_\omega$, $\beta$ and $\gamma$ are blended by
+$F_1$ between a k-$\omega$ model close to the walls and a k-$\epsilon$ model away from them, and $\beta^{*}$ and $a_1$ are
+constants \citep{menter1994}. Wall functions are used at the walls.
 
-\section{\cotwo{} transport}
+The simulations are run with OpenFOAM \citep{weller1998}, version v2412 from openfoam.com, and its transient solver
+\texttt{pimpleFoam}. The flow in the classroom does not become completely steady. The air jets from the windows
+keep moving, and the flow fluctuates around a mean pattern (\cref{ch:dataset}). The lattice Boltzmann method
+\citep{kruger2017} with a large-eddy simulation \citep{smagorinsky1963} was tested as an alternative
+(Appendix~\ref{app:alternatives}).
+
+\section{Transport equation of the \cotwo{}}
 The \cotwo{} is transported by the air flow and mixed with the surrounding air by diffusion and turbulence,
 and the people act as a \cotwo{} source. This is described by
 \begin{equation}
@@ -43,45 +68,153 @@ where $c$ is the \cotwo{} above the outdoor level in ppm, $\mathbf{u}$ the air v
 of \cotwo{} in air, $\nu_t$ the turbulent viscosity from the flow model (it is large where the air is turbulent, for
 example behind an open window, and almost zero where the air is calm), $\mathrm{Sc}_t$ the turbulent Schmidt number
 and $S$ the \cotwo{} from the people. The term $\nu_t/\mathrm{Sc}_t$ is the extra mixing of the \cotwo{} by the eddies.
-It is added to the normal diffusion $D$. Two
-things in this equation are important for my work. The \cotwo{} is proportional to the number of people, so
-one simulation with 20 people is enough for any number of people. And the \cotwo{} does not change the
-airflow, so I can calculate the airflow first and the \cotwo{} after it.
+It is added to the normal diffusion $D$. The source $S$ is zero outside the seating area, and its integral over the room
+is $n_p\cdot3.96$~ppm\,m\textsuperscript{3}/s, where $n_p$ is the number of people (6~L/min at 40,000~ppm above the
+outdoor level per person). Two things in this equation are important for this work. The \cotwo{} is proportional to the
+number of people, so one simulation with 20 people is enough for any number of people. And the \cotwo{} does not change the
+airflow, so the airflow can be calculated first and the \cotwo{} after it.
 
-\section{Neural networks and neural operators}
+\section{Forecasting with a neural operator}
 A neural network learns from examples. During the training it sees inputs with the correct outputs, and its
 parameters are changed until its own outputs are close to the correct ones. After the training it gives an
 output for a new input very fast.
 
-In my case the input and the output are \cotwo{} maps of the room with values at thousands of points. A
-neural operator is a network for this kind of data. It learns how one field leads to another, for example the
-\cotwo{} map now to the \cotwo{} map in 3~minutes \citep{li2021fno}. GNOT \citep{hao2023gnot} is such a
-neural operator and is built like a transformer. With attention, each point where we want a prediction can
-use the input values that are important for it. GNOT does not need a regular grid, which is good for a room
-with columns and for sensors at any position.
+In this thesis the input and the output are \cotwo{} maps of the room. Let $c(\mathbf{x},t)$ be the \cotwo{} concentration
+at the point $\mathbf{x}$ of a horizontal plane at 1.6~m height, with $N_x$ points $\mathbf{x}_i$, and let
+$\Delta t=30$~s be the time between two maps. The model receives the last $H=12$ maps (6~minutes), the speeds
+$\mathbf{w}\in\mathbb{R}^{8}$ of the eight windows (positive for air that comes in, zero for a closed window, negative
+for air that goes out), the states $\mathbf{d}\in\{0,1\}^{2}$ of the two doors, the number of people $n_p$ and the time
+$\tau$ since the last window change. It returns the next $T=6$ maps (3~minutes):
+\begin{equation}
+  \mathcal{G}_\theta:\;\Big(\big(c(\mathbf{x}_i,\,t-j\,\Delta t)\big)_{i=1..N_x,\;j=0..H-1},\;\mathbf{w},\;\mathbf{d},\;n_p,\;\tau\Big)
+  \;\longmapsto\;\big(\hat{c}(\mathbf{x}_i,\,t+k\,\Delta t)\big)_{i=1..N_x,\;k=1..T}.
+  \label{eq:operator}
+\end{equation}
+Here $\mathcal{G}_\theta$ is the neural operator with the network parameters $\theta$, $i$ numbers the points of the
+plane, $j$ numbers the past maps and $k$ the future maps. During the forecast of 3~minutes, the window scenario and the
+number of people are assumed to stay the same. One such pair of history and future maps is called a \emph{sample}. The mapping is the task of a neural
+operator, which learns how one field leads to another, for example the \cotwo{} map now to the \cotwo{} map in
+3~minutes \citep{li2021fno}. The same network can be evaluated at any set of points $\mathbf{x}$, not only on a fixed grid.
+This is good for a room with columns and for sensors at any position.
 
-\section{The method of Bian et al.}
-\citet{bian2025} simulated a classroom at UC San Diego with ceiling vents in ANSYS Fluent, also with the
-k-$\omega$ SST model. They ran 10 steady-state simulations and 300 transient simulations of 30~minutes with different vent settings.
-Each transient one starts from one of the steady states. On this data they trained a GNOT model that uses the \cotwo{} of the
-last 6~minutes to predict the next 3~minutes. They trained five networks and used the mean of them, which is
-called an ensemble. Their test error is 10.9\,\%. In the end they used the model to choose vent settings that
-keep the \cotwo{} low with little energy.
+\section{GNOT neural operator}
+\label{sec:gnot}
+GNOT \citep{hao2023gnot} is a neural operator that is built like a transformer. It gets the points where a prediction is
+wanted (the query points) and one or more input functions, for example the \cotwo{} history and the parameters of the
+scenario. It has three parts.
 
-\section{Physics-informed learning}
-A network can also be trained without simulation data. Then it is trained to fulfil the physical equations
-at many points of the room \citep{raissi2019}, and this was also done for neural operators
-\citep{li2021pino}. I tried this for our room (\cref{ch:notused}).
+\medskip\noindent\textbf{Input encoding.} The query points and every input function each go through their own small
+network (an MLP). All of them give vectors of the same width $n_e$. The vectors of the query points are the queries $Q$.
+The vectors of the input functions give the keys $K$ and the values $V$.
 
-\section{Related work}
-GNOT is one of several neural operators. Two well-known earlier ones are the DeepONet \citep{lu2021deeponet}
-and the Fourier neural operator \citep{li2021fno}.
+\medskip\noindent\textbf{Normalised attention.} In the usual attention, every query is compared with every key, and the
+output at the query $t$ is
+\begin{equation}
+  z_t=\sum_i \mathrm{softmax}_i\big(q_t\cdot k_i/\sqrt{n_e}\big)\,v_i.
+  \label{eq:softmaxatt}
+\end{equation}
+In \eref{eq:softmaxatt}, $q_t$ is the query, $k_i$ are the keys, $v_i$ are the values and $n_e$ is the width of the vectors. The cost grows with the number of
+queries times the number of keys, which is too much for thousands of points. GNOT therefore first normalises the queries
+and the keys with a softmax over their feature components, $\tilde q_t=\mathrm{softmax}(q_t)$ and
+$\tilde k_i=\mathrm{softmax}(k_i)$. The attention is then
+\begin{equation}
+  z_t=\sum_i \frac{\tilde q_t\cdot\tilde k_i}{\sum_j \tilde q_t\cdot\tilde k_j}\,v_i
+  =\alpha_t\,\tilde q_t\Big(\sum_i \tilde k_i\otimes v_i\Big),\qquad \alpha_t=\Big(\sum_j\tilde q_t\cdot\tilde k_j\Big)^{-1}.
+  \label{eq:gnotatt}
+\end{equation}
+In \eref{eq:gnotatt}, $\otimes$ is the outer product of two vectors, and $z_t$ is the output at the query $t$. The sum $\sum_i\tilde k_i\otimes v_i$
+is the same for all queries, so it is calculated only once. The cost then grows only
+linearly with the number of points. If there are several input functions, the cross-attention is done for each of them and
+the results are averaged, and the query itself is added again as a skip connection. In one block, a cross-attention layer,
+in which the queries look at the input functions, is followed by a self-attention layer, in which the queries look at each
+other.
 
-Machine learning is also used to forecast the air quality in schools, and a review of neural network models for
-this is given by \citet{dong2023}.
+\medskip\noindent\textbf{Geometric gating.} After the attention, a normal transformer has a feed-forward network. GNOT uses
+$K$ expert networks $E_i$ instead, and a small gating network $G$ decides from the position of the query point how much
+each expert counts:
+\begin{equation}
+  z_t \leftarrow z_t+\sum_{i=1}^{K}p_i(\mathbf{x}_t)\,E_i(z_t),\qquad
+  p_i(\mathbf{x}_t)=\frac{\exp G_i(\mathbf{x}_t)}{\sum_{l=1}^{K}\exp G_l(\mathbf{x}_t)}.
+  \label{eq:gate}
+\end{equation}
+In \eref{eq:gate}, $\mathbf{x}_t$ is the position of the query point $t$, $z_t$ is its vector, $E_i$ is the expert $i$ of the $K$ experts, and
+$p_i$ is the weight of this expert. In this way, different parts of the room can be handled by different experts. Several such blocks are stacked.
 
-Reconstructing a whole field from a few sensors is studied in fluid mechanics. \citet{fukami2021} use a Voronoi
-tessellation of the sensor positions as the input of a convolutional network. The Senseiver \citep{santos2023}
-uses attention to map any number of sparse sensor readings to a latent representation, from which it decodes the
-field at chosen points. My sensor model is similar in spirit, because GNOT also uses attention and accepts any set
-of points. I did not compare it with these methods.
+\medskip\noindent\textbf{Ensemble and loss.} In the forecast model, every network predicts a mean $\mu$ and a variance
+$\sigma^2$ of the \cotwo{} for every point and time. The loss is the Gaussian negative log-likelihood
+\begin{equation}
+  \mathcal{L}=\frac{1}{N_x T}\sum_{i=1}^{N_x}\sum_{k=1}^{T}\left(\frac{\log\big(2\pi\sigma_{ik}^2\big)}{2}
+  +\frac{\big(c_{ik}-\mu_{ik}\big)^2}{2\sigma_{ik}^2}\right).
+  \label{eq:nll}
+\end{equation}
+In \eref{eq:nll}, $c_{ik}$ is the simulated \cotwo{} at the point $i$ and the future time $k$, and $\mu_{ik}$ and $\sigma_{ik}^2$ are the
+predicted mean and variance. The network therefore also says how sure it is. Five networks with different random seeds are trained. The forecast is the mean of their means,
+\begin{equation}
+  \mu^{\mathrm{ens}}=\frac{1}{5}\sum_{n=1}^{5}\mu^{(n)}.
+  \label{eq:ensemble}
+\end{equation}
+In \eref{eq:ensemble}, $\mu^{(n)}$ is the mean of the network $n$. This is called an ensemble. The network of this
+thesis keeps the input encoding with query and context tokens, but it uses the usual softmax attention instead of the
+normalised attention. It has no self-attention between the query points and no geometric gating. The loss and the ensemble
+are the same (\cref{ch:model}).
+
+\section{Evaluation metrics}
+\label{sec:metrics}
+\medskip\noindent\textbf{Relative error.}
+For one sample, the relative $\ell_2$ error of the forecast is calculated over all points of the plane and the
+$T=6$ future times, as in equation~12 of \citet{bian2025}:
+\begin{equation}
+  e = \frac{\|\hat{c} - c\|_2}{\|c\|_2},
+  \label{eq:relerr}
+\end{equation}
+where $\hat{c}$ is the forecast and $c$ is the simulated \cotwo{}. The reported error is the mean of $e$ over all samples
+of a test set.
+
+\medskip\noindent\textbf{Two definitions of the \cotwo{} value.}
+The value of $c$ can be defined in two ways. In the definition of \citet{bian2025}, which is called the definition of the paper in this thesis, $c$ is the total
+\cotwo{} in ppm, including the 400~ppm of the outdoor air. This was checked in the data of the paper: the values to forecast lie
+between 396 and 1,109~ppm. The second definition counts only the \cotwo{} above the outdoor level, so $c$ is
+the total value minus 400~ppm. The 400~ppm are part of both the forecast and the simulated value, so they cannot
+cause an error. The second definition divides by the part that changes, so it is stricter and shows better what the
+model has learned.
+
+Both definitions use the same difference in ppm, but they divide it by a different number. An example: the
+\cotwo{} will be 610~ppm, and the model says 609~ppm. The difference is 1~ppm. In the definition of the paper
+the error is $1/610 = 0.16\,\%$, and above the outdoor level it is $1/210 = 0.5\,\%$. So the paper's definition
+gives smaller percentages for every model. For the benchmark case study the two definitions give 11.46\,\%
+and 29.8\,\% (\sref{sec:benchmark}). The definition of the paper is used to compare with the paper, and the stricter value is
+given next to it.
+
+\medskip\noindent\textbf{Persistence as reference forecast.}
+An error value alone does not tell if a model is good. So the model is compared with the simplest forecast, that the
+\cotwo{} in 3~minutes is the same as now, $\hat{c}(\mathbf{x},t+k\Delta t)=c(\mathbf{x},t)$. This is called persistence.
+The error of persistence also shows how much the \cotwo{} changes in 3~minutes. A useful model has to be clearly better
+than persistence. The room, the ventilation and the data of the paper differ from those of this thesis, so the error
+values cannot be compared directly. The comparison with persistence on the same data is the
+fairest one.
+
+\medskip\noindent\textbf{Training and test scenarios.}
+The test scenarios are complete scenarios that the model has never seen in training, so every scenario in the test is new
+for the model. This is harder than testing on other time windows of scenarios that were used in training. A division of
+the 68 scenarios into training and test scenarios is called a split. The first split has 52 training and 16 test scenarios
+(8 of scenario set 2 and 8 of scenario set 3). Because one split can be lucky or unlucky, the tests for the sensor model were
+repeated on three other random splits with 8 and 8 test scenarios.
+
+\medskip\noindent\textbf{Average in the seating area and warning rule.}
+For the use in the room, two more numbers are reported that are easier to understand than a percentage. Let $\bar{c}(t)$
+be the average \cotwo{} in the seating area (\cref{ch:room}) in ppm, including the 400~ppm of the outdoor air, and
+$\hat{\bar{c}}$ its forecast. The first number is the error of the average in the seating area in ppm, as the mean over all samples (\eref{eq:seaterr}):
+\begin{equation}
+  \varepsilon=\frac{1}{T}\sum_{k=1}^{T}\Big|\hat{\bar{c}}(t+k\Delta t)-\bar{c}(t+k\Delta t)\Big|.
+  \label{eq:seaterr}
+\end{equation}
+ The second is a warning test. For a limit $L$ (700 or 800~ppm) and a safety margin $m\ge0$, the model warns at
+the time $t$ if
+\begin{equation}
+  \max_{k=1..T}\hat{\bar{c}}(t+k\Delta t)\;\ge\;L-m.
+  \label{eq:warn}
+\end{equation}
+An \emph{event} is a time at which $\max_{k}\bar{c}(t+k\Delta t)\ge L$, so the average \cotwo{} in the seating area really
+passes the limit within the next 3~minutes. An event is \emph{found} if the model warned, \emph{missed} if it did not, and a
+warning without an event is a \emph{false alarm}. The detection rate is the number of found events divided by the number
+of all events, and the false-alarm rate is the number of false alarms divided by the number of samples without an event.

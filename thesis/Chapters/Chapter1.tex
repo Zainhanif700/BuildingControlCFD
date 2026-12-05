@@ -2,92 +2,115 @@
 \label{ch:intro}
 
 \section{Motivation}
-Everybody knows the feeling in a full classroom after one hour. Sometimes it gets harder to
-concentrate. The reason is carbon dioxide (\cotwo{}). It is a gas that we breathe out with every
-breath. When many people sit in a closed room, more and more \cotwo{} collects in the air.
+In a full classroom, the carbon dioxide (\cotwo{}) that the people breathe out collects in the air. Outdoor air has more than
+400~ppm \citep{noaa2026}. With closed windows the value can rise above 1000~ppm during one lecture. This is the value above which the air
+is no longer rated as good \citep{uba2008}, and in one study people made clearly worse decisions at 1000~ppm than at
+600~ppm \citep{satish2012}. \cotwo{} cannot be seen or smelled, so the people in the room do not notice when the value is
+too high.
 
-The amount of \cotwo{} in the air is measured in ppm. Fresh air outside has about 400~ppm. In a full classroom
-with closed windows the value can go above 1000~ppm during one lecture. This is the value where the air is no
-longer rated as good \citep{uba2008}, and in one study people made clearly worse decisions at 1000~ppm than
-at 600~ppm \citep{satish2012}. We cannot see or smell \cotwo{}, so nobody in the room notices when the value
-is too high.
+Opening the windows brings in fresh air and lowers the \cotwo{}. In winter this costs heating energy, because
+the warm air leaves through the open windows and the room has to be heated again. So the windows should be open
+only when it is needed, and closed again when the air is good. For this, it helps to know how the
+\cotwo{} will develop in the next few minutes.
 
-The solution is simple. We open the windows, fresh air comes in and the \cotwo{} goes down. But in winter
-this is not an efficient solution, because the warm air goes out through the open windows and the room has to
-be heated again. So the
-windows should be open when it is needed, and closed again when the air is good. The problem is that nobody
-knows when we need to open or close the windows.
+The \cotwo{} in a room can be predicted by a computer simulation of the airflow, which is called computational fluid
+dynamics (CFD). A CFD simulation describes the airflow in detail, but it takes many hours. That is too long to use the
+result during a lecture. \citet{bian2025} solved this problem for a classroom with ceiling vents. They trained a neural network on the
+results of 310 CFD simulations (10 steady-state and 300 transient ones). A neural network is a program that learns from
+examples. After it has seen many simulations, it predicts the \cotwo{} for a new situation in less than a second.
 
-It would help to know how the \cotwo{} in the room will be in the next few minutes. Then we could open the
-windows at the right time. For this purpose we can use a model that predicts the \cotwo{}.
-In this thesis I have built a model that predicts the \cotwo{}.
+\section{Related work}
+This thesis builds on the work of \citet{bian2025}. They simulated a classroom at UC San Diego with ANSYS Fluent and
+trained an ensemble of five GNOT networks \citep{hao2023gnot}, a neural operator built like a transformer. The networks
+use the \cotwo{} of the last 6~minutes to predict the next 3~minutes. The test error is 10.9\,\%. The model was then
+used to choose vent settings that keep the \cotwo{} low with little energy.
 
-One way to predict the \cotwo{} is to simulate the air in the room on a computer. The computer calculates
-how the air moves through the windows and through the room, and where the \cotwo{} goes. This kind of
-simulation is called computational fluid dynamics, short CFD. It is accurate, but one simulation takes many
-hours, and we cannot wait that long to get the result.
+Their room has a mechanical ventilation system, and the airflow is set by the vents. The simulations were made with a
+commercial CFD program. In a room that is aired through windows and doors, the airflow depends on which windows and doors
+are open, and it changes when a window is opened or closed. This thesis applies the method to such a room, classroom 1-130.
+The data is built with open-source software (OpenFOAM and a \cotwo{} solver written for this thesis). A second model uses
+only the \cotwo{} at the sensor stations, so that the forecast can work with the sensors that a room has in practice.
 
-\citet{bian2025} found a way around this problem for a classroom with air vents in the ceiling. They ran
-310 CFD simulations (10 steady-state and 300 transient ones) in advance, not during the lecture. Then they used the results to train a neural network. A
-neural network is a program that learns from examples. After it has seen many simulations, it can predict
-the \cotwo{} for a new situation in less than a second.
+\section{Research goals}
+The goal of this thesis is to forecast the \cotwo{} in classroom 1-130 of Frankfurt University of Applied Sciences for the
+next 3~minutes with a neural operator that is trained on simulation data. The forecast is made first from the \cotwo{} of
+the whole room and then from the \cotwo{} at the sensor stations of the room alone. The thesis answers five questions:
+\begin{enumerate}
+  \item How accurate is the forecast of the \cotwo{} for the next 3~minutes on scenarios that the model has not seen
+        (\cref{ch:model} and \cref{ch:results})?
+  \item Can the training data be produced with open-source software, with OpenFOAM for the airflow and a \cotwo{} solver
+        on the GPU, and how often must the airflow be saved for the \cotwo{} to match OpenFOAM (\cref{ch:dataset})?
+  \item How does the error depend on the number of training scenarios (\cref{ch:results})?
+  \item How well can the \cotwo{} of the whole room be forecast from the nine sensor stations alone, and how much does the
+        station in the seating area help (\cref{ch:sensors})?
+  \item How many events does a warning for the limits of 700 and 800~ppm find, and how many false alarms does it
+        give (\cref{ch:sensors})?
+\end{enumerate}
+The answers are given in \cref{ch:conclusion}.
+In addition, this method is run with the published code and data to check the training pipeline
+(\sref{sec:benchmark}), and the whole chain is documented so that it can be repeated (Appendix~\ref{app:workflow}).
 
-\section{Goal of this thesis}
-The goal of this thesis is to use the method of \citet{bian2025} for classroom 1-130 of our university. This
-room has no air vents. It has 8 windows and 2 doors. In practice 6 windows and both doors are used, and the
-other two windows stay closed. Sensors are being installed in the room at the moment.
-They measure the \cotwo{} and the air at the windows and doors, and together they form a wireless sensor
-network (WSN). Later the model should work with the data of these
-sensors. The model that uses the \cotwo{} of the whole room is the main method of this thesis. A second model that
-sees only the sensor stations is the step towards the use in the room. For the simulations I use the free program OpenFOAM. The paper used the commercial program ANSYS
-Fluent.
+\section{Approach: from the room to the forecast}
+Classroom 1-130 has 8 windows and 2 doors. In practice 6 windows and both doors are used, and the other two windows stay
+closed. Sensors for the \cotwo{} and the air speed at the windows and doors are being installed, and together they form a
+wireless sensor network (WSN). The model that uses the \cotwo{} of the whole room is the main method of this thesis. A
+second model that sees only the sensor stations is the step towards the use in the room.
 
-\section{Approach}
-I run OpenFOAM simulations of the room and use this data to train the model. The model is a neural operator
-called GNOT, which is explained in \cref{ch:background}. \fref{fig:pipeline} shows the steps.
+OpenFOAM simulations of the room produce the data to train the model. \fref{fig:pipeline} shows the steps. Each
+simulation is for one scenario. A scenario says which windows and doors are open and how fast the air comes in through the
+open windows. For example, in one scenario only window W1 is open and the air comes in with 1~m/s. For each scenario
+OpenFOAM calculates how the air moves in the room. Then a second program, which was written for this thesis, calculates how
+the \cotwo{} of the people spreads with this air over 30~minutes. The result is, for every scenario, a series of 61
+\cotwo{} maps of the room, one map every 30~s during the 30~minutes (bottom of \fref{fig:pipeline}). The model gets the
+last 12 maps (6~minutes) and predicts the next 6 maps (3~minutes). It learns from the maps of one horizontal plane at the
+head height of a standing person. The \cotwo{} is stored for the whole room, so another height can be used later without new
+simulations.
 
-Each simulation is for one window scenario. A scenario says which windows are open and how fast the air
-comes in through them. For example, in one scenario only window W1 is open and the air comes in with 1~m/s.
-For each scenario OpenFOAM calculates how the air moves in the room. Then a second program, which I wrote
-myself, calculates how the \cotwo{} of the people spreads with this air over 30~minutes. The result is a
-series of \cotwo{} maps of the room, one map every 30~s.
-
-The model learns from these maps. It gets the \cotwo{} maps of the last 6~minutes, the air speeds at the
-windows, which windows and doors are open, and the number of people. From this it predicts the \cotwo{} maps of the next 3~minutes. I use the
-maps at a height of 1.6~m, which is about the head height of a standing person. The \cotwo{} is stored for the
-whole room, so another height can be used later without new simulations.
-
-\begin{figure}[h]
+\begin{figure}[H]
   \centering
-  \includegraphics[width=\textwidth]{pipeline.png}
-  \caption{Steps from the room to the forecast.}
+  \includegraphics[width=0.92\textwidth]{pipeline.png}
+  \caption{Steps from the room to the forecast, and the CO$_2$ maps of one scenario.}
   \label{fig:pipeline}
 \end{figure}
 
-I simulated the room in three steps. In the first setup the windows were opened in three groups and both
-doors were open (39 scenarios). In the second setup only the windows W1, W3 and W6 can be opened and door~1 is
-open (28 scenarios). In the third setup all 8 windows and both doors can be open or closed (40 scenarios).
-The final model is trained on the 28 scenarios of the second setup and the 40 of the third setup together.
+The room was simulated in three scenario sets. In scenario set 1, the windows W1--W3, W4--W6 and W7--W8 were opened as
+three groups and both doors were open (39 scenarios). In scenario set 2, only the windows W1, W3 and W6 can be opened,
+door~1 is open and door~2 is closed (28 scenarios). In scenario set 3, all 8 windows and both doors can be open or closed (40 scenarios).
+The forecast model is trained on the 28 scenarios of set 2 and the 40 of set 3 together.
 \fref{fig:room} in \cref{ch:room} shows where the windows and doors are.
 
-\section{What I did}
+\section{Main results}
+Errors are relative errors of the forecast (\sref{sec:metrics}). The main results of
+this thesis are:
 \begin{itemize}
-  \item I reproduced the results of \citet{bian2025} with their code and data.
-  \item I built the complete chain from the room geometry to the trained model with open-source software.
-  \item I wrote a \cotwo{} solver for the GPU that matches the \cotwo{} of OpenFOAM within about 2\,\%, and I
-        found out how often the airflow has to be saved for this.
-  \item I built the dataset a second time with the airflow saved every second and compared the models trained on the old and
-        on the new data.
-  \item I simulated all windows and doors and trained the model on all 68 scenarios.
-  \item I tested what the real sensor stations can do with a model that only sees their eight positions, and
-        I built and tested the chain from the sensor data to the forecast with synthetic data.
-  \item I tested faster simulations, a GPU solver and training without simulation data. These did not become
-        part of the final method.
+  \item The published method was run with its own code and data. The ensemble reaches an error of 11.46\,\%, and the
+        publication reports 10.90\,\% (\sref{sec:benchmark}).
+  \item A complete chain from the room geometry to the trained model was built with open-source software and is
+        documented (Appendix~\ref{app:workflow}).
+  \item The \cotwo{} solver written for this thesis matches the \cotwo{} of OpenFOAM within about 2\,\% when the airflow is
+        saved every second. With a save every 10~s the difference was up to 45\,\% in scenarios with fast air
+        (\cref{ch:dataset}).
+  \item On 16 scenarios that the model trained on scenario sets 2 and 3 had not seen in training, its error is 0.14\,\%. A forecast that
+        keeps the current \cotwo{} value, called persistence, has 0.44\,\% (\cref{ch:results}).
+  \item The model was trained with 13, 26, 39 and 52 scenarios. The error on the test scenarios is 0.21\,\%, 0.15\,\%,
+        0.14\,\% and 0.14\,\%. From 39 scenarios on, the error does not get smaller any more (\cref{ch:results}).
+  \item When a window is opened or closed during the 6~minutes of history, this model has an error of 4.03\,\%, and
+        persistence has 7.09\,\%. A model that was trained without such cases and without the time since the last window
+        change as an input has 7.12\,\%, which is no better than persistence (\sref{sec:winchange}).
+  \item A second model that uses only the \cotwo{} at nine stations (eight at the windows and doors, one in the seating area)
+        has an error of 4.6\,\%. With the eight wall stations alone, it is 5.8\,\%. Without a safety margin, a warning for the
+        limits of 700 and 800~ppm finds 91\,\% and 85\,\% of the events, with 4 and 0 false alarms (\cref{ch:sensors}).
+  \item Simulations were made 2.7 times faster on 4 cores. A lattice Boltzmann solver on the GPU and training without
+        simulation data were tested and not used (Appendix~\ref{app:alternatives}).
 \end{itemize}
 
-\section{Structure}
-The thesis follows the order of the work. After the background in \cref{ch:background}, \cref{ch:repro}
-shows the reproduction of the paper. \cref{ch:room} is about the room and the OpenFOAM simulations and
-\cref{ch:dataset} about the \cotwo{} dataset. The model is described in \cref{ch:model} and its results in
-\cref{ch:results}. \cref{ch:sensors} is about the sensor data, \cref{ch:notused} about further approaches I
-tested, and \cref{ch:conclusion} is the conclusion.
+\section{Structure of the thesis}
+\cref{ch:background} gives the background: the equations of the airflow and of the \cotwo{}, the forecast as the task of a
+neural operator, GNOT, and the error measures. \cref{ch:room} describes the classroom, the scenarios and the OpenFOAM
+simulations, and \cref{ch:dataset} the \cotwo{} solver and the dataset. \cref{ch:model} describes the forecast model and its
+training, and a benchmark case study on the published data as a check of the training pipeline. The results
+are in \cref{ch:results}. \cref{ch:sensors} is about the sensor network, the sensor model and the warning, and
+\cref{ch:conclusion} is the conclusion. Appendix~\ref{app:workflow} is the software manual,
+Appendix~\ref{app:sensortests} gives the details of the sensor tests, Appendix~\ref{app:scenarios} lists the scenarios,
+Appendix~\ref{app:formats} describes the data formats, Appendix~\ref{app:solvertests} gives the tests of the \cotwo{} solver
+and of the dataset, and Appendix~\ref{app:alternatives} describes the methods that were tested and not used.

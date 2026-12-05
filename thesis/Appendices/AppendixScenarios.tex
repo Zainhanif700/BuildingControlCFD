@@ -1,0 +1,97 @@
+\chapter{List of the scenarios}
+\label{app:scenarios}
+
+This appendix lists the 68 scenarios of the scenario sets 2 and 3 that were used to train and test the model of these sets (\sref{sec:scenarios}). The
+names N01 to N28 belong to scenario set 2, and the names A01 to A40 belong to scenario set 3. The table gives, for every
+window W1 to W8, the speed of the air in m/s: a number is an inlet window with this speed, ``out'' is an outlet window,
+and a dash is a closed window. The last two columns give the state of the doors. ``Training'' and ``test'' are the use of the
+scenario in the first split (52 training and 16 test scenarios).
+
+{\small
+\setlength{\tabcolsep}{4.5pt}
+\begin{longtable}{llrrrrrrrrcc}
+  \caption{The 68 scenarios of the scenario sets 2 and 3.}\label{tab:scenarios}\\
+  \toprule
+   & & \multicolumn{8}{c}{Air speed of the windows [m/s]} & \multicolumn{2}{c}{Doors}\\
+  \cmidrule(lr){3-10}\cmidrule(lr){11-12}
+  Name & Use & W1 & W2 & W3 & W4 & W5 & W6 & W7 & W8 & Door 1 & Door 2\\
+  \midrule
+  \endfirsthead
+  \toprule
+   & & \multicolumn{8}{c}{Air speed of the windows [m/s]} & \multicolumn{2}{c}{Doors}\\
+  \cmidrule(lr){3-10}\cmidrule(lr){11-12}
+  Name & Use & W1 & W2 & W3 & W4 & W5 & W6 & W7 & W8 & Door 1 & Door 2\\
+  \midrule
+  \endhead
+  \bottomrule
+  \endlastfoot
+    N01 & training & 0.5 & -- & -- & -- & -- & -- & -- & -- & open & closed\\
+    N02 & training & -- & -- & 0.5 & -- & -- & -- & -- & -- & open & closed\\
+    N03 & training & -- & -- & -- & -- & -- & 0.5 & -- & -- & open & closed\\
+    N04 & training & 1 & -- & -- & -- & -- & -- & -- & -- & open & closed\\
+    N05 & training & -- & -- & 1 & -- & -- & -- & -- & -- & open & closed\\
+    N06 & training & -- & -- & -- & -- & -- & 1 & -- & -- & open & closed\\
+    N07 & training & 2 & -- & -- & -- & -- & -- & -- & -- & open & closed\\
+    N08 & training & -- & -- & 2 & -- & -- & -- & -- & -- & open & closed\\
+    N09 & training & -- & -- & -- & -- & -- & 2 & -- & -- & open & closed\\
+    N10 & training & 0.5 & -- & 0.5 & -- & -- & 0.5 & -- & -- & open & closed\\
+    N11 & training & 1 & -- & 1 & -- & -- & 1 & -- & -- & open & closed\\
+    N12 & training & 2 & -- & 2 & -- & -- & 2 & -- & -- & open & closed\\
+    N13 & training & 0.7 & -- & -- & -- & -- & -- & -- & -- & open & closed\\
+    N14 & test & 1.85 & -- & 1.5 & -- & -- & 1.9 & -- & -- & open & closed\\
+    N15 & test & 0.2 & -- & 0.25 & -- & -- & 0.5 & -- & -- & open & closed\\
+    N16 & training & 1.15 & -- & -- & -- & -- & 0.25 & -- & -- & open & closed\\
+    N17 & training & -- & -- & 1.35 & -- & -- & 0.9 & -- & -- & open & closed\\
+    N18 & training & 1.95 & -- & 1.35 & -- & -- & 0.9 & -- & -- & open & closed\\
+    N19 & test & -- & -- & 1.15 & -- & -- & 1.05 & -- & -- & open & closed\\
+    N20 & test & 1.9 & -- & 1.25 & -- & -- & 1.25 & -- & -- & open & closed\\
+    N21 & training & 0.9 & -- & 0.6 & -- & -- & 0.35 & -- & -- & open & closed\\
+    N22 & training & 1.6 & -- & -- & -- & -- & 0.3 & -- & -- & open & closed\\
+    N23 & test & 0.45 & -- & 1.65 & -- & -- & -- & -- & -- & open & closed\\
+    N24 & test & -- & -- & 0.55 & -- & -- & -- & -- & -- & open & closed\\
+    N25 & training & 0.75 & -- & 0.55 & -- & -- & 0.85 & -- & -- & open & closed\\
+    N26 & training & -- & -- & 1.85 & -- & -- & 1.9 & -- & -- & open & closed\\
+    N27 & test & 0.95 & -- & 2 & -- & -- & 1.05 & -- & -- & open & closed\\
+    N28 & test & 1.1 & -- & 1.6 & -- & -- & 1.5 & -- & -- & open & closed\\
+    A01 & training & 1.9 & -- & out & -- & -- & out & -- & 0.25 & open & open\\
+    A02 & test & 1.15 & -- & 0.75 & 0.45 & -- & -- & -- & 0.7 & open & open\\
+    A03 & test & 1.95 & out & 1.15 & -- & -- & out & 0.4 & 1.6 & open & open\\
+    A04 & training & 1.85 & -- & 1.05 & -- & 1.75 & 0.65 & out & 1.1 & open & open\\
+    A05 & training & 0.45 & out & 1.6 & -- & out & -- & -- & out & open & open\\
+    A06 & training & out & out & 0.7 & -- & 1.5 & out & -- & -- & open & open\\
+    A07 & training & 1.65 & out & -- & 1.8 & -- & 0.25 & 1.85 & out & open & open\\
+    A08 & training & out & 0.65 & 0.6 & out & -- & out & -- & -- & open & open\\
+    A09 & training & -- & 0.5 & -- & -- & -- & -- & -- & 0.9 & open & open\\
+    A10 & training & 1.4 & -- & out & 1.65 & -- & 0.55 & out & -- & open & open\\
+    A11 & test & -- & 1.45 & -- & -- & -- & 1 & 1.7 & 0.85 & open & closed\\
+    A12 & training & -- & -- & -- & -- & -- & -- & -- & 1.95 & open & closed\\
+    A13 & training & 1.6 & 1.25 & out & 1.1 & -- & 0.6 & -- & 1.6 & open & closed\\
+    A14 & training & -- & 1.15 & -- & out & -- & -- & out & -- & open & closed\\
+    A15 & training & 0.55 & -- & -- & out & -- & out & 1.45 & 0.75 & open & closed\\
+    A16 & training & -- & out & -- & out & 0.85 & 0.9 & -- & 0.25 & open & closed\\
+    A17 & training & 1.95 & -- & 1 & -- & out & -- & -- & out & open & closed\\
+    A18 & training & -- & out & 1.65 & 0.85 & 0.25 & -- & -- & 0.45 & open & closed\\
+    A19 & test & -- & 0.9 & 1.3 & out & 1.3 & -- & 0.65 & -- & open & closed\\
+    A20 & training & out & 1.6 & 1.3 & -- & -- & 1.25 & -- & out & open & closed\\
+    A21 & training & 0.45 & 0.7 & -- & -- & -- & -- & 1 & out & closed & open\\
+    A22 & training & out & 1.4 & out & out & -- & -- & -- & -- & closed & open\\
+    A23 & training & 0.65 & -- & -- & -- & 1.35 & 0.25 & -- & 0.5 & closed & open\\
+    A24 & test & -- & -- & -- & -- & -- & 1.8 & -- & -- & closed & open\\
+    A25 & training & out & -- & -- & out & 0.8 & -- & -- & -- & closed & open\\
+    A26 & training & out & -- & -- & out & 0.4 & -- & 0.35 & 1.3 & closed & open\\
+    A27 & training & -- & out & 1.85 & 1.45 & -- & -- & -- & out & closed & open\\
+    A28 & test & 1.9 & -- & 0.3 & -- & -- & 1.2 & 0.95 & 1.95 & closed & open\\
+    A29 & training & 1.7 & -- & -- & 1.3 & -- & -- & out & 1.25 & closed & open\\
+    A30 & training & 0.3 & -- & -- & -- & 1.65 & -- & -- & out & closed & open\\
+    A31 & training & out & out & -- & 0.55 & -- & 1.15 & 1.15 & -- & closed & closed\\
+    A32 & test & 0.7 & out & 0.75 & -- & 0.9 & 1.1 & -- & out & closed & closed\\
+    A33 & training & -- & out & out & out & 0.5 & -- & -- & 0.9 & closed & closed\\
+    A34 & training & 0.55 & -- & 0.95 & -- & out & 1.7 & -- & out & closed & closed\\
+    A35 & test & out & out & -- & 0.9 & 0.65 & -- & 1.35 & -- & closed & closed\\
+    A36 & training & out & -- & -- & out & 0.7 & -- & out & out & closed & closed\\
+    A37 & training & 0.7 & 0.6 & -- & 0.9 & -- & out & -- & 0.25 & closed & closed\\
+    A38 & training & -- & -- & out & 1.75 & -- & 1 & -- & 0.75 & closed & closed\\
+    A39 & training & 0.65 & -- & 0.5 & -- & -- & 1.65 & 1.2 & out & closed & closed\\
+    A40 & training & out & out & -- & -- & out & -- & 0.75 & -- & closed & closed\\
+\end{longtable}
+}

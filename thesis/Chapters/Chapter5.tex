@@ -1,113 +1,120 @@
-\chapter{The forecast model}
+\chapter{Forecast model, training data and benchmark case study}
 \label{ch:model}
 
-\section{Task}
-The task is the same as in \citet{bian2025}. The model gets the \cotwo{} maps of the last 6~minutes, which are
-12 maps with 30~s between them, and it predicts the \cotwo{} maps of the next 3~minutes, which are 6 maps. I
-use the maps at 1.6~m height. On the 8~cm grid this is the cell layer at 1.58~m with 21,956 points. The model
-also gets the air speeds of the 8 windows, which windows and doors are open, and the number of people.
+\section{Forecast task}
+The model forecasts the \cotwo{} maps of the next 3~minutes from the maps of the last 6~minutes. This is the mapping of
+\eref{eq:operator}. The history has $H=12$ maps with 30~s between them, and the forecast has $T=6$ maps. The maps show the
+\cotwo{} on a horizontal plane at 1.6~m height, which is about the head height of a standing person. On the 8~cm grid, this is
+the cell layer at 1.58~m with $N_x=21{,}956$ points. Besides the maps, the model gets the air speeds of the 8 windows, which
+windows and doors are open, the number of people and the time since the last window change.
 
-\section{Network}
-The network is built like GNOT \citep{hao2023gnot}, and \tref{tab:model} shows its settings. The model can be
-asked for a prediction at any point of the plane. For each of these points it knows the position and the
-\cotwo{} history at this point. To know what happens in the rest of the room, it also gets the \cotwo{} history
-at 900 fixed points that are spread over the plane, together with the window speeds and the number of people.
-In three attention blocks each point collects the information it needs from these inputs.
+\section{Network architecture}
+\label{sec:network}
+The network follows the cross-attention idea of GNOT (\sref{sec:gnot}) in a simplified form. It uses the usual softmax
+attention with 4 heads, and it has no self-attention between the query points and no geometric gating. \tref{tab:model} lists
+its settings. The network works with tokens. A token is a vector of the width $d=128$ that stands for one object: a point where
+a forecast is wanted, a point of the \cotwo{} history, or a window, a door or the room. There are three kinds of tokens.
 
-The network does not predict the \cotwo{} value directly. It predicts how much the \cotwo{} changes compared
-with the last known value, for each of the 6 future times. It also predicts a variance, so the model says how
-sure it is.
+\medskip\noindent\textbf{Query tokens.} There is one query token for every point $\mathbf{x}$ of the plane. The input vector of
+a token has 54 values, which come in three parts.
+
+The first part has 42 values. They are Fourier features of the position,
+\begin{equation}
+  \gamma(\mathbf{x})=\big[\sin(2\pi\,\mathbf{f}_m\cdot\mathbf{x}),\;\cos(2\pi\,\mathbf{f}_m\cdot\mathbf{x})\big]_{m=1..21},
+  \label{eq:fourier}
+\end{equation}
+where $\mathbf{x}$ is the position of the point and $\mathbf{f}_m$ are 21 fixed frequency vectors. The Fourier features of \eref{eq:fourier} let the
+network see the position at several length scales. The frequency vectors have 7 length scales, which are spaced evenly on a
+logarithmic scale from $1/(2\cdot15.53~\mathrm{m})$ to $4/2.5~\mathrm{m}^{-1}$, and 3 random directions for each length scale.
+
+The second part is one value, the \cotwo{} now, $c(\mathbf{x},t)/s_c$.
+
+The third part has 11 values. They are the differences between the older maps and the \cotwo{} now,
+\begin{equation}
+  \frac{c(\mathbf{x},\,t-j\Delta t)-c(\mathbf{x},\,t)}{s_d},\qquad j=1..11.
+  \label{eq:diffs}
+\end{equation}
+The scale $s_c$ is the root mean square of the \cotwo{} in the training data for 45 people, and $s_d$ in \eref{eq:diffs} is the root mean square of
+the 3-minute change of the \cotwo{} in the training data for 45 people. An MLP with two layers (54, 128 and 128 units, GELU) maps
+the 54 values to the query token.
+
+\medskip\noindent\textbf{History tokens.} The \cotwo{} history of the whole room enters through 900 fixed points of the plane,
+which were chosen once at random. They have the same input vector as the query tokens, their own MLP and a type embedding.
+
+\medskip\noindent\textbf{Condition tokens.} There are 11 tokens for the scenario: one for each of the 8 windows, one for each of
+the 2 doors and one for the room. Each token has the position of the window, door or room centre in the room box (scaled to 0 to
+1) and two values. The first value is the speed of an inlet window divided by 5~m/s. It is 0 for an outlet window and for a door.
+For the room token, it is the number of people divided by 80. The second value is a flag. It is 1 for an open window (inlet or
+outlet) and for an open door, and 0 for the room token. The time since the last window change (scaled to 0 to 1) is added to
+every token. A third MLP and a type embedding give the condition tokens.
+
+\medskip\noindent\textbf{Blocks and output.} The history and condition tokens together are the context of 911 tokens. Each of the
+three blocks does
+\begin{equation}
+  q \leftarrow \mathrm{LN}\big(q+\mathrm{MHA}(q,\,\mathrm{ctx},\,\mathrm{ctx})\big),\qquad
+  q \leftarrow \mathrm{LN}\big(q+\mathrm{FFN}(q)\big).
+  \label{eq:block}
+\end{equation}
+In \eref{eq:block}, $q$ is the vector of a query token, ctx are the 911 context tokens, MHA is multi-head attention with the query tokens as
+queries and the context as keys and values, LN is layer normalisation and FFN is a network with one hidden layer of $2d=256$
+units and GELU. After the third block, an MLP ($d$, $d$ and $2T=12$ units, GELU) gives for each of the 6 future times a mean
+change $\mu_k$ and a log-variance $\log\sigma_k^2$, which is limited to $[-12, 6]$. The forecast is
+\begin{equation}
+  \hat{c}(\mathbf{x},t+k\Delta t)=c(\mathbf{x},t)+s_d\,\mu_k(\mathbf{x}),\qquad k=1..6,
+  \label{eq:forecastchange}
+\end{equation}
+where $c(\mathbf{x},t)$ is the last known \cotwo{} and $s_d\mu_k$ is the predicted change.
+\eref{eq:forecastchange} means that the network predicts how much the \cotwo{} changes compared with the last known value.
+The loss is the Gaussian negative log-likelihood of \eref{eq:nll} in the scaled units. For one point and one future time it is
+\begin{equation}
+  \ell_k=\frac12\Big(\log\sigma_k^{2}+\log 2\pi+\frac{(c-\hat{c})^{2}}{s_d^{2}\,\sigma_k^{2}}\Big).
+  \label{eq:scaledloss}
+\end{equation}
+In \eref{eq:scaledloss}, $c$ is the simulated \cotwo{}, $\hat{c}$ is the forecast and $\sigma_k^2$ is the predicted variance. The loss is the mean of $\ell_k$ over
+the points and the times.
 
 \begin{table}[h]
   \centering
-  \caption{The forecast model.}
+  \caption{The forecast model and its training.}
   \label{tab:model}
+  \small
   \begin{tabular}{>{\raggedright}p{4cm}p{9.7cm}}
     \toprule
-    Item & Value\\
+    Parameter & Value\\
     \midrule
-    Input & \cotwo{} of the last 6~min on the 1.6~m plane (12 maps), 8 window speeds, which windows and doors are open, number of people, time since the last window change\\
-    Output & \cotwo{} change for the next 3~min (6 maps) with variance\\
-    Network & cross-attention blocks (GNOT type), 3 blocks, width 128, 4 heads, about 480,000 parameters\\
-    Loss & Gaussian negative log-likelihood, as in the paper\\
-    Optimiser & AdamW, learning rate $5\times10^{-4}$ with one-cycle schedule, 40,000 steps,
-               8 samples $\times$ 1,024 points per step\\
-    Ensemble & 5 networks with different random seeds, the forecast is their mean\\
+    Input & \cotwo{} of the last 12 maps (6~min, 30~s apart) on the 1.6~m plane with $N_x=21{,}956$ points; 8 window speeds; open flags of the 8 windows and 2 doors; number of people $n_p$; time $\tau$ since the last window change\\
+    Output & mean change and log-variance of the \cotwo{} for the next 6 maps (3~min)\\
+    Tokens & query tokens: 1,024 random plane points per sample in training; history tokens: 900 fixed points; condition tokens: 11 (8 windows, 2 doors, room)\\
+    Position encoding & 21 fixed Fourier features (7 length scales, 3 directions each), frequencies 0.032 to 1.6 per metre\\
+    Network & 3 blocks of multi-head attention (4 heads, width $d=128$) and a feed-forward network (256 units, GELU), each with a residual connection and layer normalisation; about 480,500 parameters\\
+    Loss & Gaussian negative log-likelihood of \eref{eq:nll}\\
+    Optimiser & AdamW, weight decay $10^{-4}$, learning rate $5\times10^{-4}$ with a one-cycle schedule (5\,\% warm-up), 40,000 steps, 8 samples $\times$ 1,024 query points per step\\
+    Ensemble & 5 networks with different random seeds, the forecast is the mean of their means\\
     Hardware, time & NVIDIA RTX A2000 (12~GB), about 38~min per network, about 3~h for the 5 networks\\
     \bottomrule
   \end{tabular}
 \end{table}
 
 \section{Training data}
-One training sample is 9~minutes long. It has 6~minutes of history and the 3~minutes that the model should
-predict. A run of 30~minutes has 61 \cotwo{} maps, one every 30~s. A sample needs 12 maps (6~minutes of history) and 6 maps
-(3~minutes to predict), which are 18 maps, and a new sample starts at every map. So a run gives $61 - 18 + 1 = 44$ such
-samples. I use two kinds of runs:
+One training sample consists of 12 maps of history and the 6 maps that the model should forecast (\sref{sec:approach}). A run of
+30~minutes gives 44 samples. Two kinds of runs are used:
 \begin{itemize}
-  \item In a \emph{direct run} the room starts with fresh air and the \cotwo{} of the people builds up.
-  \item In a \emph{transition run} the room starts with the \cotwo{} that was left from another window
-        scenario (\cref{ch:dataset}). This is how the runs in the paper start. The number of people before and
-        after the change is chosen randomly between 10 and 80.
+  \item In a \emph{direct run}, the room starts with fresh air and the \cotwo{} of the people builds up.
+  \item In a \emph{transition run}, the room starts with the \cotwo{} that was left from another scenario
+        (\sref{sec:transitions}). This is how the runs of the benchmark case study start. The number of people before and after the
+        change is chosen randomly between 10 and 80.
 \end{itemize}
-The transition runs have one limit. The airflow of the new scenario starts from still air and not from the
-moving air of the scenario before. In the room a window can also change inside the 6~minutes of history. To
-train for this, 90\,\% of the training samples of the transition runs have the change inside the history: the
-maps before the change are the map at the change, repeated, and the model gets the time since the change as an
-input (\sref{sec:winchange}).
+In a transition run, the airflow of the new scenario starts from still air. In the room, a window can also change inside the
+6~minutes of history. To prepare the model for this, 90\,\% of the training samples of the transition runs have the change
+inside the history. The maps before the change are the map at the change, repeated, and the model gets the time since the
+change as an input (\sref{sec:winchange}). The 52 training scenarios give 2,288 samples and the 16 test scenarios give 704
+samples. The error measures are defined in \sref{sec:metrics}.
 
-\section{Error measures}
-\subsection*{The relative error}
-For one sample I calculate the relative $\ell_2$ error of the forecast over all points of the plane and the
-6 future times, as in equation~12 of \citet{bian2025}:
-\begin{equation}
-  e = \frac{\|\hat{c} - c\|_2}{\|c\|_2},
-\end{equation}
-where $\hat{c}$ is the forecast and $c$ is the simulated \cotwo{}. The error I report is the mean of $e$ over all
-test samples.
-
-\subsection*{Two definitions of the \cotwo{}}
-The value of $c$ can be defined in two ways. In the definition of the paper, $c$ is the total \cotwo{} in ppm,
-including the 400~ppm of the outdoor air. I checked this in the data of the paper: the values to forecast lie
-between 396 and 1,109~ppm. The second definition counts only the \cotwo{} above the outdoor level, so $c$ is
-the total value minus 400~ppm. The 400~ppm are part of both the forecast and the simulated value, so they cannot
-cause an error. The second definition divides by the part that changes, so it is stricter and shows better what the
-model has learned.
-
-Both definitions use the same difference in ppm, but they divide it by a different number. An example: the
-\cotwo{} will be 610~ppm, and the model says 609~ppm. The difference is 1~ppm. In the definition of the paper
-the error is $1/610 = 0.16\,\%$, and above the outdoor level it is $1/210 = 0.5\,\%$. So the paper's definition
-gives smaller percentages for every model. For my reproduction of the paper the two definitions give 11.46\,\%
-and 29.8\,\% (\cref{ch:repro}).
-
-I use the definition of the paper to compare with the paper, and I give the stricter value next to it. The text
-always says which definition a number belongs to.
-
-\subsection*{Persistence}
-An error value alone does not tell if a model is good. So I compare the model with the simplest forecast, that
-the \cotwo{} in 3~minutes is the same as now. I call this persistence. The error of persistence also shows how
-much the \cotwo{} changes in 3~minutes. A useful model has to be clearly better than persistence. Our open
-windows change the air in the room much faster than the ceiling vents in the paper, so the error values of the
-paper and mine cannot be compared directly. The comparison with persistence on the same data is the fairest
-one.
-
-\subsection*{Test scenarios}
-The test scenarios are complete scenarios that the model has never seen in training, so every window setting in
-the test is new for the model. This is harder than testing on other time windows of scenarios that were used in
-training. The first split has 52 training and 16 test scenarios (8 of the second setup and 8 of the new ones).
-Because one split can be lucky or unlucky, I repeated the tests for the sensor model on three other random
-splits with 8 and 8 test scenarios.
-
-\subsection*{Room average and warning}
-For the use in the room I also report two numbers that are easier to understand than a percentage. The first is
-the error of the average \cotwo{} in the seating area in ppm. It is the mean absolute difference between the
-forecast and the simulation, taken over the 6 future times. The second is a warning test. The model warns if its
-forecast for the next 3~minutes reaches a limit (700 or 800~ppm), minus a safety margin. A real case is a time
-when the average \cotwo{} in the seating area really passes the limit within the next 3~minutes. A case is
-\emph{found} if the model warned, \emph{missed} if it did not, and a warning without a real case is a
-\emph{false alarm}.
-
-\subsection*{What the errors mean}
-All errors in this thesis are measured against my simulated data. Because I have no measurements from the room with
-the new sensors yet, they show how well the model has learned the simulation, and the comparison with the real room
-is the next step. I chose some settings of the sensor model on the first split, so I use the random splits as the
-fairer numbers.
+\section{Benchmark case study: a published classroom with ceiling vents}
+\label{sec:benchmark}
+Before the method was used for classroom 1-130, the published code of \citet{bian2025} was tested on their published data of a
+classroom with ceiling vents. The ensemble of five networks reached an error of 11.46\,\%, and the publication reports 10.90\,\%. So
+the code runs correctly on the lab computer and gives an error close to the reported one. In the strict definition
+(\sref{sec:metrics}), the same ensemble has an error of 29.8\,\%. This value is the reference for the later chapters.
+\sref{sec:benchmarkrun} describes the room, the data, the training and the changes that the published code needed. The networks
+of this test are not the forecast model of \sref{sec:network}.

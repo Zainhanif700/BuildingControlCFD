@@ -1,0 +1,105 @@
+\chapter{Tests of the \cotwo{} solver and of the dataset}
+\label{app:solvertests}
+
+This appendix collects the detailed tables of \cref{ch:dataset}. \cref{ch:dataset} describes the solver and the dataset and
+gives the main results in the text.
+
+\section{Tests of the solver}
+The five tests of the \cotwo{} solver (\cref{ch:dataset}) are in \tref{tab:solvertests}.
+
+\begin{table}[h]
+  \centering
+  \caption{Tests of the \cotwo{} solver.}
+  \label{tab:solvertests}
+  \small
+  \begin{tabular}{>{\raggedright}p{7cm}>{\raggedright\arraybackslash}p{6.7cm}}
+    \toprule
+    What was checked & Result\\
+    \midrule
+    Without flow, the new solver gives the same \cotwo{} as the first solver
+      & The same result (largest difference 0)\\
+    After the flow correction, no air is created or lost in the room, and as much air goes out through the door as
+      comes in through the windows
+      & Air in 2.8823~m\textsuperscript{3}/s, air out 2.8822~m\textsuperscript{3}/s (expected 2.8822); the air balance is
+        correct to about $10^{-11}$\\
+    In a closed room with the same \cotwo{} everywhere, a swirling flow must not change anything
+      & The \cotwo{} stays the same everywhere (largest deviation $4.5\times10^{-10}$)\\
+    In a closed room with a \cotwo{} source, the \cotwo{} is the start amount plus what the source adds
+      & Ratio 1.0000\\
+    The \cotwo{} never becomes negative (limiter)
+      & The smallest value is $2.3\times10^{-3}$, so it stays above zero\\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\section{Choice of the Schmidt number}
+\tref{tab:sct} shows the three values of the turbulent Schmidt number that were compared.
+
+\begin{table}[h]
+  \centering
+  \caption{Tests of the Schmidt number: difference to the \cotwo{} of OpenFOAM after 10~minutes at the planes 1.1 and 1.6~m
+  (definition of the paper).}
+  \label{tab:sct}
+  \small
+  \begin{tabular}{lrrrrrr}
+    \toprule
+     & \multicolumn{2}{c}{3 windows, 1~m/s [\%]} & \multicolumn{2}{c}{3 windows, 0.5~m/s [\%]} & \multicolumn{2}{c}{8 windows, 0.5~m/s [\%]}\\
+    \cmidrule(lr){2-3}\cmidrule(lr){4-5}\cmidrule(lr){6-7}
+    $\mathrm{Sc}_t$ & 1.1~m & 1.6~m & 1.1~m & 1.6~m & 1.1~m & 1.6~m\\
+    \midrule
+    0.70 & 7.3 & 6.5 & 6.1 & 5.6 & 2.9 & 2.4\\
+    0.35 & 4.6 & 3.8 & 4.2 & 4.0 & 1.9 & 1.2\\
+    0.25 & 4.0 & 3.0 & 4.2 & 3.8 & 2.7 & 1.4\\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\section{Methods for the time after 150~s}
+\tref{tab:after150} compares the methods that were tested for the \cotwo{} after 150~s.
+
+\begin{table}[h]
+  \centering
+  \caption[Methods for the time after 150~s.]{Methods for the time after 150~s: difference to OpenFOAM at 450~s. Paper: definition
+  of the paper at 1.1~m; strict: whole room.}
+  \label{tab:after150}
+  \small
+  \begin{tabular}{>{\raggedright}p{6.4cm}rrrr}
+    \toprule
+     & \multicolumn{2}{c}{N28 (fast) [\%]} & \multicolumn{2}{c}{N01 (calm) [\%]}\\
+    \cmidrule(lr){2-3}\cmidrule(lr){4-5}
+    Method & Paper & Strict & Paper & Strict\\
+    \midrule
+    10~s saves to 150~s, then mean flow, $\mathrm{Sc}_t=0.3$ (first dataset) & 3.4 & 106.9 & 10.1 & 32.8\\
+    1~s saves to 150~s, then mean flow, $\mathrm{Sc}_t=0.3$ & 3.2 & 100.7 & 10.2 & 33.1\\
+    1~s saves to 150~s, then mean flow, $\mathrm{Sc}_t=0.7$ & 5.6 & 143.6 & 11.9 & 35.2\\
+    real flow to 300~s, then the 150--300~s flow in a loop, $\mathrm{Sc}_t=0.7$ & 1.5 & 42.2 & 31.6 & 76.0\\
+    real flow to 450~s (upper limit), $\mathrm{Sc}_t=0.7$ & 0.1 & 1.9 & 0.3 & 1.4\\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\section{Corrected and first dataset}
+\tref{tab:v3v2} shows how much the corrected dataset differs from the first dataset over time.
+
+\begin{table}[h]
+  \centering
+  \caption{Difference between the corrected and the first dataset.}
+  \label{tab:v3v2}
+  \small
+  \begin{tabular}{lrrrrr}
+    \toprule
+     & \multicolumn{5}{c}{Difference at time after the start [\%]}\\
+    \cmidrule(lr){2-6}
+    Scenario & 1~min & 2.5~min & 5~min & 10~min & 30~min\\
+    \midrule
+    N01 & 24.8 & 29.3 & 1.4 & 0.2 & 0.0\\
+    N07 & 32.1 & 26.3 & 2.1 & 0.6 & 0.1\\
+    N09 & 34.5 & 18.5 & 1.5 & 0.2 & 0.0\\
+    N10 & 36.8 & 31.1 & 1.8 & 0.4 & 0.1\\
+    N14 & 38.1 & 35.9 & 5.1 & 0.7 & 0.0\\
+    N20 & 29.2 & 23.8 & 0.9 & 0.2 & 0.0\\
+    N27 & 43.8 & 27.2 & 1.9 & 0.4 & 0.0\\
+    N28 & 36.3 & 36.1 & 7.8 & 1.6 & 0.0\\
+    \bottomrule
+  \end{tabular}
+\end{table}
