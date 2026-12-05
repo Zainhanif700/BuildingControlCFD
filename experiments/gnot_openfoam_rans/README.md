@@ -193,3 +193,10 @@ bash pipeline.sh sensor my_sensor
 ```
 
 Writes `experiments/sensors/checkpoints/my_sensor/`, then prints the errors and the warning test.
+
+---
+
+## More ways to run the OpenFOAM simulations
+
+Step 2 is the longest step. If you want to run it on another machine, in Docker or on a SLURM cluster, or run many quick tests
+at once, read [README_batch.md](README_batch.md). It has one table with the command for each of these cases.
