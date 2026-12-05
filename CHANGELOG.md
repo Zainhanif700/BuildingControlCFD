@@ -10,6 +10,8 @@ Versions are named by their date, `vYYYY-MM-DD`. The newest entry is on top. A s
   seven steps with their commands.
 - `README.md` shortened: results, quick test and a link to the guide. `experiments/co2_sampling/README.md` and
   `experiments/gnot_openfoam_rans/README_batch.md` point to the guide.
+- `experiments/gnot_openfoam_rans/README_batch.md` rewritten and shortened: purpose at the top, a table "Which command do I
+  use?", and the sections for another machine, Docker, SLURM and quick tests, with commands that start in the project folder.
 - `thesis/` has the latest version of the thesis.
 
 ## v2026-11-24c (24 Nov 2026)

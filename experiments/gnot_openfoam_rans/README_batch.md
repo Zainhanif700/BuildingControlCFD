@@ -1,110 +1,103 @@
-# Running the OpenFOAM simulations (CPU only)
+# More ways to run the OpenFOAM simulations: other machine, Docker, SLURM
 
-*Updated 2026-12-05. If a run stops without a message, start it again with `TRACE=1` in front, for example
-`TRACE=1 bash run_full_case.sh N01 4`. The log then shows every command with the time and the line, and its first line
-shows the bash version and the system. All changes with their dates: `CHANGELOG.md` in the main folder.*
+*Updated 2026-12-05.*
 
-These scripts run the airflow simulations of the classroom (OpenFOAM, 8 cm mesh) for the window settings of a scenario
-file. They need only CPU cores. The CO₂ is computed afterwards on a GPU (step 3 of the [step-by-step guide](README.md)).
+**Purpose:** this page shows how to run the OpenFOAM airflow simulations (step 2 of the guide) when the normal command is not
+enough: on another machine, in Docker, on a SLURM cluster, and as quick tests of many scenarios. The normal way, on your own
+computer, is in the [step-by-step guide](README.md).
 
-## Which script do I use?
+Every command starts in the **project folder** (the folder that contains the main `README.md`).
 
-| I want to ... | I use |
+## What do you want to do?
+
+| I want to | Command |
 |---|---|
-| check that everything works (about 10 min) | `bash run_demo.sh openfoam` (same as the quick test below) |
-| make data for the thesis, one setting | `cd ../co2_sampling && bash run_full_case.sh N01 4` (setting name, number of cores) |
-| run many settings at once for tests | `bash run_batch.sh ...` (see below) |
+| check that OpenFOAM works (20 s of flow) | `bash experiments/gnot_openfoam_rans/run_demo.sh openfoam` |
+| run one scenario (N01) on this computer, with 4 cores | `bash pipeline.sh airflow N01 --cores 4` |
+| run all 68 scenarios on this computer, with 4 cores each | `bash pipeline.sh airflow all --cores 4` |
+| install OpenFOAM and Python on another machine (once) | `bash experiments/co2_sampling/server_run.sh setup` |
+| run the scenarios A01, A02 and A03 on that machine, with 4 cores each | `bash experiments/co2_sampling/server_run.sh run 4 A01 A02 A03` |
+| run 20 quick-test scenarios at the same time, with 1 core each | `bash experiments/gnot_openfoam_rans/run_batch.sh scenarios_v2.txt 20 1` |
 
-`run_full_case.sh` saves the flow every second for the first 150 s. `run_batch.sh` saves it only every 10 s. With that,
-my CO₂ differed from OpenFOAM's CO₂ by up to 45 % in fast cases, so **do not use `run_batch.sh` for new data**. It is fine
-for quick tests.
+The rows about `pipeline.sh` are explained in the [step-by-step guide](README.md), step 2. The sections below explain the
+last three rows.
 
-## The settings (scenario files)
+## Check that OpenFOAM works
 
-One line per setting: name, train/test, the inflow speed at the windows W1–W8 in m/s (0 = closed) and, if given, door 1
-and door 2 (1 = open, 0 = closed). A new setup only needs a new file in the same format.
+It runs scenario N01 for 20 s of flow on 4 cores. On our lab PC it took about 10 minutes. More cores: `NP=8` in front.
 
-- `scenarios.txt`: first setup, all 8 windows can open, both doors open (40 settings)
-- `scenarios_v2.txt`: second setup, only W1, W3 and W6 can open, door 1 open, door 2 closed (28 settings)
-- `scenarios_v4.txt`: final setup, the 28 settings above plus 40 settings (A01–A40) where all 8 windows and both doors can
-  be open or closed (68 settings)
-
-## Set up once
-
-Python packages (here in a new environment):
-
-```
-git clone https://github.com/Zainhanif700/BuildingControlCFD.git
-cd BuildingControlCFD/experiments/gnot_openfoam_rans
-python3 -m venv ~/venv-cfd && source ~/venv-cfd/bin/activate
-bash setup_env.sh
+```bash
+bash experiments/gnot_openfoam_rans/run_demo.sh openfoam
 ```
 
-OpenFOAM is not a Python package, so you install it separately: **version v2412 from openfoam.com**
-([precompiled versions](https://gitlab.com/openfoam/core/openfoam/-/wikis/precompiled); on a Mac with Homebrew:
-`brew install gerlero/openfoam/openfoam@2412`). The versions from openfoam.org (12, 13, 14, ...) are a different program and
-do not work with these cases. Before you run a script, load OpenFOAM with `source <OpenFOAM folder>/etc/bashrc`, or set
-`FOAM_BASHRC=<that file>` and the scripts do it for you. A conda environment named `foam` in `~/anaconda3` (as on our lab
-PC) is found automatically.
+## Another machine
 
-`setup_env.sh` should end with `python OK` and `OpenFOAM OK`. The scripts use the `python3` of the active environment;
-another one can be given with `CFD_PY=/path/to/python`.
+`server_run.sh` installs OpenFOAM v2412 and Python into the home folder of the machine, and then runs a list of scenarios one
+after the other at low priority. The first lines of the script say how to remove everything again.
 
-## Quick test (about 10 minutes)
-
-One setting (N01), only 20 s of flow, 4 cores. Measured on our lab PC: about 10 minutes.
-
-```
-T_END=20 bash run_batch.sh scenarios_v2.txt 1 4 N01
-ls cases/N01_test_dx0.08/done && rm -rf cases/N01_test_dx0.08     # it worked; this removes the test folder (about 160 MB)
+```bash
+bash experiments/co2_sampling/server_run.sh setup
+bash experiments/co2_sampling/server_run.sh run 4 A01 A02 A03
 ```
 
-## Many settings
+`4` is the number of cores for each scenario. After that, `experiments/co2_sampling/collect_v4.sh` can copy the finished cases from
+several machines and build the CO₂ files (see [co2_sampling/README.md](../co2_sampling/README.md)).
 
-**One server with many cores.** One setting per core (20 cores = 20 settings at a time). This gives the most output;
-several cores per setting only help when there are fewer settings than cores.
+## Docker
 
-```
-nohup bash run_batch.sh scenarios_v2.txt 20 1 > batch.log 2>&1 &
-```
+The image has OpenFOAM v2412 and the Python packages. The project folder is mounted, so all results stay on your computer. The
+container only runs OpenFOAM. The CO₂ data and the training run afterwards outside the container, with the GPU version of PyTorch.
+Build the image once:
 
-**Another machine.** `../co2_sampling/server_run.sh` installs OpenFOAM and Python in the home folder and runs a list of
-settings: `bash server_run.sh setup`, then `bash server_run.sh run 4 A01 A02 ...` (4 cores per setting). The line in its
-first lines removes everything again.
-
-**Docker (for example DGX Spark).** The image has OpenFOAM v2412 and the Python packages. The project folder is mounted, so
-all results stay on the computer. We used this image for the 20 s tests of all 28 settings on the DGX Spark. Build once in
-the main folder of the project, then run the quick test and the batch:
-
-```
+```bash
 docker build -t classroom-cfd .
-docker run --rm --user "$(id -u):$(id -g)" --shm-size=2g -v "$PWD":/work -e T_END=20 classroom-cfd \
-    bash run_batch.sh scenarios_v2.txt 1 4 N01
-docker run -d --name cfd-batch --user "$(id -u):$(id -g)" --shm-size=4g -v "$PWD":/work classroom-cfd \
-    bash run_batch.sh scenarios_v2.txt 20 1
-docker logs -f cfd-batch
 ```
 
-The container only runs OpenFOAM. The CO₂ data and the training run afterwards outside the container, in a Python
-environment with the GPU version of PyTorch: `bash extract_cases.sh data_v2`.
+The 20 s quick test in the container. We used this image for the 20 s tests of all 28 scenarios on the DGX Spark:
 
-**SLURM cluster.** One job per setting (the resources are at the top of `slurm_batch.sh`):
-
+```bash
+docker run --rm --user "$(id -u):$(id -g)" --shm-size=2g -v "$PWD":/work -e T_END=20 classroom-cfd bash run_batch.sh scenarios_v2.txt 1 4 N01
 ```
+
+## SLURM
+
+One job per scenario, 8 at a time. The resources are at the top of `slurm_batch.sh`. This script uses `run_batch.sh`, so it is
+meant for quick tests.
+
+```bash
+cd experiments/gnot_openfoam_rans
 mkdir -p logs
 sbatch --array=1-$(grep -v '^#' scenarios_v2.txt | awk 'NF' | wc -l)%8 slurm_batch.sh scenarios_v2.txt
 ```
 
-A finished setting gets a file `done` in `cases/<name>_dx0.08/` and is skipped if you start the batch again. Each setting has
-its log in `logs/cases/<name>.log`.
+A finished scenario gets a file `done` in its case folder and is skipped if you start again. Each scenario has its log in
+`logs/cases/<name>.log`.
+
+## Quick tests
+
+`run_batch.sh` runs many scenarios at once. It saves the flow only every 10 s. With that, my CO₂ differed from OpenFOAM's CO₂
+by up to 45 % in fast cases, so it is for quick tests and not for new data. For new data use `pipeline.sh airflow` (it saves
+every second for the first 150 s).
+
+The arguments are: the scenario file, how many cases run at the same time, and the cores for each case. This runs 20 cases at
+the same time with 1 core each:
+
+```bash
+nohup bash experiments/gnot_openfoam_rans/run_batch.sh scenarios_v2.txt 20 1 > batch.log 2>&1 &
+```
+
+One scenario per core gives the most output. Several cores per case only help when there are fewer scenarios than cores.
 
 ## Run time and disk
 
-On one core, one setting took 15–90 h on our lab PC, depending on the window speeds (faster air needs smaller time steps).
-With 4 cores it ran 2.7 times faster. A finished case needs about 2–4 GB.
+Measured on our lab PC: one scenario took 15 to 90 hours on one core, depending on the window speeds (faster air needs smaller time
+steps). With 4 cores it ran 2.7 times faster. A finished case needs about 2 to 4 GB. On your computer the numbers will differ.
 
-## Why not on the GPU?
+## Why OpenFOAM runs on the CPU
 
-OpenFOAM runs on the CPU and is sped up by splitting the mesh over more cores. There are add-ons that move only the
-pressure solver to the GPU (PETSc4FOAM, AmgX, Ginkgo/OGL), but they must be built separately, and the reported gain for the
-whole simulation is small. More cores per case is the simpler way. The GPU is used later, for the CO₂ data and the training.
+OpenFOAM is sped up by splitting the mesh over more CPU cores. There are add-ons that move only the pressure solver to the GPU
+(PETSc4FOAM, AmgX, Ginkgo/OGL), but they must be built separately, and the reported gain for the whole simulation is small. More
+cores per case is the simpler way. The GPU is used later, for the CO₂ data and the training.
+
+If a run stops without a message, start it again with `TRACE=1` in front. The log then shows every command with the time and
+the line.
