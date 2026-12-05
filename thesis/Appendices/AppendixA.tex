@@ -10,8 +10,8 @@ code is in the repository of this thesis:\\
 \noindent\url{https://github.com/Zainhanif700/BuildingControlCFD}\\
 The step-by-step guide \texttt{experiments/\allowbreak gnot\_\allowbreak openfoam\_\allowbreak rans/\allowbreak README.md} has one
 command for every step, and the file \texttt{CHANGELOG.md} lists every change with its date. The helper \texttt{pipeline.sh} in
-the main folder of the repository runs the steps: every step below starts with its \texttt{pipeline.sh} command and names the script
-that this command calls.
+the main folder of the repository runs the steps: every step below ends with its \texttt{pipeline.sh} command, and its text names
+the script that this command calls.
 The versions are named by their date (for example \texttt{v2026-11-23}), and a script that was changed has an ``Updated'' line
 with the date in its first lines. Then nobody has to guess whether a copy of the code is the current one. The reasons for the
 choices in the steps are given in the chapters: the room and the airflow simulations in \cref{ch:room}, the \cotwo{} solver and
@@ -23,7 +23,8 @@ the dataset in \cref{ch:dataset}, the forecast model in \cref{ch:model}, the res
 \tref{tab:folders}, \tref{tab:foldersunused}, \tref{tab:foldersmain} and \tref{tab:foldersfiles} list the folders and the main files of the repository.
 The scripts of the experiment series are in the subfolder \texttt{runs/} of \texttt{gnot\_openfoam\_rans} and of
 \texttt{sensors}. The data files and the trained networks are large and are not in the repository, except the small folder
-\texttt{demo} with the model trained on scenario sets 2 and 3 and one test scenario.
+\texttt{experiments/\allowbreak gnot\_\allowbreak openfoam\_\allowbreak rans/\allowbreak demo} with the model trained on scenario
+sets 2 and 3 and one test scenario.
 
 \begin{table}[h]
   \centering
@@ -69,11 +70,11 @@ The scripts of the experiment series are in the subfolder \texttt{runs/} of \tex
     \toprule
     Folder & Content\\
     \midrule
-    \texttt{learning/} & Training and evaluation of the neural operator\\
+    \texttt{learning/} & Training and evaluation of the neural operator; also the evaluation scripts and the five networks that were trained for this thesis (\sref{sec:benchmarkrun})\\
     \texttt{simulation/} & Transient simulation of the case study\\
-    \texttt{control/} & Controller and its optimization\\
-    \texttt{local/} & Data and models of the local run\\
-    \texttt{scripts/} & Scripts for the evaluation and the parameter sweep\\
+    \texttt{control/} & Controller and its optimization (notebook)\\
+    \texttt{local/} & Data of the ANSYS Fluent simulations of the authors and their trained networks\\
+    \texttt{scripts/} & \texttt{run\_evaluation.sh} evaluates the five networks; \texttt{run\_overnight\_sweep.sh} runs a parameter sweep\\
     \texttt{images/} & Figures of the published code\\
     \bottomrule
   \end{tabular}
@@ -128,7 +129,8 @@ out. Each of the 2 doors is open or closed. There are 10 scenarios for each of t
 open, only door 2 open, both doors closed. Every scenario has at least one window that lets air in and at least one way out for the air
 (an open door or a window that lets air out).
 
-\tref{tab:filenames} lists the files that the steps write.
+\tref{tab:filenames} lists the files that the seven steps of the workflow write (\sref{sec:manworkflow}). The column ``Step'' gives
+the step that writes the file.
 
 \begin{table}[h]
   \centering
@@ -142,7 +144,7 @@ open, only door 2 open, both doors closed. Every scenario has at least one windo
     \texttt{scenarios\_\allowbreak v4.txt} & one line per scenario: name, training or test, speeds of the 8 windows, states of the 2 doors & 1\\
     \texttt{cases/\allowbreak <name>ws1\_\allowbreak dx0.08/} & OpenFOAM case with the air velocity over time; the files \texttt{done150} and \texttt{done} mark the finished parts & 2\\
     \texttt{data\_v4/\allowbreak <name>.npz} & \cotwo{} in the whole room every 30~s for 30~minutes, window speeds, doors, check against OpenFOAM & 3\\
-    \texttt{data\_\allowbreak transitions\_\allowbreak v4/\allowbreak <name>.npz} & \cotwo{} of the transition run on the plane at 1.6~m & 4\\
+    \texttt{data\_\allowbreak transitions\_\allowbreak v4/\allowbreak <name>.npz} & \cotwo{} of the transition run (it starts from the \cotwo{} of the partner) and \cotwo{} of the scenario itself, both every 30~s for 30~minutes on the planes at 1.1~m and 1.6~m, window speeds, doors, name of the partner & 4\\
     \texttt{checkpoints/\allowbreak <tag>/\allowbreak member0.pth} to \texttt{member4.pth} & the five trained networks of the forecast model & 5\\
     \texttt{experiments/\allowbreak sensors/\allowbreak checkpoints/\allowbreak <tag>/} & the networks of the sensor model & 7\\
     \bottomrule
@@ -151,12 +153,13 @@ open, only door 2 open, both doors closed. Every scenario has at least one windo
 
 \section{Installation}
 \label{sec:maninstall}
-Step 2 needs OpenFOAM v2412. All other steps need Python with PyTorch, and the \cotwo{} solver and the training need a GPU.
+The workflow has seven steps (\sref{sec:manworkflow}). Step 2, the airflow simulation, needs OpenFOAM v2412. All other steps need
+Python with PyTorch, and the \cotwo{} solver (steps 3 and 4) and the training (steps 5 and 7) need a GPU.
 All commands start in the project folder, the folder that contains \texttt{README.md}.
 
 First the Python packages. The first two lines below make a virtual environment and switch it on. The script
 \texttt{setup\_env.sh} installs the packages of \texttt{requirements.txt} and prints \texttt{python OK}. It also looks for
-OpenFOAM and prints \texttt{OpenFOAM OK} or ``OpenFOAM not found yet''. OpenFOAM is only needed for step 2.
+OpenFOAM and prints \texttt{OpenFOAM OK} or ``OpenFOAM not found yet''. OpenFOAM is only needed for the airflow simulation (step 2).
 
 \begin{lstlisting}[breaklines=true,postbreak=\space]
 python3 -m venv ~/venv-cfd
@@ -186,10 +189,12 @@ bash experiments/gnot_openfoam_rans/setup_env.sh
 \section{Quick test with the demo}
 \label{sec:manquick}
 The small folder \texttt{demo} contains the model trained on scenario sets 2 and 3 and one test scenario (N14). The command
-\texttt{run\_demo.sh forecast} runs the forecast, prints its error next to the error of the simple guess that the \cotwo{} stays
-as it is now, and saves a picture. Nothing is trained. On the lab computer it took 4~s with the GPU. The error is the error of
-this one scenario. It is not the test result of the thesis, which uses all 16 test scenarios. The command
-\texttt{run\_demo.sh openfoam} runs step 2 for one scenario for only 20~s, as a test of the OpenFOAM installation. On the lab
+\texttt{run\_demo.sh forecast} runs the forecast and saves a picture. It prints the relative $\ell_2$ error of the 3-minute
+forecast, in the definition of the paper (with the 400~ppm of the outdoor air) and in the strict definition
+(\sref{sec:metrics}), next to the error of the simple guess that the \cotwo{} stays as it is now. Nothing is trained. On the lab
+computer it took 4~s with the GPU. The error is the mean over the samples of this one scenario. It is not the test result of the
+thesis, which uses all 16 test scenarios. The command
+\texttt{run\_demo.sh openfoam} runs the airflow simulation (step 2 of the workflow) for one scenario for only 20~s, as a test of the OpenFOAM installation. On the lab
 computer it took 10~min 7~s on 4 cores. The two parts do not depend on each other.
 
 \begin{lstlisting}[breaklines=true,postbreak=\space]
@@ -199,17 +204,45 @@ bash experiments/gnot_openfoam_rans/run_demo.sh openfoam   # OpenFOAM, N01, 20 s
 
 To forecast, the model needs the \cotwo{} maps of the last 6~minutes, the window speeds, the open windows and doors and the
 number of people (model of sets 2 and 3), or the station values, speeds and doors (sensor model). It returns the \cotwo{} of the next
-3~minutes with an uncertainty.
+3~minutes (6 maps) and a variance for every value.
 
 \section{The workflow step by step}
 \label{sec:manworkflow}
-The workflow has seven steps. Each of the following sections describes one step: what goes in, what comes out, how it
-works, and the commands. The steps are connected through the files of \tref{tab:filenames}. Every step has a command of the helper
-\texttt{pipeline.sh}, started in the project folder, and the text names the script that this command calls. The helper checks the
-input of the step first. If something is missing (OpenFOAM, a file, or a scenario name that does not exist), it stops with a short
-message and says which command to run first. The command \texttt{bash pipeline.sh help} lists all commands.
+The workflow has seven steps. Each of the following sections describes one step: its input, its output, how it works and the
+commands. A step reads the files that an earlier step has written. For example, step 3 reads the case folder that step 2 has
+written, and step 4 reads the dataset files that step 3 has written. \tref{tab:stepfiles} shows this for every step: the
+command of the helper \texttt{pipeline.sh}, the script that the command runs, the files that the script reads and the files that it
+writes. \tref{tab:filenames} explains the content of the files.
 
-\section{Step 1: the scenarios}
+\begin{table}[h]
+  \centering
+  \caption{Commands, scripts and files of the seven steps. \texttt{<name>} is the name of a scenario, \texttt{<model>} the name of
+  a model. The data files and the networks of the forecast model are in \texttt{experiments/gnot\_openfoam\_rans/}. The folder
+  \texttt{cases/} is in \texttt{experiments/co2\_sampling/}, and the sensor networks are in \texttt{experiments/sensors/}.}
+  \label{tab:stepfiles}
+  \footnotesize
+  \setlength{\tabcolsep}{4pt}
+  \renewcommand{\arraystretch}{1.3}
+  \begin{tabular}{>{\raggedright}p{0.8cm}>{\raggedright}p{2.7cm}>{\raggedright}p{2.5cm}>{\raggedright}p{3.0cm}>{\raggedright\arraybackslash}p{3.0cm}}
+    \toprule
+    Step & Command & Script & Reads & Writes\\
+    \midrule
+    1 & \texttt{pipeline.sh scenarios -{}-yes} &\texttt{scenarios\_\allowbreak v4.py} & nothing & \texttt{scenarios\_\allowbreak v4.txt}\\
+    2 & \texttt{pipeline.sh airflow <name> -{}-cores <n>} &\texttt{run\_\allowbreak full\_\allowbreak case.sh} & \texttt{scenarios\_\allowbreak v4.txt} & \texttt{cases/\allowbreak <name>ws1\_\allowbreak dx0.08/}\\
+    3 & \texttt{pipeline.sh dataset <name>} & \texttt{build\_v4.py} \texttt{-{}-no-\allowbreak transition} & \texttt{cases/\allowbreak <name>ws1\_\allowbreak dx0.08/} & \texttt{data\_v4/\allowbreak <name>.npz}\\
+    4 & \texttt{pipeline.sh transitions <name>} & \texttt{build\_v4.py} \texttt{-{}-only-\allowbreak transition} & \texttt{data\_v4/} (the files of the scenario and of its partner) & \texttt{data\_\allowbreak transitions\_\allowbreak v4/\allowbreak <name>.npz}\\
+    5 & \texttt{pipeline.sh train <model>} & \texttt{train\_\allowbreak forecast.py} & \texttt{data\_\allowbreak transitions\_\allowbreak v4/}, \texttt{scenarios\_\allowbreak v4.txt} & \texttt{checkpoints/\allowbreak <model>/}\\
+    6 & \texttt{pipeline.sh test <model>} & \texttt{eval\_\allowbreak history\_\allowbreak change.py}, \texttt{test\_\allowbreak fv\_\allowbreak cons.py}, \texttt{test\_\allowbreak forecast.py} & \texttt{checkpoints/\allowbreak <model>/}, \texttt{data\_\allowbreak transitions\_\allowbreak v4/} & printed errors\\
+    7 & \texttt{pipeline.sh sensor <name>} & \texttt{train\_\allowbreak sensor.py}, \texttt{diagnose\_\allowbreak sensor.py} & \texttt{data\_\allowbreak transitions\_\allowbreak v4/}, \texttt{scenarios\_\allowbreak v4.txt} & \texttt{checkpoints/\allowbreak <name>/}, printed errors\\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+Every command is started in the project folder, and the text of each step names the script that the command runs. The helper
+checks the input of the step first. If something is missing (OpenFOAM, a file, or a scenario name that does not exist), it stops
+with a short message and says which command to run first. The command \texttt{bash pipeline.sh help} lists all commands.
+
+\section[Step 1: Scenarios]{Step 1: Scenarios (the window and door settings)}
 \textbf{Input:} none. \textbf{Output:} the file \texttt{scenarios\_v4.txt}.
 
 A scenario is one combination of open windows and doors. The file \texttt{scenarios\_v4.txt} has one line per scenario:
@@ -227,21 +260,29 @@ bash pipeline.sh list              # prints the names of all scenarios
 bash pipeline.sh scenarios --yes   # makes a new scenario set and overwrites experiments/gnot_openfoam_rans/scenarios_v4.txt
 \end{lstlisting}
 
-\section{Step 2: the airflow (OpenFOAM)}
+\section[Step 2: Airflow simulation with OpenFOAM]{Step 2: Airflow simulation with OpenFOAM (the air velocity of each scenario)}
 \textbf{Input:} the name of one scenario and the number of cores. \textbf{Output:} a folder \texttt{cases/\allowbreak <name>ws1\_\allowbreak dx0.08} with the
 air velocity saved over time, and an empty file \texttt{done} when everything has finished.
 
-The script first lets \texttt{make\_rans\_case.py} write the OpenFOAM case for this scenario: the room, the $k$-$\omega$ SST
-turbulence model, the cells of 8~cm, and the seated people as the source of CO$_2$. Then \texttt{run\_rans\_case.sh} makes the
-mesh (\texttt{blockMesh}, the columns are cut out of the room, the windows and doors become boundary patches, the seating
-zone is marked), checks it with \texttt{checkMesh}, splits it over the cores, runs the solver \texttt{pimpleFoam} and joins the
-result again. The first 150~s are saved every second, because this is the real start-up of the flow. Then the script
-\texttt{continue\_case.sh} continues the same run up to 600~s and saves every 10~s. The first part is marked with the file
-\texttt{done150}, and the whole case with \texttt{done}. If the script is started again, it skips what is finished and
-continues a stopped run where it stopped. The room, the mesh and the boundary conditions are described in
-\cref{ch:room}. The helper calls \texttt{run\_full\_case.sh <name> <cores>} in \texttt{experiments/\allowbreak co2\_\allowbreak sampling}.
-The number of cores is given with \texttt{-{}-cores}, and the first command below shows how many cores the computer has. The
-commands:
+The helper calls \texttt{run\_full\_case.sh <name> <cores>} in \texttt{experiments/\allowbreak co2\_\allowbreak sampling}. This
+script works in three parts.
+
+\begin{enumerate}
+  \item It lets \texttt{make\_rans\_case.py} write the OpenFOAM case for this scenario: the room, the $k$-$\omega$ SST
+        turbulence model, the cells of 8~cm (the part \texttt{dx0.08} of the folder name is the cell size in metres), and the
+        seated people as the source of CO$_2$.
+  \item It lets \texttt{run\_rans\_case.sh} make the mesh (\texttt{blockMesh}; the columns are cut out of the room, the windows and
+        doors become boundary patches, the seating zone is marked) and check it with \texttt{checkMesh}. Then the script splits the
+        mesh over the cores, runs the solver \texttt{pimpleFoam} for the first 150~s and joins the result again. These 150~s are
+        saved every second, because this is the real start-up of the flow. The file \texttt{done150} marks this part.
+  \item It lets \texttt{continue\_case.sh} continue the same run from 150~s up to 600~s. This part is saved every 10~s. At the end
+        the script checks that enough saves exist and writes the file \texttt{done}.
+\end{enumerate}
+
+If the script is started again, it does not run a finished part again (the files \texttt{done150} and \texttt{done} show which
+parts are finished). The room, the mesh and the
+boundary conditions are described in \cref{ch:room}. The number of cores is given with \texttt{-{}-cores}, and the first command
+below shows how many cores the computer has. The commands:
 
 \begin{lstlisting}[breaklines=true,postbreak=\space]
 bash pipeline.sh cores                           # how many CPU cores this computer has
@@ -250,7 +291,7 @@ bash pipeline.sh airflow all --cores 4           # all 68 scenarios, one after t
 TRACE=1 bash pipeline.sh airflow N01 --cores 4   # the same as the second line, with every command in the log (if it stops without a message)
 \end{lstlisting}
 
-\section{Step 3: the CO$_2$ on the GPU}
+\section[Step 3: CO$_2$ dataset]{Step 3: CO$_2$ dataset (the CO$_2$ in the room for each scenario)}
 \textbf{Input:} the case folder of step 2. \textbf{Output:} the file \texttt{data\_v4/<name>.npz}.
 
 OpenFOAM gives the air velocity, and the CO$_2$ solver of this thesis (\texttt{fv\_cons.py}, written in PyTorch) computes from it how the CO$_2$ moves.
@@ -277,7 +318,7 @@ have to exist first. Files that exist are skipped. The files are written to
 bash pipeline.sh dataset all     # one scenario: bash pipeline.sh dataset N01
 \end{lstlisting}
 
-\section{Step 4: the transition files}
+\section[Step 4: Transition files]{Step 4: Transition files (the CO$_2$ after a change of the windows)}
 \textbf{Input:} the file of step 3 and the file of a second scenario (the ``partner'', drawn from all 68 scenarios with a fixed
 random seed). \textbf{Output:} the file \texttt{data\_\allowbreak transitions\_\allowbreak v4/\allowbreak <name>.npz}.
 
@@ -295,15 +336,16 @@ Files that exist are skipped. The files are written to
 bash pipeline.sh transitions all     # one scenario: bash pipeline.sh transitions N01
 \end{lstlisting}
 
-\section{Step 5: training the model}
+\section[Step 5: Training of the forecast model]{Step 5: Training of the forecast model (five networks)}
 \textbf{Input:} the transition files, the file \texttt{scenarios\_v4.txt} (it says which scenario is for training and which for
-testing). \textbf{Output:} the folder \texttt{checkpoints/<tag>/} with the five trained networks \texttt{member0.pth} to \texttt{member4.pth}.
+testing). \textbf{Output:} the folder \texttt{experiments/\allowbreak gnot\_\allowbreak openfoam\_\allowbreak rans/\allowbreak checkpoints/<tag>/} with the five trained networks \texttt{member0.pth} to \texttt{member4.pth}.
 
 The model and its input are described in \cref{ch:model}. The program cuts the transition files into samples: the CO$_2$ maps of 6~minutes (12 maps) go in, the maps of the next
 3~minutes (6 maps) come out. The model of sets 2 and 3 is trained with the options \texttt{-{}-transitions -{}-open-flags -{}-pad-prob 0.9
 -{}-tau -{}-iters 40000 -{}-z 1.6 -{}-c-offset 400}. They mean: use the transition files, give the model the open windows and
 doors as extra input, let 90~\% of the samples have a window change inside the 6~minutes (and tell the model the time since
-this change), train 40,000 steps, use the maps at 1.6~m height and add the 400~ppm of the outdoor air. The five networks are
+this change), train 40,000 steps, use the maps at 1.6~m height, and also report the error in the definition of the paper, which includes the
+400~ppm of the outdoor air. The five networks are
 averaged. The program prints the error on the 16 test scenarios at the
 end. It does not overwrite old results: a name (\texttt{<tag>}) that is already used stops the helper and the program. The command
 trains the model of sets 2 and 3 under a name of your choice, here \texttt{my\_model}. Options of the program can be added at the
@@ -319,17 +361,20 @@ python3 train_forecast.py --data-dir data_transitions_v4 --transitions \
     --open-flags --pad-prob 0.9 --tau --iters 40000
 \end{lstlisting}
 
-\section{Step 6: testing the model}
-\textbf{Input:} the folder of the networks and the transition files. \textbf{Output:} printed errors (and pictures).
+\section[Step 6: Testing of the forecast model]{Step 6: Testing of the forecast model (errors and tests of the code)}
+\textbf{Input:} the folder \texttt{checkpoints/<tag>/} of the networks and the transition files. \textbf{Output:} printed errors; no files.
 
 The results are in \cref{ch:results} (the window change inside the history in \sref{sec:winchange}).
 \texttt{eval\_history\_change.py} builds test samples in which the window scenario changes inside the 6-minute history, because
 in a real room a window can be opened at any time. It prints the error of the model and of the simple guess that the CO$_2$ stays as
 it is now. \texttt{oracle\_mean\_bound.py} computes in about one minute what a simple mixing-box rule without any model can
 reach, as a reference. The small programs \texttt{test\_fv\_cons.py}, \texttt{test\_forecast.py} and \texttt{test\_sensors.py}
-test the solver and the models with small examples and run on a CPU in a few minutes. They should be run first after every change of the code.
+test the solver and the models with small examples and need no real data. \texttt{test\_fv\_cons.py} ends with the line
+\texttt{ALL PASSED}, \texttt{test\_forecast.py} prints \texttt{OK} or \texttt{FAIL} for every test, and \texttt{test\_sensors.py}
+prints \texttt{ok} for every test and ends with \texttt{ALL TESTS PASSED}. They should be run first after every change of the code.
 The helper command takes the name of the model of step 5. It runs \texttt{eval\_history\_change.py} for this model and then
-\texttt{test\_fv\_cons.py} and \texttt{test\_forecast.py}. The other two programs are started directly.
+\texttt{test\_fv\_cons.py} and \texttt{test\_forecast.py}. On the lab computer this took 1~min 44~s. The other two programs,
+\texttt{oracle\_mean\_bound.py} and \texttt{test\_sensors.py}, are started directly. \texttt{test\_sensors.py} takes a few seconds.
 
 \begin{lstlisting}[breaklines=true,postbreak=\space]
 bash pipeline.sh test my_model     # eval_history_change.py, test_fv_cons.py and test_forecast.py, one after the other
@@ -340,7 +385,7 @@ python3 test_sensors.py            # small tests of the sensor model on a CPU
 cd ../..
 \end{lstlisting}
 
-\section{Step 7: the sensor model}
+\section[Step 7: Sensor model and warning]{Step 7: Sensor model and warning (forecast from the sensor stations only)}
 \textbf{Input:} the transition files and the file \texttt{scenarios\_v4.txt}. \textbf{Output:} the folder
 \texttt{experiments/\allowbreak sensors/\allowbreak checkpoints/<tag>/} with the networks of the sensor model, and printed errors.
 
@@ -348,9 +393,9 @@ The sensor model is described in \cref{ch:sensors}. It forecasts the whole room 
 stations and the station in the seating area. It is trained on the \emph{same} transition files as the model of sets 2 and 3, and the
 simulated CO$_2$ at the station positions plays the role of the sensor values. The files have the following tasks.
 \begin{itemize}
-  \item \texttt{stations.py}: the 8 wall stations (6 windows, 2 doors) with their assumed positions. The station in the middle of the
-        seating area is added with the option \texttt{-{}-virtual 1} of the training, and with the environment variable
-        \texttt{SENSOR\_SEAT=1} for the chain and the synthetic lecture.
+  \item \texttt{stations.py}: the 8 wall stations (6 windows, 2 doors) with their assumed positions. It also defines sets of
+        virtual stations in the seating area. The station in the middle of the seating area is added with the option
+        \texttt{-{}-virtual 1} of the training.
   \item \texttt{synthetic.py}: makes a sensor file in the format of the sensor server from one simulation file, with noise.
   \item \texttt{readers.py}: reads such a file (server export, older CSV or database).
   \item \texttt{mapper.py}: turns the records into the model input: 12 CO$_2$ values per station (6~minutes, every 30~s), the 8 window
@@ -367,9 +412,12 @@ simulated CO$_2$ at the station positions plays the role of the sensor values. T
 
 The command \texttt{bash pipeline.sh sensor <name>} trains the sensor model on the transition files with 10~ppm of noise and the station
 in the seating area (\texttt{-{}-noise 10 -{}-virtual 1}), and then runs \texttt{diagnose\_sensor.py} for it. The program
-\texttt{sensor\_forecast.py} needs another model: a direction-blind one, trained on the direct data (a speed sensor gives no
-direction), with the 8 wall stations, 5000 steps and 3 networks. The script \texttt{runs/\allowbreak run\_\allowbreak lecture\_\allowbreak demo.sh}
-trains it under the name \texttt{st\_lecture} and also makes the graphs of the synthetic lecture in the home folder. Its arguments are
+\texttt{sensor\_forecast.py} needs another model: one that does not use the direction of the air (a speed sensor gives no
+direction) and does not know the number of people (\texttt{-{}-direction-blind -{}-people-blind}), trained on the direct data with the 8
+wall stations, 5000 steps and 3 networks. The script \texttt{runs/\allowbreak run\_\allowbreak lecture\_\allowbreak demo.sh}
+trains it under the name \texttt{st\_lecture} and also makes the graphs of the synthetic lecture. It writes the files
+\texttt{lecture\_auto.png}, \texttt{lecture\_N24.png} and \texttt{lecture\_demo.txt} (the lead times of the warning) into the home
+folder. Its arguments are
 the folder \texttt{data\_v4} and the scenario file. It needs a GPU and calls \texttt{python}, so the Python environment of the
 installation has to be active.
 
@@ -577,24 +625,24 @@ maps, with the loss and the ensemble of the paper. The room, the ventilation, th
 are different in classroom 1-130, so the error values of the two cases are only compared through persistence and for
 orientation.
 
-\section{Overview of the files and computing times}
+\section{Computing times}
 \label{sec:mantimes}
 \begin{table}[h]
   \centering
-  \caption[Files that go from step to step.]{Files that go from step to step. The times were measured on the lab computer, for one scenario.}
+  \caption[Computing times of the steps.]{Computing times of the steps, for one scenario. The files of each step are in \tref{tab:stepfiles}. The times were measured on the lab computer.}
   \label{tab:flowfiles}
-  \footnotesize
-  \begin{tabular}{p{0.4cm}p{2.9cm}p{3.2cm}p{3.2cm}p{2.4cm}}
+  \small
+  \begin{tabular}{>{\raggedright}p{0.9cm}>{\raggedright}p{5.2cm}>{\raggedright\arraybackslash}p{4.2cm}}
     \toprule
-    & Script & Reads & Writes & Time\\
+    Step & Script & Time\\
     \midrule
-    1 & \texttt{scenarios\_\allowbreak v4.py} & -- & \texttt{scenarios\_\allowbreak v4.txt} & --\\
-    2 & \texttt{run\_\allowbreak full\_\allowbreak case.sh} & name of the scenario & \texttt{cases/\allowbreak <name>ws1\_\allowbreak dx0.08} & 15--90~h, 1 core\\
-    3 & \texttt{build\_v4.py} & the case folder & \texttt{data\_v4/\allowbreak <name>.npz} & 1.25--4~h, GPU\\
-    4 & \texttt{build\_v4.py} \texttt{-{}-trans-out} & files of step 3 & \texttt{data\_\allowbreak transitions\_\allowbreak v4/\allowbreak <name>.npz} & minutes\\
-    5 & \texttt{train\_\allowbreak forecast.py} & transition files, scenarios & \texttt{checkpoints/\allowbreak <tag>/\allowbreak member0-4.pth} & 38~min per network\\
-    6 & \texttt{eval\_\allowbreak history\_\allowbreak change.py} & networks, transition files & printed errors & minutes\\
-    7 & \texttt{train\_\allowbreak sensor.py}, \texttt{diagnose\_\allowbreak sensor.py} & transition files, scenarios & \texttt{sensors/\allowbreak checkpoints/\allowbreak <tag>/}, printed errors & see \cref{ch:sensors}\\
+    1 & \texttt{scenarios\_\allowbreak v4.py} & --\\
+    2 & \texttt{run\_\allowbreak full\_\allowbreak case.sh} & 15--90~h on 1 core\\
+    3 & \texttt{build\_v4.py} & 1.25--4~h on the GPU\\
+    4 & \texttt{build\_v4.py} & minutes\\
+    5 & \texttt{train\_\allowbreak forecast.py} & 38~min per network\\
+    6 & \texttt{eval\_\allowbreak history\_\allowbreak change.py} & minutes\\
+    7 & \texttt{train\_\allowbreak sensor.py}, \texttt{diagnose\_\allowbreak sensor.py} & see \cref{ch:sensors}\\
     \bottomrule
   \end{tabular}
 \end{table}
@@ -617,6 +665,7 @@ finished case needs about 2--4~GB. For many scenarios it is best to run one scen
   \cotwo{} diffusivity & $1.6\times10^{-5}$~m\textsuperscript{2}/s\\
   Turbulent Schmidt number & 0.7 (OpenFOAM, real flow), 0.3 (mean flow)\\
   Exhaled air per person & 6~L/min at 40,000~ppm \cotwo{}\\
+  People in every simulation & 20 (the \cotwo{} scales with the number of people)\\
   Outdoor \cotwo{} & 400~ppm\\
   Inlet turbulence & intensity 5\,\%, length scale 0.1~m\\
   Seating area & $3.0\le x\le12.5$~m, $2.0\le y\le7.0$~m, $1.0\le z\le1.2$~m\\
@@ -629,8 +678,8 @@ finished case needs about 2--4~GB. For many scenarios it is best to run one scen
 \begin{itemize}
   \item If an OpenFOAM script stops without a message, it should be started again with \texttt{TRACE=1} in front of the command. The log
         then shows every command with the time and the line.
-  \item A finished scenario gets a file \texttt{done} and is skipped when the script is started again. A stopped run continues
-        where it stopped.
+  \item A finished scenario gets a file \texttt{done} and is skipped when the script is started again. If only the first part
+        (0 to 150~s) is finished, the file \texttt{done150} exists, and only the second part is run again.
   \item The helper \texttt{pipeline.sh} stops with a short message and the command to run first, if OpenFOAM or the Python packages
         are not found, a scenario name or the number of cores is wrong, files of an earlier step are missing, or the name of a model is
         already used.
