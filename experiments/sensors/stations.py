@@ -1,19 +1,23 @@
 """
-Sensor stations in classroom 1-130 and the values we assume about them.
-The positions are assumed (0.3 m in front of the window or door, in the middle). Change them here when the
-real positions are known.
+Sensor stations in classroom 1-130.
+The positions are the ones on the station list of the sensor server website (6 Dec 2026). The window stations
+sit above the windows W2..W7 (W1 and W8 have none). The door stations are announced and not installed yet.
+The values for the distance sensor and the air speed are still assumed (see below).
 """
 from dataclasses import dataclass
 
-ROOM_Y = 9.16
-Z_STATION = 1.6          # m, for now the same height as the forecast plane
-OFFSET = 0.30            # m, distance of a station from the wall
+Z_STATION = 1.6          # m, height of the forecast plane. The model gets the stations at this height.
+Z_MOUNT = 2.8011         # m, real mounting height of the stations (server list). Not used by the model.
 
-# middle of each window on the window wall (W1..W8) and of each door on the door wall
-WINDOW_X = [2.395, 4.415, 5.095, 7.795, 9.805, 10.495, 13.195, 15.215]
-DOOR_X = [2.12, 12.85]
+# real positions (server list): window wall y = 8.136 m, door wall y = 0.7946 m
+WINDOW_Y = 8.136
+DOOR_Y = 0.7946
 
-CLOSED_WINDOWS = [5, 8]  # these windows stay closed and have no station
+# x of the window stations, in the order W2..W7 of the room plan
+WINDOW_X = {2: 4.4116, 3: 5.0951, 4: 7.7933, 5: 9.8080, 6: 10.4987, 7: 13.1970}
+DOOR_X = [2.1228, 12.8514]
+
+CLOSED_WINDOWS = [1, 8]  # no station at these windows
 CLOSED_DOORS = []        # door 2 can also be open, so it gets a station too (use [2] for the 7-station setup)
 
 # distance sensor: a larger distance than this means the window or door is open (assumed)
@@ -40,13 +44,13 @@ class Station:
 
 def all_stations():
     out, i = [], 1
-    for w, x in enumerate(WINDOW_X, 1):
+    for w, x in WINDOW_X.items():
         if w not in CLOSED_WINDOWS:
-            out.append(Station(i, f"S-W{w}", "window", w, x, ROOM_Y - OFFSET))
+            out.append(Station(i, f"S-W{w}", "window", w, x, WINDOW_Y))
             i += 1
     for d, x in enumerate(DOOR_X, 1):
         if d not in CLOSED_DOORS:
-            out.append(Station(i, f"S-D{d}", "door", d, x, OFFSET))
+            out.append(Station(i, f"S-D{d}", "door", d, x, DOOR_Y))
             i += 1
     return out
 
