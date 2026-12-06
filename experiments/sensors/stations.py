@@ -4,6 +4,7 @@ The positions are the ones on the station list of the sensor server website (6 D
 sit above the windows W2..W7 (W1 and W8 have none). The door stations are announced and not installed yet.
 The values for the distance sensor and the air speed are still assumed (see below).
 """
+import os
 from dataclasses import dataclass
 
 Z_STATION = 1.6          # m, height of the forecast plane. The model gets the stations at this height.
@@ -19,6 +20,8 @@ DOOR_X = [2.1228, 12.8514]
 
 CLOSED_WINDOWS = [1, 8]  # no station at these windows
 CLOSED_DOORS = []        # door 2 can also be open, so it gets a station too (use [2] for the 7-station setup)
+if os.environ.get("SENSOR_NO_DOOR2") == "1":      # the 7-station setup (door 2 without a station) for one test
+    CLOSED_DOORS = [2]
 
 # distance sensor: a larger distance than this means the window or door is open (assumed)
 OPEN_ABOVE_MM = 100.0
@@ -91,7 +94,6 @@ def by_name(names):
 
 # Nine stations: the 8 wall stations plus the station in the middle of the seating area. Switched on with the
 # environment variable SENSOR_SEAT=1 (for the synthetic lecture and the chain tests of the nine-station model).
-import os
 if os.environ.get("SENSOR_SEAT") == "1":
     STATIONS = STATIONS + virtual_stations("1")
 
