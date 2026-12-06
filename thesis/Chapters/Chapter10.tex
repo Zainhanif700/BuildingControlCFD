@@ -12,8 +12,8 @@ windows and doors. A neural operator, trained on simulation data, forecasts the 
   \item The method works with OpenFOAM. All steps from the room geometry to the trained model run from scripts.
   \item A \cotwo{} solver on the GPU computes the \cotwo{} for 30~minutes from 10~minutes of airflow. The airflow simulations
         run 2.7 times faster on 4 cores.
-  \item A second model uses only the \cotwo{} at nine sensor stations. It has an error of 4.6\,\%. A warning for the limits of
-        700 and 800~ppm finds 91\,\% and 85\,\% of the events (\cref{ch:sensors}).
+  \item A second model uses only the \cotwo{} at nine sensor stations. It has an error of 4.1\,\%. A warning for the limits of
+        700 and 800~ppm finds 93\,\% and 88\,\% of the events (\cref{ch:sensors}).
   \item A GPU solver for the airflow and training without simulation data were tested. They were not used, because they were
         not faster or not accurate enough (Appendix~\ref{app:alternatives}).
 \end{itemize}
@@ -36,13 +36,13 @@ windows and doors. A neural operator, trained on simulation data, forecasts the 
         0.14\,\% (definition of the paper). So more training scenarios help at first, but from 39 scenarios on the error does
         not get smaller any more (\cref{ch:results}).
   \item \emph{How well can the sensor stations alone forecast the \cotwo{} of the room?} With the nine sensor stations (eight at
-        the windows and doors and one in the seating area), the error is 4.6\,\% in the definition of the paper, in the simulation.
-        With the eight wall stations alone it is 5.8\,\%. The seating area is where the people sit, so its average \cotwo{}
-        matters most. The station in the seating area lowers the error of this average from 27.1 to 11.2~ppm
+        the windows and doors and one in the seating area), the error is 4.1\,\% in the definition of the paper, in the simulation.
+        With the eight wall stations alone it is 5.0\,\%. The seating area is where the people sit, so its average \cotwo{}
+        matters most. The station in the seating area lowers the error of this average from 18.1 to 9.6~ppm
         (\cref{ch:sensors}).
-  \item \emph{How many events does the warning find?} Without a safety margin, the warning finds 91\,\% of the events at 700~ppm
-        and 85\,\% at 800~ppm, with 4 and 0 false alarms. With a margin of 25~ppm it finds 95\,\% and 94\,\% of the events, with
-        18 and 1 false alarms (\cref{ch:sensors}).
+  \item \emph{How many events does the warning find?} Without a safety margin, the warning finds 93\,\% of the events at 700~ppm
+        and 88\,\% at 800~ppm, with 6 and 0 false alarms. With a margin of 25~ppm it finds 97\,\% and 91\,\% of the events, with
+        16 and 2 false alarms (\cref{ch:sensors}).
 \end{enumerate}
 
 \section{Limitations}

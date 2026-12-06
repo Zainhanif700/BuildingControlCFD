@@ -183,24 +183,25 @@ now, which the sensors do not have, so it is only a reference. For comparison, t
 stations alone (\sref{sec:gain}).
 
 \section{Forecast accuracy of the sensor model}
-With the nine stations, the error is 4.5 to 4.7\,\% in the definition of the paper on the three random splits. The error of the
-average \cotwo{} in the seating area is 8.7, 10.7 and 14.3~ppm, where the average level is 538 to 555~ppm. In the strict
-definition (\sref{sec:metrics}), the error over the plane is 24.8 to
-26.3\,\%. The benchmark case study has 29.8\,\% in this definition (\sref{sec:benchmark}). The model with the full map (trained on sets 2 and 3) has
+With the nine stations, the error is 3.9 to 4.2\,\% in the definition of the paper on the three random splits. The error of the
+average \cotwo{} in the seating area is 9.2, 8.5 and 11.0~ppm, where the average level is 537 to 556~ppm. In the strict
+definition (\sref{sec:metrics}), the error over the plane is 22.2 to
+23.5\,\%. The benchmark case study has 29.8\,\% in this definition (\sref{sec:benchmark}). The model with the full map (trained on sets 2 and 3) has
 0.40\,\%. The sensor model has a larger error. It sees only nine points of the room, not the whole map.
 
-\fref{fig:sensorN14} shows the sensor model for the test scenario N14, where the windows W1, W3 and W6 and door~1
-are open. For the \cotwo{}, the model of the third random split only sees the nine stations, which are the stars. The maps at the top
-show the \cotwo{} after 9~minutes. The forecast has the same shape as the simulation, and the difference is at most about 20~ppm.
-The average \cotwo{} in the seating area is forecast with a mean error of 3.5~ppm, against 0.2~ppm for persistence. Over all samples
-of N14, the error is 1.75\,\% in the definition of the paper and 16.95\,\% in the strict definition, lower than the errors of
-the whole test set. The figure was made with 40 people.
+\fref{fig:sensorA19} shows the sensor model for the test scenario A19. Air comes in through the windows W2, W3, W5 and W7 and
+goes out through W4, and door~1 is open. For the \cotwo{}, the model of the third random split only sees the nine stations,
+which are the stars. The maps at the top show the \cotwo{} after 9~minutes. The forecast has the same shape as the simulation.
+The difference is mostly within 20~ppm. The largest differences, about 60 to 70~ppm, are in two patches on the window side
+of the seating area. The average \cotwo{} in the seating area is forecast with a mean error of 3.8~ppm, against 0.9~ppm for
+persistence. Over all samples of A19, the error is 4.88\,\% in the definition of the paper and 24.22\,\% in the strict
+definition, a little higher than the errors of the whole test set. The figure was made with 40 people.
 
 \begin{figure}[htbp]
   \centering
-  \includegraphics[width=\textwidth]{sensor_overview_N14.png}
-  \caption{Sensor model, test scenario N14: forecast of the \cotwo{} in the whole room from the nine stations.}
-  \label{fig:sensorN14}
+  \includegraphics[width=\textwidth]{sensor_overview_A19.png}
+  \caption{Sensor model, test scenario A19: forecast of the \cotwo{} in the whole room from the nine stations.}
+  \label{fig:sensorA19}
 \end{figure}
 
 \tref{tab:compare} puts the numbers next to each other. Both definitions are shown, because the 400~ppm of outdoor
@@ -223,7 +224,7 @@ the plane. The two problems are different, so the comparison is only used for or
     \midrule
     Bian et al., reported in the paper & 10.9\,\% & not given\\
     Bian et al., code run on the lab computer & 11.46\,\% & 29.8\,\%\\
-    Sensor model, nine stations & 4.6\,\% & 25.7\,\%\\
+    Sensor model, nine stations & 4.1\,\% & 22.8\,\%\\
     Whole-map model, scenario sets 2 and 3 & 0.14\,\% & 0.40\,\%\\
     \bottomrule
   \end{tabular}
@@ -237,16 +238,16 @@ the two on the same three random splits, with the same settings.
 
 The eight wall stations sit at the windows and doors, where the air is mostly fresh. They hardly see the middle of the room,
 where the people sit. The new station measures exactly there. It lowers the error of the average \cotwo{} in the seating area
-from 27.1 to 11.2~ppm. The strict error falls from 32.2 to 25.7\,\%.
+from 18.1 to 9.6~ppm. The strict error falls from 27.4 to 22.8\,\%.
 
 The rows of \tref{tab:gain} are four ways to measure the error. The first two are relative errors in percent, in the definition
 of the paper and in the strict definition (\sref{sec:metrics}). The third is the error of the forecast of the average \cotwo{}
 in the seating area, in ppm. The fourth is the same for the whole plane: the error of the forecast of the average \cotwo{} over
 all points of the plane, in ppm.
 
-The warning also gets better (\sref{sec:warning}). At 700~ppm with no margin, the nine stations find 53 of the 58 events with
-4 false alarms. The eight stations find 41 events with 9 false alarms. With a margin of 50~ppm, the nine stations find 56
-events with 34 false alarms, and the eight stations find 53 with 32. The events and the false alarms are counted over the three
+The warning also gets better (\sref{sec:warning}). At 700~ppm with no margin, the nine stations find 54 of the 58 events with
+6 false alarms. The eight stations find 49 events with 9 false alarms. With a margin of 50~ppm, the nine stations find 56
+events with 31 false alarms, and the eight stations find 55 with 36. The events and the false alarms are counted over the three
 splits together. Persistence gives no warning, so it is not in \tref{tab:gainwarn}.
 
 In the tests, the station in the seating area gets the simulated \cotwo{} plus noise, like all other stations.
@@ -261,10 +262,10 @@ In the tests, the station in the seating area gets the simulated \cotwo{} plus n
     \toprule
     Error & Eight stations & Nine stations & Persistence\\
     \midrule
-    Relative error, definition of the paper & 5.8\,\% & 4.6\,\% & 0.7\,\%\\
-    Relative error, strict definition & 32.2\,\% & 25.7\,\% & 2.4\,\%\\
-    Seating area: average \cotwo{} [ppm] & 27.1 & 11.2 & 3.2\\
-    Whole plane: average \cotwo{} [ppm] & 13.0 & 7.6 & 2.8\\
+    Relative error, definition of the paper & 5.0\,\% & 4.1\,\% & 0.7\,\%\\
+    Relative error, strict definition & 27.4\,\% & 22.8\,\% & 2.4\,\%\\
+    Seating area: average \cotwo{} [ppm] & 18.1 & 9.6 & 3.2\\
+    Whole plane: average \cotwo{} [ppm] & 8.6 & 5.8 & 2.8\\
     \bottomrule
   \end{tabular}
 \end{table}
@@ -282,10 +283,10 @@ In the tests, the station in the seating area gets the simulated \cotwo{} plus n
     \cmidrule(lr){4-5}\cmidrule(lr){6-7}
     Limit [ppm] & Margin [ppm] & Events & Eight & Nine & Eight & Nine\\
     \midrule
-    700 & 0 & 58 & 41 & 53 & 9 & 4\\
-    700 & 50 & 58 & 53 & 56 & 32 & 34\\
-    800 & 0 & 33 & 23 & 28 & 0 & 0\\
-    800 & 50 & 33 & 29 & 32 & 3 & 8\\
+    700 & 0 & 58 & 49 & 54 & 9 & 6\\
+    700 & 50 & 58 & 55 & 56 & 36 & 31\\
+    800 & 0 & 33 & 28 & 29 & 0 & 0\\
+    800 & 50 & 33 & 30 & 32 & 4 & 9\\
     \bottomrule
   \end{tabular}
 \end{table}
@@ -307,9 +308,9 @@ and gives more false alarms. Every sample is judged alone, without the samples b
 
 \medskip\noindent\textbf{Test on a selection of samples.}
 \tref{tab:warning} shows the result on three random splits. Every fourth sample of the 16 test scenarios of each split is
-used, which are 528 samples with 58 events at 700~ppm and 33 at 800~ppm. Without a margin, the model finds 53 of the 58
-events at 700~ppm (91\,\%) and 28 of the 33 events at 800~ppm (85\,\%), with 4 and 0 false alarms. A margin of 25~ppm finds
-more events (95\,\% and 94\,\%) at the cost of more false alarms. The best margin depends on the room and on the sensors. It
+used, which are 528 samples with 58 events at 700~ppm and 33 at 800~ppm. Without a margin, the model finds 54 of the 58
+events at 700~ppm (93\,\%) and 29 of the 33 events at 800~ppm (88\,\%), with 6 and 0 false alarms. A margin of 25~ppm finds
+more events (97\,\% and 91\,\%) at the cost of more false alarms. The best margin depends on the room and on the sensors. It
 can be set for each room.
 
 \begin{table}[h]
@@ -321,14 +322,14 @@ can be set for each room.
     \toprule
     Limit [ppm] & Margin [ppm] & Events & Found & Missed & False alarms\\
     \midrule
-    700 & 0 & 58 & 53 & 5 & 4\\
-    700 & 25 & 58 & 55 & 3 & 18\\
-    700 & 50 & 58 & 56 & 2 & 34\\
-    700 & 75 & 58 & 57 & 1 & 58\\
-    800 & 0 & 33 & 28 & 5 & 0\\
-    800 & 25 & 33 & 31 & 2 & 1\\
-    800 & 50 & 33 & 32 & 1 & 8\\
-    800 & 75 & 33 & 32 & 1 & 15\\
+    700 & 0 & 58 & 54 & 4 & 6\\
+    700 & 25 & 58 & 56 & 2 & 16\\
+    700 & 50 & 58 & 56 & 2 & 31\\
+    700 & 75 & 58 & 58 & 0 & 53\\
+    800 & 0 & 33 & 29 & 4 & 0\\
+    800 & 25 & 33 & 30 & 3 & 2\\
+    800 & 50 & 33 & 32 & 1 & 9\\
+    800 & 75 & 33 & 33 & 0 & 13\\
     \bottomrule
   \end{tabular}
 \end{table}
@@ -343,9 +344,9 @@ For each sample, the simulation shows whether the average \cotwo{} in the seatin
 3~minutes. At 700~ppm this is true in 242 samples. These are the events. It is not true in the other 1,870 samples. At 800~ppm
 the numbers are 118 and 1,994. The model should warn in the first group and stay quiet in the second. \tref{tab:rate} shows the
 detection rate, which is the share of the events that the model finds, and the false-alarm rate, which is the share of the
-other samples with a warning. Without a margin, the model finds 86\,\% of the events at 700~ppm and 87\,\% at 800~ppm, with
-less than 1\,\% false alarms. With a margin of 25~ppm, it finds 97\,\% and 94\,\%, and the false alarms rise to 2.5\,\% and
-0.5\,\%.
+other samples with a warning. Without a margin, the model finds 87\,\% of the events at 700~ppm and 89\,\% at 800~ppm, with
+less than 1\,\% false alarms. With a margin of 25~ppm, it finds 98\,\% and 94\,\%, and the false alarms rise to 2.5\,\% and
+0.7\,\%.
 
 \begin{table}[h]
   \centering
@@ -356,39 +357,39 @@ less than 1\,\% false alarms. With a margin of 25~ppm, it finds 97\,\% and 94\,\
     \toprule
     Limit [ppm] & Margin [ppm] & Detection rate [\%] & False-alarm rate [\%]\\
     \midrule
-    700 & 0 & 85.5 & 0.7\\
-    700 & 25 & 97.1 & 2.5\\
-    700 & 50 & 99.2 & 5.9\\
+    700 & 0 & 87.2 & 0.7\\
+    700 & 25 & 97.9 & 2.5\\
+    700 & 50 & 99.6 & 6.0\\
     700 & 75 & 100 & 10.4\\
-    800 & 0 & 87.3 & 0.2\\
-    800 & 25 & 94.1 & 0.5\\
-    800 & 50 & 96.6 & 1.6\\
-    800 & 75 & 97.5 & 3.5\\
+    800 & 0 & 89.0 & 0.1\\
+    800 & 25 & 94.1 & 0.7\\
+    800 & 50 & 96.6 & 1.8\\
+    800 & 75 & 98.3 & 3.6\\
     \bottomrule
   \end{tabular}
 \end{table}
 
-\medskip\noindent\textbf{Test scenarios with W5 and W8 closed, as in the sensor plan.}
-In the real room the windows W5 and W8 stay closed, but many of the hard test scenarios open them. The test scenarios with
-these two windows closed are 8, 11 and 10 of the 16 test scenarios on the three splits. For them, the error is 4.3 to 4.8\,\%
-in the definition of the paper and 15.6 to 21.0\,\% in the strict definition. Without a margin, the warning finds 54 of the
-61 events at 700~ppm (89\,\%) with 4 false alarms, and 28 of the 31 events at 800~ppm (90\,\%) with no false alarm. With a margin
-of 50~ppm it finds 59 of 61 (97\,\%) and 30 of 31 (97\,\%), with 34 and 9 false alarms.
+\medskip\noindent\textbf{Test scenarios with W1 and W8 closed.}
+The windows W1 and W8 have no station, but many of the hard test scenarios open them. The test scenarios with these two
+windows closed are 1, 4 and 4 of the 16 test scenarios on the three splits. For them, the error is 2.0 to 5.1\,\%
+in the definition of the paper and 10.0 to 15.2\,\% in the strict definition. Without a margin, the warning finds all 22
+events at 700~ppm with 1 false alarm, and 11 of the 12 events at 800~ppm (92\,\%) with no false alarm. With a margin
+of 50~ppm it finds 22 of 22 and 12 of 12, with 6 and 5 false alarms.
 
 \medskip\noindent\textbf{Synthetic lecture with a changing number of people.}
-\fref{fig:lectures} shows the synthetic lecture for three test scenarios. The warning uses a margin of 50~ppm. N28 has the
-smallest forecast error, N23 reaches 632~ppm, and N24 is the only scenario in which the \cotwo{} passes 700~ppm. In N28 and N23
-the model gives no warning and no false alarm. In N24 the \cotwo{} reaches 700~ppm after 18.0~minutes, and the warning starts
-after 13.0~minutes, which is 5.0~minutes before. All 25 steps with a real event in the next 3~minutes were found, and 4 steps
-were false alarms. At 800~ppm the \cotwo{} stays below the limit, because the peak is 775~ppm, so the 17 warning steps are
-false alarms. They come from the margin of 50~ppm: the model warns when it forecasts 750~ppm, and the real peak is close to it.
+\fref{fig:lectures} shows the synthetic lecture for three of the four test scenarios that fit the plan. The warning uses a margin
+of 50~ppm. A19 has the smallest forecast error, N19 reaches 486~ppm, and N24 is the only scenario in which the \cotwo{} passes
+700~ppm. In A19 and N19 the model gives no warning and no false alarm. In N24 the \cotwo{} reaches 700~ppm after 18.5~minutes,
+and the warning starts after 13.5~minutes, which is 5.0~minutes before. All 24 steps with a real event in the next 3~minutes
+were found, and 4 steps were false alarms. At 800~ppm the \cotwo{} stays below the limit, because the peak is 769~ppm, so the
+15 warning steps are false alarms. They come from the margin of 50~ppm: the model warns when it forecasts 750~ppm, and the real peak is close to it.
 
 \begin{figure}[p]
   \centering
-  {\small\textbf{Smallest error: scenario N28}}\\[2pt]
-  \includegraphics[width=0.67\textwidth]{lecture_N28.png}\\[8pt]
-  {\small\textbf{Scenario N23}}\\[2pt]
-  \includegraphics[width=0.67\textwidth]{lecture_N23.png}\\[8pt]
+  {\small\textbf{Smallest error: scenario A19}}\\[2pt]
+  \includegraphics[width=0.67\textwidth]{lecture_A19.png}\\[8pt]
+  {\small\textbf{Scenario N19}}\\[2pt]
+  \includegraphics[width=0.67\textwidth]{lecture_N19.png}\\[8pt]
   {\small\textbf{Scenario N24, the only one that reaches 700~ppm}}\\[2pt]
   \includegraphics[width=0.67\textwidth]{lecture_N24.png}
   \caption[Synthetic lecture in three scenarios.]{Synthetic lecture in three test scenarios, nine stations. Black: average \cotwo{} in the
@@ -399,16 +400,16 @@ false alarms. They come from the margin of 50~ppm: the model warns when it forec
   \label{fig:lectures}
 \end{figure}
 
-\tref{tab:lectures} shows the lecture for all nine test scenarios that fit the plan. The peak is the highest value that the
-average \cotwo{} in the seating area reaches in the lecture. In eight of the nine scenarios the \cotwo{} stays below
+\tref{tab:lectures} shows the lecture for all four test scenarios that fit the plan. The peak is the highest value that the
+average \cotwo{} in the seating area reaches in the lecture. In three of the four scenarios the \cotwo{} stays below
 700~ppm, and the model gives no warning. Only N24 reaches 700~ppm, and there the warning comes 5.0~minutes before. The error of
-the forecast is between 8.9 and 31.7~ppm. In N24 it is smaller than the error of persistence, and in N23 it is almost the same.
+the forecast is between 10.6 and 30.2~ppm. In N24 it is smaller than the error of persistence, and in A19 it is almost the same.
 In the other scenarios persistence is better. It uses the true average of the seating area, which the stations do not
 measure.
 
 \begin{table}[h]
   \centering
-  \caption[Lecture in all test scenarios that fit the plan.]{The synthetic lecture in the nine test scenarios that fit
+  \caption[Lecture in all test scenarios that fit the plan.]{The synthetic lecture in the four test scenarios that fit
   the plan (nine stations, margin 50~ppm). Peak is the highest average \cotwo{} in the seating area. The forecast error is the
   error of the forecast of the average \cotwo{} in the seating area over the next 3~minutes. Persistence uses the true average
   now. Lead time is the time between the first warning and the moment when the \cotwo{} reaches 700~ppm; a dash means that it
@@ -422,15 +423,10 @@ measure.
     \cmidrule(lr){3-4}\cmidrule(lr){6-7}
     Scenario & Peak [ppm] & Model & Persistence & Lead time [min] & 700~ppm & 800~ppm\\
     \midrule
-    N14 & 464 & 11.5 & 3.4 & -- & 0 & 0\\
-    N15 & 554 & 31.7 & 10.3 & -- & 0 & 0\\
-    N19 & 494 & 14.5 & 5.9 & -- & 0 & 0\\
-    N20 & 481 & 15.7 & 4.9 & -- & 0 & 0\\
-    N23 & 632 & 17.3 & 17.2 & -- & 0 & 0\\
-    N24 & 775 & 24.3 & 28.3 & 5.0 & 4 & 17\\
-    N27 & 506 & 12.2 & 7.1 & -- & 0 & 0\\
-    N28 & 487 & 8.9 & 5.4 & -- & 0 & 0\\
-    A24 & 539 & 18.7 & 9.5 & -- & 0 & 0\\
+    N19 & 486 & 13.4 & 5.4 & -- & 0 & 0\\
+    N24 & 769 & 20.8 & 26.8 & 5.0 & 4 & 15\\
+    A19 & 548 & 10.6 & 10.5 & -- & 0 & 0\\
+    A24 & 531 & 30.2 & 8.9 & -- & 0 & 0\\
     \bottomrule
   \end{tabular}
 \end{table}
@@ -441,17 +437,17 @@ measure.
 The checks below used the nine stations on the three random splits. The strict error is given for each split.
 
 \medskip\noindent\textbf{People.} The stations do not count people, so a model without the number of people was tested. In the same
-        test, its strict error is 26.0, 25.4 and 23.7\,\%. With the number of people it is 25.6, 25.9 and 24.1\,\%.
+        test, its strict error is 23.3, 22.1 and 22.0\,\%. With the number of people it is 23.0, 22.3 and 21.6\,\%.
         The model works without it.
 
 \medskip\noindent\textbf{Direction of the air.} A speed sensor measures how fast the air moves, but not whether it flows into the room
-        or out of it. So a model that gets only the speed was tested. An outlet window then looks like an inlet window. The strict error is 25.0, 25.9
-        and 24.4\,\%, as before.
+        or out of it. So a model that gets only the speed was tested. An outlet window then looks like an inlet window. The strict error is 22.9, 21.8
+        and 21.8\,\%, as before.
 
 \medskip\noindent\textbf{Wrong window speeds.} The window speeds were multiplied by 0.5, 0.75, 1.5 and 2, and the model was not trained
-        again. With the true speeds, the strict error is 24.8 to 26.3\,\%. With the changed speeds it moves by at most 1.5
-        percentage points. With doubled speeds it is 26.9\,\% at most. In the definition of the paper it stays between 4.5
-        and 4.8\,\%. So an unknown size of the window opening does not break the forecast.
+        again. With the true speeds, the strict error is 22.2 to 23.5\,\%. With the changed speeds it moves by at most 1.0
+        percentage point. With doubled speeds it is 24.5\,\% at most. In the definition of the paper it stays between 3.9
+        and 4.3\,\%. So an unknown size of the window opening does not break the forecast.
 
 \medskip\noindent\textbf{The whole chain.} The path that real data takes was tested: a sensor file in the format of the server, then the
         reader, the mapper, the model and the forecast. The strict error is within one percentage point of the error when the

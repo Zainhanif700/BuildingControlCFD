@@ -364,20 +364,44 @@ the \cotwo{} of another scenario.
 
 \medskip\noindent\textbf{Other places for the station in the seating area.}
 Besides the middle of the seating area, the station was also placed on the door side, on the window side, at the back and on the
-blackboard side of the seating area (eight wall stations and one virtual station, first test split). The strict error was 28.8\,\%
-for the middle, 29.8\,\% for the door side, 30.2\,\% for the window side and 30.4\,\% for the back. So the place mattered little.
-The blackboard side gave no gain. The \cotwo{} there follows the average of the seating area poorly. Over all 68 scenarios, the
+blackboard side of the seating area (eight wall stations and one virtual station, first test split). The strict error was 29.2\,\%
+for the middle, 30.0\,\% for the back, 31.1\,\% for the door side and 31.5\,\% for the window side. So the place mattered little.
+The blackboard side gave no gain (39.2\,\%, against 38.3\,\% with the eight wall stations alone). The \cotwo{} there follows the average of the seating area poorly. Over all 68 scenarios, the
 squared correlation with the seating average is 0.35, against 0.76 to 0.87 at the other four places. The middle was kept.
 
 \medskip\noindent\textbf{A grid of 16 virtual stations.}
-On the first test split in the earlier setting, a grid of 16 virtual stations in the seating area lowered the error to 3.6\,\% in the
-definition of the paper and 3.5~ppm for the seating-area average. The eight wall stations had 6.3\,\% and 26.5~ppm in the same
-setting. A grid of 16 stations is not planned for the room.
+On the first test split, a grid of 16 virtual stations in the seating area lowered the error to 3.7\,\% in the
+definition of the paper and 4.3~ppm for the seating-area average. The eight wall stations had 6.0\,\% and 28.0~ppm on the same
+split. A grid of 16 stations is not planned for the room.
 
 \medskip\noindent\textbf{Warning rule based on the ensemble spread.}
 Another rule was tried instead of the margin. It looks at how much the networks of the ensemble disagree. It warns when the
-forecast plus 1.5 times this spread reaches the limit. With the eight wall stations, at 700~ppm and 87\,\% of the events found, it
-had 2.6\,\% false alarms instead of 3.4\,\% with the margin. In all other cases, it was not better.
+forecast plus $k$ times this spread reaches the limit. \tref{tab:spreadrule} compares it with the margin rule for the eight wall
+stations on the three random test splits together. For each rule, the table shows the setting with the fewest false alarms that
+still finds at least 85\,\% or 90\,\% of the events.
+\begin{table}[h]
+  \centering
+  \caption[Margin rule and spread rule.]{Margin rule and spread rule, eight wall stations, three random test splits together.
+  The aim is the share of the events that the rule has to find at least.}
+  \label{tab:spreadrule}
+  \small
+  \begin{tabular}{rrlrrr}
+    \toprule
+    Limit [ppm] & Aim [\%] & Rule & Setting & Found [\%] & False alarms\\
+    \midrule
+    700 & 85 & Margin & 10~ppm & 89.7 & 37\\
+    700 & 85 & Spread & $k = 0.5$ & 86.8 & 30\\
+    700 & 90 & Margin & 20~ppm & 94.2 & 52\\
+    700 & 90 & Spread & $k = 1$ & 90.5 & 39\\
+    800 & 85 & Margin & 30~ppm & 87.3 & 13\\
+    800 & 85 & Spread & $k = 1.5$ & 88.1 & 10\\
+    800 & 90 & Margin & 50~ppm & 92.4 & 30\\
+    800 & 90 & Spread & $k = 4$ & 92.4 & 46\\
+    \bottomrule
+  \end{tabular}
+\end{table}
+The spread rule has fewer false alarms in three of the four cases. At 800~ppm with an aim of 90\,\%, it has more (46 against
+30).
 
 \enlargethispage{2\baselineskip}
 \medskip\noindent\textbf{Parallel runs of OpenFOAM.}
