@@ -24,12 +24,34 @@ the reading) between 400 and 1000~ppm \citep{sensirion2023}.
   \end{tabular}
 \end{table}
 
-According to the plan, six of the eight windows (W1, W2, W3, W4, W6 and W7) and both doors get a station. These eight wall
-stations measure \cotwo{}, temperature, humidity, air speed and distance. The windows W5 and W8 stay closed. Each wall
-station stands 0.3~m in front of the middle of its window or door, at a height of 1.6~m, and points at it. The ninth station
+Six of the eight windows (W2 to W7) and both doors get a station. The windows W1 and W8 have no station. These eight wall
+stations measure \cotwo{}, temperature, humidity, air speed and distance. \tref{tab:stationpos} gives their positions, which
+are taken from the station list of the sensor server. The window stations are 1.02~m in front of the window wall, and the
+door stations are 0.79~m in front of the door wall. All wall stations are mounted at a height of 2.80~m. The ninth station
 stands in the seating area, in the middle of the room, next to the projector. It measures \cotwo{}, temperature and humidity.
 It belongs to an older system, but its data can be read in the same way. \fref{fig:stations} shows the nine stations. All
 stations send their values to a server, which stores them in a database together with the position of each station in the room.
+
+\begin{table}[h]
+  \centering
+  \caption{Positions of the wall stations in the coordinates of the room plan (station list of the sensor server).}
+  \label{tab:stationpos}
+  \small
+  \begin{tabular}{llrr}
+    \toprule
+    Station & At & $x$ [m] & $y$ [m]\\
+    \midrule
+    S-W2 & window W2 & 4.41 & 8.14\\
+    S-W3 & window W3 & 5.10 & 8.14\\
+    S-W4 & window W4 & 7.79 & 8.14\\
+    S-W5 & window W5 & 9.81 & 8.14\\
+    S-W6 & window W6 & 10.50 & 8.14\\
+    S-W7 & window W7 & 13.20 & 8.14\\
+    S-D1 & door 1 & 2.12 & 0.79\\
+    S-D2 & door 2 & 12.85 & 0.79\\
+    \bottomrule
+  \end{tabular}
+\end{table}
 
 \begin{figure}[h]
   \centering

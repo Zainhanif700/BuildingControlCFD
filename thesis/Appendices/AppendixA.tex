@@ -409,7 +409,8 @@ The sensor model is described in \cref{ch:sensors}. It forecasts the whole room 
 stations and the station in the seating area. It is trained on the \emph{same} transition files as the model of sets 2 and 3. The
 simulated CO$_2$ at the station positions takes the place of the sensor values. The files have these tasks:
 \begin{itemize}
-  \item \texttt{stations.py}: the 8 wall stations (6 windows, 2 doors) with their assumed positions. It also defines sets of
+  \item \texttt{stations.py}: the 8 wall stations (at the windows W2 to W7 and at the 2 doors) with their positions from the station
+        list of the sensor server (\tref{tab:stationpos}). It also defines sets of
         virtual stations in the seating area. The number in the training option \texttt{-{}-virtual} chooses the set.
         \texttt{-{}-virtual 1} adds one station in the middle of the seating area.
   \item \texttt{synthetic.py}: makes a sensor file with noise from one simulation file. The file has the format of the sensor server.

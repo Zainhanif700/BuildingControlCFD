@@ -62,9 +62,9 @@ Scenario set 3 has 40 scenarios, 10 for each of the four combinations of the two
 before (\sref{sec:simsettings}), and the airflow of the first 150~s is saved every second (\cref{ch:dataset}). The model is
 also told which windows and doors are open.
 
-According to the plan, six windows (W1, W2, W3, W4, W6 and W7) and both doors get a station, and the windows W5 and W8 stay
-closed. Six of the 40 scenarios of set 3 have exactly these two windows closed, and all 28 scenarios of set 2 fit this plan
-as well (with door~2 closed). The results of the model trained on scenario sets 2 and 3 are in \cref{ch:results}.
+The sensor stations stand at the windows W2 to W7 and at both doors. The windows W1 and W8 have no station. In 3 of the 40
+scenarios of set 3 and in 10 of the 28 scenarios of set 2, the windows W1 and W8 are closed. In these scenarios every open
+window has a station. The results of the model trained on scenario sets 2 and 3 are in \cref{ch:results}.
 
 \section{Settings of the OpenFOAM simulations}
 \label{sec:simsettings}
