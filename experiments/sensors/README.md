@@ -1,12 +1,12 @@
 # Sensor code (classroom 1-130)
 
-Code for the forecast with the real sensor stations (CO2 at 8 stations: 6 windows and both doors). Everything here
-runs on simulated data; the real stations are not delivering data yet.
+Code for the forecast with the real sensor stations (CO2 at 8 stations: the windows W2 to W7 and both doors; W1 and W8
+have no station). Everything here runs on simulated sensor data in the format of the sensor server.
 
 ## Files
 | File | What it does |
 |---|---|
-| `stations.py` | The 8 stations (names, assumed positions 0.3 m from the wall), which windows stay closed, and the virtual stations used for the "what if a sensor stood in the middle" tests. |
+| `stations.py` | The 8 stations (names and the positions from the station list of the sensor server), the windows without a station (W1, W8), and the virtual stations used for the "what if a sensor stood in the middle" tests. |
 | `synthetic.py` | Makes sensor data in the format of the sensor server from one simulation file (with noise). |
 | `readers.py` | Reads sensor data: server CSV export, old CSV dump, database (the database reader is not tested). |
 | `mapper.py` | Turns sensor records into the model input: 12 CO2 values per station (6 min), window speeds, door states. |

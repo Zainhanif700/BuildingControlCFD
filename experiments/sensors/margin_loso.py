@@ -3,7 +3,9 @@ A fairer choice of the warning margin: leave one split out.
 Reads the diagnosis files of the three random splits (~/diagm_st_chk_<kind><split>.txt, made by run_diag_margins.sh).
 For every split the margin is chosen on the OTHER two splits (the smallest margin that finds at least TARGET of the real
 events there), then found / missed / false alarms are counted on the left-out split with that margin.
-Usage: python margin_loso.py [directory with the diagm files, default ~]   (kind d = default, ps = tuned + physics)
+Usage: python margin_loso.py [directory with the diagnosis files, default ~] [file name start, default diagm_st_chk_]
+(kind d = default, ps = tuned + physics; for the files diag_st_chk_d1.txt, ... of the series of 6 Dec 2026 use the
+second argument diag_st_chk_)
 """
 import os
 import re
@@ -11,6 +13,7 @@ import sys
 
 TARGET = 0.85                       # share of the real events the margin has to find on the two choosing splits
 HOME = os.path.expanduser(sys.argv[1] if len(sys.argv) > 1 else "~")
+PREFIX = sys.argv[2] if len(sys.argv) > 2 else "diagm_st_chk_"
 ROW = re.compile(r"^\s+(\d+)\s+(\d+)\s+(\d+)\s+(\d+)\s+(\d+)\s+(\d+)\s*$")
 
 
@@ -29,7 +32,7 @@ def read(path):
 
 
 for kind, name in (("d", "default"), ("ps", "tuned + physics")):
-    splits = [read(os.path.join(HOME, f"diagm_st_chk_{kind}{s}.txt")) for s in (1, 2, 3)]
+    splits = [read(os.path.join(HOME, f"{PREFIX}{kind}{s}.txt")) for s in (1, 2, 3)]
     print(f"== {name}: margin chosen on two splits, counted on the third")
     for lim in (700, 800):
         margins = sorted({m for (l, m) in splits[0] if l == lim})
