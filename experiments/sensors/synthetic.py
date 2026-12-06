@@ -53,10 +53,12 @@ def station_rows(data_file, people=20, z=st.Z_STATION, noise=st.CO2_NOISE_PPM, s
             # the air speed sensor gives the size of the speed, not the direction. An outlet window of the simulation
             # (value -1) gets the size 1, like the model uses it. A closed window gives no speed.
             speed = abs(V[s.number - 1]) if is_open else None
-        else:
+        elif s.kind == "door":
             is_open = doors[s.number - 1] > 0
             speed = None
-        dist = st.DIST_OPEN_MM if is_open else st.DIST_CLOSED_MM
+        else:                      # the station in the seating area measures only CO2
+            is_open, speed = None, None
+        dist = None if is_open is None else (st.DIST_OPEN_MM if is_open else st.DIST_CLOSED_MM)
         for k in range(len(t)):
             rows.append({
                 "time": (start + timedelta(seconds=float(t[k]))).isoformat(),
@@ -65,7 +67,7 @@ def station_rows(data_file, people=20, z=st.Z_STATION, noise=st.CO2_NOISE_PPM, s
                 "scd41_temperature": "",
                 "scd41_humidity": "",
                 "pav1015v_velocity": "" if speed is None else int(round(speed * FIX)),
-                "vl53l1x_distance": int(round(dist * FIX)),
+                "vl53l1x_distance": "" if dist is None else int(round(dist * FIX)),
                 "battery_voltage": 3700 * FIX,
             })
     rows.sort(key=lambda r: (r["time"], r["station_id"]))

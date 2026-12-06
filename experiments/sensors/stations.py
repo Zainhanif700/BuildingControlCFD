@@ -88,6 +88,13 @@ def by_name(names):
         pool.update({s.name: s for s in virtual_stations(n)})
     return [pool[name] for name in names]
 
+
+# Nine stations: the 8 wall stations plus the station in the middle of the seating area. Switched on with the
+# environment variable SENSOR_SEAT=1 (for the synthetic lecture and the chain tests of the nine-station model).
+import os
+if os.environ.get("SENSOR_SEAT") == "1":
+    STATIONS = STATIONS + virtual_stations("1")
+
 if __name__ == "__main__":
     for s in STATIONS:
         print(f"{s.id}  {s.name:5s} {s.kind:6s} {s.number}  x = {s.x:5.2f}  y = {s.y:4.2f}  z = {s.z:.2f}")
