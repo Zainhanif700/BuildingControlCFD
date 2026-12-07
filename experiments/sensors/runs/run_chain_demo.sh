@@ -4,7 +4,7 @@
 # 1. Trains a sensor model that fits the real sensors: direction-blind (a speed sensor gives only the size of the speed),
 #    on the DIRECT data (the room starts with clean air, like the synthetic sensor file), 8 real stations,
 #    5000 steps, 3 members.
-# 2. Runs demo_chain.py on the test scenarios (only those that fit the plan: W5 and W8 closed), 45 people.
+# 2. Runs demo_chain.py on the test scenarios (only those that fit the plan: W1 and W8 closed), 45 people.
 # Usage: bash runs/run_chain_demo.sh <direct data dir, e.g. data_v4> <scenario file>        Result: ~/chain_demo.txt
 set -u
 DATA="${1:?usage: bash run_chain_demo.sh <direct data dir> <scenario file>}"

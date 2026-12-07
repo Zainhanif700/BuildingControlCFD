@@ -33,6 +33,8 @@ def model_inputs(records, t_end, people):
                 raise ValueError(f"station {s.name}: no value near {g:.0f} s")
             hist[i, k] = recs[j]["co2"] - st.CO2_OUTDOOR
 
+        if s.kind not in ("window", "door"):      # station in the seating area: CO2 only
+            continue
         last = recs[int(np.searchsorted(times, t_end + 1e-6)) - 1]
         is_open = last["distance"] is not None and last["distance"] > st.OPEN_ABOVE_MM
         if s.kind == "window":

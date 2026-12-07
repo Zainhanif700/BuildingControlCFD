@@ -17,7 +17,7 @@ import mapper
 from sensor_model import SensorForecastGNOT, SensorPlaneData
 from forecast import nll, evaluate
 
-V_TRUE = np.array([0.5, 0, 1.0, 0, 0, 0.8, 0, 0], np.float32)     # W1, W3, W6 open
+V_TRUE = np.array([0, 0.5, 1.0, 0, 0, 0.8, 0, 0], np.float32)     # W2, W3, W6 open (W1 and W8 have no station)
 DOORS_TRUE = np.array([1, 0], np.float32)
 
 
