@@ -19,7 +19,7 @@ import torch
 import stations as st
 from sensor_model import SensorForecastGNOT, SensorPlaneData
 import common
-from forecast import predict_full
+from forecast import predict_full, T_OUT
 from train_forecast import split
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -185,6 +185,9 @@ def load_members(tag, dev):
     models, ck = [], None
     for p in paths:
         ck = torch.load(p, map_location=dev)
+        t_out = ck.get("t_out", 6)          # models from before the setting existed forecast 6 steps (3 min)
+        assert t_out == T_OUT, (f"the model {tag} forecasts {t_out} steps of 30 s ({t_out * 0.5:g} min), this run uses {T_OUT}: "
+                                f"set SENSOR_T_OUT={t_out}")
         m = SensorForecastGNOT(d=ck["d"], layers=ck["layers"], c_scale=ck["c_scale"],
                                anchor=ck.get("anchor", False), blind=ck.get("blind", False),
                                hist_len=ck.get("hist", 12), people_blind=ck.get("people_blind", False),

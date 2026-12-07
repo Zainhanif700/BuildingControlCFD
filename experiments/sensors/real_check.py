@@ -40,10 +40,9 @@ import stations as st
 import readers
 import mapper
 from diagnose_sensor import load_members
-from demo_chain import forecast
+from demo_chain import forecast, T_OUT      # T_OUT: number of 30 s steps that are forecast (6 = 3 min; SENSOR_T_OUT sets it)
 
 OFF = st.CO2_OUTDOOR
-T_OUT = 6
 MAX_MISSING = 3
 
 
@@ -232,9 +231,11 @@ def main():
         cands = [(n, d) for n in a.auto_people for d in a.auto_doors]
         ospeed = a.open_speed[0]
 
-        def mean_err(fc, truth):
+        def mean_err(fc, truth, kmax):
+            """error of the past forecast over the steps that are already in the past now (kmax steps: the forecast was made
+            `back` seconds ago; with a horizon longer than that, later steps would use readings from the future)"""
             e = []
-            for k in range(T_OUT):
+            for k in range(min(T_OUT, kmax)):
                 v = ~np.isnan(truth[:, k])
                 if v.any():
                     e.append(abs(fc[v, k].mean() - truth[v, k].mean()))
@@ -260,7 +261,7 @@ def main():
                 tp = round(t - back, 3)
                 if tp in by_t:
                     for c in cands:
-                        e = mean_err(cf[tp][c], by_t[tp]["truth"])
+                        e = mean_err(cf[tp][c], by_t[tp]["truth"], int(round(back / 30.0)))
                         score[c] += 0.0 if np.isnan(e) else e
                     used += 1
             best = min(cands, key=lambda c: score[c]) if used else last
@@ -313,7 +314,7 @@ def main():
     print(f"{len(times_all)} forecast times between {a.t_from} and {a.t_to} UTC ({skipped} without enough data), {len(models)} members, "
           f"open if distance < {a.open_below:g} mm")
     print(f"  with a window that counts as open: {n_open}; with at least one station missing: {n_gap}")
-    print("  all error values: mean absolute error [ppm] over the next 3 min at the stations with a reading")
+    print(f"  all error values: mean absolute error [ppm] over the next {T_OUT / 2:g} min at the stations with a reading")
     print("  mode   open-speed  people  doors   |  times with an open window         |  all times")
     print("                                     |  n    model  persistence  trend [ppm]  |  n    model  persistence  trend [ppm]")
     combos = sorted({(r["mode"], r["ospeed"], r["people"], r["doors"]) for r in results})
@@ -328,7 +329,7 @@ def main():
                          f"  {np.mean([r['trend'] for r in x]):6.1f}" if x else "   0      --         --      --")
         print(f"  {mode:5s}  {ospeed:9g}  {pl(people):>6s}  {dtext:5s}   |  {fmt(so)}  |  {fmt(sel)}")
 
-    print("\n  error of the MEAN over the stations (station offsets do not count): mean absolute error [ppm] over the next 3 min")
+    print(f"\n  error of the MEAN over the stations (station offsets do not count): mean absolute error [ppm] over the next {T_OUT / 2:g} min")
     print("  mode   open-speed  people  doors   |  times with an open window         |  all times")
     for mode, ospeed, people, dtext in combos:
         sel = [r for r in results if (r["mode"], r["ospeed"], r["people"], r["doors"]) == (mode, ospeed, people, dtext)]
@@ -379,7 +380,7 @@ def main():
         return len(runs["real"]), sum(1 for _, w in runs["real"] if w), len(runs["fa"]), longest
 
     base_sel = [r for r in results if (r["mode"], r["ospeed"], r["people"], r["doors"]) == combos[0] and r["mode"] == "drop"]
-    print("\nwarning: the station mean passes the limit within 3 min. Each cell: found of real cases / false alarms.")
+    print(f"\nwarning: the station mean passes the limit within {T_OUT / 2:g} min. Each cell: found of real cases / false alarms.")
     print("  'all' counts every forecast time; 'now below' only the times where the mean is below the limit at the forecast time.")
     for limit in LIMITS:
         nr = warn_counts(base_sel, lambda r: -1e9, limit, 0.0, False)[0]
@@ -432,9 +433,10 @@ def main():
         tt, cc = by[s.id]["t"], by[s.id]["c"]
         k = (tt >= t0 - 360) & (tt <= t1 + 200)
         ax.plot((tt[k] - t0) / 60, cc[k], lw=0.9, label=s.name)
-    ax.plot([(r["t"] - t0 + 180) / 60 for r in sel], [OFF + r["fc3"] for r in sel], "k-", lw=2.2,
-            label=f"model, +3 min (mean of stations; {mode}, open speed {ospeed:g}, {pl(people)} people, doors {dtext})")
-    ax.plot([(r["t"] - t0 + 180) / 60 for r in sel], [OFF + r["now"] for r in sel], "k:", lw=1.6, label="persistence, +3 min")
+    ax.plot([(r["t"] - t0 + 30 * T_OUT) / 60 for r in sel], [OFF + r["fc3"] for r in sel], "k-", lw=2.2,
+            label=f"model, +{T_OUT / 2:g} min (mean of stations; {mode}, open speed {ospeed:g}, {pl(people)} people, doors {dtext})")
+    ax.plot([(r["t"] - t0 + 30 * T_OUT) / 60 for r in sel], [OFF + r["now"] for r in sel], "k:", lw=1.6,
+            label=f"persistence, +{T_OUT / 2:g} min")
     for r in sel:
         if r["open"]:
             ax.axvline((r["t"] - t0) / 60, color="grey", alpha=0.15, lw=3)

@@ -43,7 +43,7 @@ def summary(files):
     for f in files:
         z = np.load(f)
         days[os.path.basename(f)] = {"station": z["station"], **{n: z["err_" + n.replace(" ", "_")] for n in NAMES}}
-    print("mean absolute error [ppm] of the CO2 at the hidden station over the next 3 min (offsets between the stations removed)")
+    print(f"mean absolute error [ppm] of the CO2 at the hidden station over the next {T_OUT / 2:g} min (offsets between the stations removed)")
     print(f"{'day':16s} {'samples':>8s} " + " ".join(f"{n:>16s}" for n in NAMES))
     pooled = {n: [] for n in NAMES}
     by_station = {}
@@ -141,9 +141,10 @@ def main():
             rows[round(float(t), 3)] = {"base": base, "truth": truth, "fcs": fcs,
                                         "own": interp(by[h.id]["t"], by[h.id]["c"], t) - OFF}
 
-        def station_mean_err(fc5, truth5):
+        def station_mean_err(fc5, truth5, kmax):
+            """only the steps that are already in the past now (see real_check.py: no readings from the future)"""
             e = []
-            for k in range(T_OUT):
+            for k in range(min(T_OUT, kmax)):
                 v = ~np.isnan(truth5[:, k])
                 if v.any():
                     e.append(abs(fc5[v, k].mean() - truth5[v, k].mean()))
@@ -160,7 +161,7 @@ def main():
                 tp = round(tk - back, 3)
                 if tp in rows:
                     for c in cands:
-                        e = station_mean_err(rows[tp]["fcs"][c][:-1], rows[tp]["truth"][:-1])
+                        e = station_mean_err(rows[tp]["fcs"][c][:-1], rows[tp]["truth"][:-1], int(round(back / 30.0)))
                         score[c] += 0.0 if np.isnan(e) else e
                     used += 1
             best = min(cands, key=lambda c: score[c]) if used else last

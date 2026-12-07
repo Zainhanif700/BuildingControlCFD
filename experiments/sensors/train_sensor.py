@@ -12,7 +12,7 @@ import torch
 
 import stations as st
 from sensor_model import SensorForecastGNOT, SensorPlaneData
-from forecast import nll, evaluate
+from forecast import nll, evaluate, T_OUT
 from train_forecast import split, c_scale_of
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -78,7 +78,7 @@ def train_one(k, tr, te, a, dev, c_scale):
     torch.save({"state": model.state_dict(), "c_scale": c_scale, "d": a.d, "layers": a.layers,
                 "stations": a.stations, "noise": a.noise, "anchor": a.anchor,
                 "blind": a.blind, "hist": a.hist, "t0_min": a.t0_min, "people_blind": a.people_blind,
-                "physics": a.physics, "direction_blind": a.direction_blind},
+                "physics": a.physics, "direction_blind": a.direction_blind, "t_out": T_OUT},
                os.path.join(a.out, f"member{k}.pth"))
     model.eval()
     return model

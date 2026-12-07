@@ -2,6 +2,7 @@
 The CO2 forecast model (GNOT-style, as in Bian & Shi 2025): last 6 min of CO2 on a plane -> next 3 min, plus data loading and the l2 error.
 """
 import math
+import os
 
 import numpy as np
 import torch
@@ -11,7 +12,11 @@ import common
 from gnot_model import FourierFeatures, WINDOW_CENTERS, DOOR_CENTERS, ROOM_CENTER
 from point_sampler import ROOM_X, ROOM_Y, ROOM_Z, V_MAX
 
-H_IN, T_OUT, DT = 12, 6, 30.0
+H_IN, DT = 12, 30.0
+# number of 30 s steps that are forecast: 6 = 3 min (the thesis models). SENSOR_T_OUT=12 gives 6 min, 20 gives 10 min. The runs have
+# 61 frames (30 min), so up to about 40 steps fit. A model has to be trained and tested with the same value.
+T_OUT = int(os.environ.get("SENSOR_T_OUT", "6"))
+assert 1 <= T_OUT <= 40, f"SENSOR_T_OUT={T_OUT}: use a number of 30 s steps between 1 and 40"
 N_MAX_FC = 80.0
 N_HIST_TOKENS = 900
 TAU_CAP = 12      # time since the last window change in maps (30 s each); from 6 min on the history lies after the change

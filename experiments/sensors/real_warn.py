@@ -25,10 +25,13 @@ warning is at least --min-found (default 100 %), and among those the fewest fals
 It is chosen on the same samples it is scored on, so the numbers are optimistic (fair between the rules, not as a forecast).
 --fixed-margin M uses the same margin M for every rule instead.
 
-Lead time: for a real event, the time from the first warning to the moment the mean reaches the limit. It is at most 180 s,
-because a real case is defined as "reaches the limit within 3 min".
---tolerance-min W (default 3): a warning counts as false only if the limit is NOT reached within the next W minutes. With W = 10
-a warning 5 min before a real rise is not false. The real events (and the lead time) are always the 3 min cases.
+Horizon: the number of forecast steps is read from the files (6 steps = 3 min; 12 = 6 min; 20 = 10 min). Everything below that says
+"3 min" means this horizon.
+Lead time: for a real event, the time from the first warning to the moment the mean reaches the limit. It is at most the horizon
+(180 s for 3 min), because a real case is defined as "reaches the limit within the horizon".
+--tolerance-min W (default: the horizon): a warning counts as false only if the limit is NOT reached within the next W minutes. With
+W = 10 and a 3 min horizon a warning 5 min before a real rise is not false. The real events (and the lead time) are always the
+cases within the horizon.
 
 Usage: python real_warn.py day1.npz day2.npz ...    [--min-found 1.0] [--step 30] [--fixed-margin 25] [--tolerance-min 10]
 """
@@ -77,6 +80,7 @@ def load(path):
             d["exact"] = False
         d["real_max"] = np.nanmax(d["tm"], 1)
     d["s_both"] = np.minimum(d["s_model"], d["s_trend"])
+    d["hmin"] = d["tm"].shape[1] * FC_STEP / 60.0        # forecast horizon [min]
     d["name"] = path
     return d
 
@@ -139,7 +143,7 @@ def count(d, spec, limit, margin, step, tolerance):
         raw = raw & (d["rise"] >= gate)
     warn = hold(in_a_row(raw, t, n_row, step), t, hold_checks, step)
     is_real = valid & (d["real_max"] >= limit)
-    reach = is_real if tolerance <= 3.0 else reach_within(d, limit, tolerance)
+    reach = is_real if tolerance <= d["hmin"] + 1e-9 else reach_within(d, limit, tolerance)
     hit = d["tm"] >= limit
     first = np.where(hit.any(1), hit.argmax(1), 0)
     runs = {"real": [], "fa": []}
@@ -178,14 +182,20 @@ def main():
     ap.add_argument("--step", type=float, default=30.0, help="time between two forecast times [s]")
     ap.add_argument("--min-found", type=float, default=1.0, help="share of the real events that must get a warning (0-1)")
     ap.add_argument("--fixed-margin", type=float, default=None, help="use this margin [ppm] for every rule")
-    ap.add_argument("--tolerance-min", type=float, default=3.0,
-                    help="a warning is false only if the limit is not reached within this many minutes (default 3)")
+    ap.add_argument("--tolerance-min", type=float, default=None,
+                    help="a warning is false only if the limit is not reached within this many minutes (default: the horizon)")
     ap.add_argument("--sweep", action="store_true",
                     help="instead of the best margin: for trend, model, average and both, every margin from -20 to 100 ppm (steps of 10) "
                          "with found events, false episodes and lead time (the trade-off)")
     ap.add_argument("--sweep-limits", type=float, nargs="+", default=[800.0])
     a = ap.parse_args()
     days = [load(f) for f in a.files]
+    hs = {d["hmin"] for d in days}
+    assert len(hs) == 1, f"the files have different forecast horizons (minutes): {sorted(hs)}"
+    hmin = hs.pop()
+    if a.tolerance_min is None:
+        a.tolerance_min = hmin
+    print(f"forecast horizon of the files: {hmin:g} min")
     h2 = int(round(120.0 / a.step))
     if a.sweep:
         print(f"{len(days)} days: " + ", ".join(d["name"].replace("\\", "/").split("/")[-1] for d in days))
@@ -193,7 +203,8 @@ def main():
             print("WARNING: old .npz files, the numbers are approximate. Run run_real_correct.sh again.")
         print("every margin on the same samples (no choice): a larger margin warns earlier and more often.")
         print("false episodes = separate stretches of warnings where the limit is not reached within "
-              f"{a.tolerance_min:g} min. lead = time from the first warning of a found event to the moment the limit is reached (max 180 s).")
+              f"{a.tolerance_min:g} min. lead = time from the first warning of a found event to the moment the limit is reached "
+              f"(max {hmin * 60:g} s).")
         for limit in a.sweep_limits:
             print(f"\nlimit {limit:g} ppm")
             print(f"  {'rule':10s} {'margin':>7s} {'events':>7s} {'found':>6s} {'false episodes':>15s} {'longest [min]':>14s} "
@@ -219,10 +230,10 @@ def main():
         print("WARNING: old .npz files (made before the values of the warning test were saved): the numbers are approximate and do "
               "not match real_check.py. Run run_real_correct.sh again.")
     print("events = separate real events (checks that follow each other are one event); false episodes = separate stretches of "
-          "warnings where the limit is not reached within " + (f"{a.tolerance_min:g} min." if a.tolerance_min > 3 else "3 min."))
+          f"warnings where the limit is not reached within {a.tolerance_min:g} min. A real case reaches the limit within {hmin:g} min.")
     print("margin chosen on the same samples (optimistic, fair between the rules)." if a.fixed_margin is None
           else f"fixed margin {a.fixed_margin:g} ppm for every rule.")
-    print("lead time = time from the first warning of a found event to the moment the mean reaches the limit (at most 180 s).")
+    print(f"lead time = time from the first warning of a found event to the moment the mean reaches the limit (at most {hmin * 60:g} s).")
     sums = {name: {"ev": 0, "found": 0, "fae": 0, "leads": []} for name, _ in rules}
     for limit in LIMITS:
         print(f"\nlimit {limit:g} ppm")
