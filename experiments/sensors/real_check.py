@@ -76,6 +76,9 @@ def main():
     ap.add_argument("--room", type=int, default=1)
     ap.add_argument("--device", default="cuda" if torch.cuda.is_available() else "cpu")
     ap.add_argument("--out", default="real_check.png")
+    ap.add_argument("--save-rows", default=None,
+                    help="save the forecasts of the first setting (mode drop, first open-speed, people and doors) as .npz "
+                         "for real_correct.py")
     a = ap.parse_args()
 
     dev = torch.device(a.device)
@@ -189,12 +192,15 @@ def main():
                         ok = ~np.isnan(row["truth"])
                         # error of the MEAN over the stations (per step, over the stations that have a reading)
                         em, ep, et = [], [], []
+                        fo, po, tro, tto = (np.full(T_OUT, np.nan) for _ in range(4))      # per step, for real_correct.py
                         for k in range(T_OUT):
                             v = ok[:, k]
                             if v.any():
                                 em.append(abs(fc[v, k].mean() - row["truth"][v, k].mean()))
                                 ep.append(abs(pers[v, k].mean() - row["truth"][v, k].mean()))
                                 et.append(abs(trend[v, k].mean() - row["truth"][v, k].mean()))
+                                fo[k], po[k], tro[k], tto[k] = (fc[v, k].mean(), pers[v, k].mean(), trend[v, k].mean(),
+                                                                row["truth"][v, k].mean())
                         results.append({"t": row["t"], "mode": mode, "ospeed": ospeed, "people": people, "doors": dtext,
                                         "open": has_open, "n_missing": len(row["missing"]),
                                         "model": np.abs(fc - row["truth"])[ok].mean(), "pers": np.abs(pers - row["truth"])[ok].mean(),
@@ -203,7 +209,16 @@ def main():
                                         "tm": np.nanmean(np.where(ok, row["truth"], np.nan), axis=0) + OFF,
                                         "fm": fc.mean(0) + OFF, "pm": float(row["now"].mean()) + OFF,
                                         "trm": trend.mean(0) + OFF,
-                                        "fc3": float(np.nanmean(fc[:, -1])), "now": float(np.mean(row["now"]))})
+                                        "fc3": float(np.nanmean(fc[:, -1])), "now": float(np.mean(row["now"])),
+                                        "fo": fo, "po": po, "tro": tro, "tto": tto})
+
+    if a.save_rows:
+        key = ("drop", a.open_speed[0], a.people[0], a.doors[0])
+        sel = [r for r in results if (r["mode"], r["ospeed"], r["people"], r["doors"]) == key]
+        np.savez(a.save_rows, t=np.array([r["t"] for r in sel]), open=np.array([r["open"] for r in sel]),
+                 fo=np.array([r["fo"] for r in sel]), po=np.array([r["po"] for r in sel]),
+                 tro=np.array([r["tro"] for r in sel]), tto=np.array([r["tto"] for r in sel]))
+        print(f"saved {len(sel)} forecast times (mode drop, open-speed {key[1]:g}, {key[2]:g} people, doors {key[3]}) to {a.save_rows}")
 
     times_all = sorted({r["t"] for r in results})
     n_open = len({r["t"] for r in results if r["open"]})
