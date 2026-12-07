@@ -169,9 +169,17 @@ def main():
                         fc = forecast(models, xyz_a, hx.unsqueeze(0), hh.unsqueeze(0), V, people, hist_len).numpy()
                         pers = np.repeat(row["now"][:, None], T_OUT, 1)
                         ok = ~np.isnan(row["truth"])
+                        # error of the MEAN over the stations (per step, over the stations that have a reading)
+                        em, ep = [], []
+                        for k in range(T_OUT):
+                            v = ok[:, k]
+                            if v.any():
+                                em.append(abs(fc[v, k].mean() - row["truth"][v, k].mean()))
+                                ep.append(abs(pers[v, k].mean() - row["truth"][v, k].mean()))
                         results.append({"t": row["t"], "mode": mode, "ospeed": ospeed, "people": people, "doors": dtext,
                                         "open": has_open, "n_missing": len(row["missing"]),
                                         "model": np.abs(fc - row["truth"])[ok].mean(), "pers": np.abs(pers - row["truth"])[ok].mean(),
+                                        "model_m": float(np.mean(em)), "pers_m": float(np.mean(ep)),
                                         "fc3": float(np.nanmean(fc[:, -1])), "now": float(np.mean(row["now"]))})
 
     times_all = sorted({r["t"] for r in results})
@@ -192,6 +200,18 @@ def main():
                          and r["n_missing"] == 0]
         so = [r for r in sel if r["open"]]
         fmt = lambda x: (f"{len(x):4d}  {np.mean([r['model'] for r in x]):10.1f}  {np.mean([r['pers'] for r in x]):14.1f}"
+                         if x else "   0           --              --")
+        print(f"  {mode:5s}  {ospeed:9g}  {people:6g}  {dtext:5s}   |  {fmt(so)}  |  {fmt(sel)}")
+
+    print("\n  error of the MEAN over the stations (station offsets do not count): mean absolute error [ppm] over the next 3 min")
+    print("  mode   open-speed  people  doors   |  times with an open window         |  all times")
+    for mode, ospeed, people, dtext in combos:
+        sel = [r for r in results if (r["mode"], r["ospeed"], r["people"], r["doors"]) == (mode, ospeed, people, dtext)]
+        if mode == "ratio":
+            sel = sel + [r for r in results if (r["mode"], r["ospeed"], r["people"], r["doors"]) == ("drop", ospeed, people, dtext)
+                         and r["n_missing"] == 0]
+        so = [r for r in sel if r["open"]]
+        fmt = lambda x: (f"{len(x):4d}  {np.mean([r['model_m'] for r in x]):10.1f}  {np.mean([r['pers_m'] for r in x]):14.1f}"
                          if x else "   0           --              --")
         print(f"  {mode:5s}  {ospeed:9g}  {people:6g}  {dtext:5s}   |  {fmt(so)}  |  {fmt(sel)}")
 
