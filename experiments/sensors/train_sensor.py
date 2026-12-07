@@ -49,8 +49,8 @@ def drop_stations(hx, hh, p, gen):
 
 
 def train_one(k, tr, te, a, dev, c_scale):
-    torch.manual_seed(1000 + k)
-    gen = torch.Generator().manual_seed(2000 + k)
+    torch.manual_seed(1000 + k + 100 * a.seed)
+    gen = torch.Generator().manual_seed(2000 + k + 100 * a.seed)
     model = SensorForecastGNOT(d=a.d, layers=a.layers, c_scale=c_scale, anchor=a.anchor, blind=a.blind,
                                hist_len=a.hist, people_blind=a.people_blind, physics=a.physics,
                                direction_blind=a.direction_blind).to(dev)
@@ -121,6 +121,7 @@ def main():
     ap.add_argument("--offset-sd", type=float, default=0.0,
                     help="training: every station gets a random offset N(0, this) [ppm] that stays the same over the history")
     ap.add_argument("--members", type=int, default=5)
+    ap.add_argument("--seed", type=int, default=0, help="other random numbers for the networks and the training samples (0 = as before)")
     ap.add_argument("--iters", type=int, default=20000)
     ap.add_argument("--batch", type=int, default=8)
     ap.add_argument("--queries", type=int, default=1024)
