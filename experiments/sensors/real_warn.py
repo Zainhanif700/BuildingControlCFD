@@ -38,16 +38,31 @@ MARGINS = np.arange(-50.0, 100.1, 5.0)
 def load(path):
     z = np.load(path)
     order = np.argsort(z["t"])
-    d = {k: z[k][order] for k in ("t", "fo", "po", "tro", "tto")}
-    d["valid"] = ~np.isnan(d["tto"]).all(1)
+    d = {"t": z["t"][order]}
     with warnings.catch_warnings():
         warnings.simplefilter("ignore", RuntimeWarning)
-        d["now"] = np.nanmean(d["po"], 1) + OFF
-        d["real_max"] = np.nanmax(d["tto"], 1) + OFF
-        d["s_pers"] = d["now"]
-        d["s_trend"] = np.nanmax(d["tro"], 1) + OFF
-        d["s_model"] = np.nanmax(d["fo"], 1) + OFF
-        d["s_avg"] = np.nanmax((d["fo"] + d["tro"]) / 2.0, 1) + OFF
+        if "tm" in z.files:
+            # exact values of the warning test of real_check.py (ppm, as the stations read them)
+            pm, tm, fm, trm = (z[k][order] for k in ("pm", "tm", "fm", "trm"))
+            d["valid"] = ~np.isnan(tm).all(1)
+            d["now"] = pm
+            d["real_max"] = np.nanmax(tm, 1)
+            d["s_pers"] = pm
+            d["s_trend"] = np.nanmax(trm, 1)
+            d["s_model"] = np.nanmax(fm, 1)
+            d["s_avg"] = np.nanmax((fm + trm) / 2.0, 1)
+            d["exact"] = True
+        else:
+            # old files: rebuilt from the per-step means over the stations that had a reading (a few checks can differ)
+            fo, po, tro, tto = (z[k][order] for k in ("fo", "po", "tro", "tto"))
+            d["valid"] = ~np.isnan(tto).all(1)
+            d["now"] = np.nanmean(po, 1) + OFF
+            d["real_max"] = np.nanmax(tto, 1) + OFF
+            d["s_pers"] = d["now"]
+            d["s_trend"] = np.nanmax(tro, 1) + OFF
+            d["s_model"] = np.nanmax(fo, 1) + OFF
+            d["s_avg"] = np.nanmax((fo + tro) / 2.0, 1) + OFF
+            d["exact"] = False
     d["s_both"] = np.minimum(d["s_model"], d["s_trend"])
     d["name"] = path
     return d
@@ -116,6 +131,9 @@ def main():
              ("average", "s_avg", 1), ("average, 2 in a row", "s_avg", 2), ("average, 3 in a row", "s_avg", 3),
              ("both (min)", "s_both", 1), ("both (min), 2 in a row", "s_both", 2), ("both (min), 3 in a row", "s_both", 3)]
     print(f"{len(days)} days: " + ", ".join(d["name"].replace("\\", "/").split("/")[-1] for d in days))
+    if not all(d["exact"] for d in days):
+        print("WARNING: old .npz files (made before the values of the warning test were saved): the numbers are approximate and do "
+              "not match real_check.py. Run run_real_correct.sh again.")
     print("events = separate real events (checks that follow each other are one event); false episodes = separate stretches of "
           "warnings without a real case.")
     print("margin chosen on the same samples (optimistic, fair between the rules)." if a.fixed_margin is None

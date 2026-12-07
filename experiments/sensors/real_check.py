@@ -301,7 +301,10 @@ def main():
         sel = [r for r in results if (r["mode"], r["ospeed"], r["people"], r["doors"]) == key]
         np.savez(a.save_rows, t=np.array([r["t"] for r in sel]), open=np.array([r["open"] for r in sel]),
                  fo=np.array([r["fo"] for r in sel]), po=np.array([r["po"] for r in sel]),
-                 tro=np.array([r["tro"] for r in sel]), tto=np.array([r["tto"] for r in sel]))
+                 tro=np.array([r["tro"] for r in sel]), tto=np.array([r["tto"] for r in sel]),
+                 # the values of the warning test as printed here (in ppm, all stations; real_warn.py reads them)
+                 pm=np.array([r["pm"] for r in sel]), tm=np.array([r["tm"] for r in sel]),
+                 fm=np.array([r["fm"] for r in sel]), trm=np.array([r["trm"] for r in sel]))
         print(f"saved {len(sel)} forecast times (mode drop, open-speed {key[1]:g}, {pl(key[2])} people, doors {key[3]}) to {a.save_rows}")
 
     times_all = sorted({r["t"] for r in results})
