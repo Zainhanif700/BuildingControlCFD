@@ -25,9 +25,12 @@ if os.environ.get("SENSOR_NO_DOOR2") == "1":      # the 7-station setup (door 2 
 if os.environ.get("SENSOR_NO_DOORS") == "1":      # the 6-station setup of the real data (no door stations yet)
     CLOSED_DOORS = [1, 2]
 
-# distance sensor: a larger distance than this means the window or door is open (assumed)
-OPEN_ABOVE_MM = 100.0
-DIST_OPEN_MM, DIST_CLOSED_MM = 300.0, 20.0     # values used for synthetic data
+# distance sensor: a SMALLER distance than this means the window or door is open.
+# Source: the night readings of the real dump (windows closed): 687-806 mm at all six stations, never below 400 mm; the
+# readings below 400 mm (80-160 mm) come with a fast CO2 drop on 3 Dec 2026. The sensor team has not measured these
+# values and has not confirmed the meaning (7 Dec 2026).
+OPEN_BELOW_MM = 400.0
+DIST_OPEN_MM, DIST_CLOSED_MM = 120.0, 750.0     # values used for synthetic data
 
 CO2_OUTDOOR = 400.0      # ppm
 CO2_NOISE_PPM = 10.0     # noise of the synthetic CO2 values (assumed)

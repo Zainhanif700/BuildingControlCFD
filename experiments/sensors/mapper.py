@@ -14,7 +14,7 @@ N_HIST = 12
 def model_inputs(records, t_end, people, max_gap=3 * STEP, open_below=None, interp_gap=None, stations=None):
     """records: list from readers.py. t_end: time of the newest value to use (unix seconds).
     max_gap: oldest a value may be for a grid time [s]. open_below: if given, a window or door counts as open when its
-    distance is SMALLER than this [mm] (real stations); if None, open means a distance larger than OPEN_ABOVE_MM.
+    distance is SMALLER than this [mm]; if None, OPEN_BELOW_MM of stations.py is used.
     interp_gap: if given, a grid time inside a gap of the readings (not longer than this [s]) gets the linear interpolation
     of the two readings around it (both not newer than t_end); if None, the newest older value is used.
     stations: list of stations to use (default: all stations of stations.py)."""
@@ -50,10 +50,8 @@ def model_inputs(records, t_end, people, max_gap=3 * STEP, open_below=None, inte
         if s.kind not in ("window", "door"):      # station in the seating area: CO2 only
             continue
         last = recs[int(np.searchsorted(times, t_end + 1e-6)) - 1]
-        if open_below is None:
-            is_open = last["distance"] is not None and last["distance"] > st.OPEN_ABOVE_MM
-        else:
-            is_open = last["distance"] is not None and last["distance"] < open_below
+        limit = st.OPEN_BELOW_MM if open_below is None else open_below
+        is_open = last["distance"] is not None and last["distance"] < limit
         if s.kind == "window":
             speed = last["speed"] or 0.0
             V[s.number - 1] = speed * st.SPEED_FACTOR[s.number] if is_open else 0.0
