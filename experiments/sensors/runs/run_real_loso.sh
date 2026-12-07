@@ -17,12 +17,14 @@ TAG="${TAG:-st_real6}"     # TAG=<model name> tests another model (default st_re
 export SENSOR_NO_DOORS=1
 OUT=~/loso
 [ "$TAG" = st_real6 ] || OUT=~/loso_$TAG
+# SUFFIX=_name puts the results into another folder, XARGS="..." adds options for real_loso.py (for example --auto-people ...)
+OUT="$OUT${SUFFIX:-}"
 mkdir -p "$OUT"
 rm -f "$OUT"/*.npz
 FILES=""
 for D in "$@"; do
     python real_loso.py --csv "$CSV" --tag "$TAG" --t-from "$D 06:00" --t-to "$D 18:00" \
-        --calibrate-from "$D 02:00" --calibrate-to "$D 05:00" --save "$OUT/$D.npz" > "$OUT/$D.txt" 2>&1
+        --calibrate-from "$D 02:00" --calibrate-to "$D 05:00" --save "$OUT/$D.npz" ${XARGS:-} > "$OUT/$D.txt" 2>&1
     echo "=== $D"
     grep -E "^shift|hidden station|^saved|Error|error:" "$OUT/$D.txt" | grep -v "mean absolute"
     [ -f "$OUT/$D.npz" ] && FILES="$FILES $OUT/$D.npz"

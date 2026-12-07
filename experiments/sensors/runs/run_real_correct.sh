@@ -23,6 +23,9 @@ OUT=~/correct
 EXTRA=""
 [ "$TAG" = st_real6 ] || OUT=~/correct_$TAG
 if [ "${AUTO:-0}" = 1 ]; then OUT=~/correct_auto; [ "$TAG" = st_real6 ] || OUT=~/correct_auto_$TAG; EXTRA="--auto --save-which auto --people 45 20 0"; fi
+# SUFFIX=_name puts the results into another folder, XARGS="..." adds options for real_check.py (run_real_auto_grid.sh uses both)
+OUT="$OUT${SUFFIX:-}"
+EXTRA="$EXTRA ${XARGS:-}"
 mkdir -p "$OUT"
 rm -f "$OUT"/*.npz
 FILES=""
