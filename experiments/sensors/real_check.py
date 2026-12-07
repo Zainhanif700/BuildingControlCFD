@@ -353,6 +353,28 @@ def main():
             fa += (not is_real) and warn
         return real, found, fa
 
+    def episodes(sel, pred_of, limit, margin, below_only):
+        """Same test, but counted as separate events: checks that follow each other without a gap are one event. Returns
+        (real events, real events with a warning in them, false-alarm episodes, longest false-alarm episode in minutes)."""
+        runs = {"real": [], "fa": []}
+        cur, cur_flag, last_t = None, False, None
+        for r in sorted(sel, key=lambda r: r["t"]):
+            if np.isnan(r["tm"]).all() or (below_only and r["pm"] >= limit):
+                cur = None
+                continue
+            is_real = bool(np.nanmax(r["tm"]) >= limit)
+            warn = bool(pred_of(r) >= limit - margin)
+            kind = "real" if is_real else ("fa" if warn else None)
+            joined = cur == kind and last_t is not None and r["t"] - last_t <= 1.5 * a.step
+            if kind and not joined:
+                runs[kind].append([0, False])
+            if kind:
+                runs[kind][-1][0] += 1
+                runs[kind][-1][1] = runs[kind][-1][1] or warn
+            cur, last_t = kind, r["t"]
+        longest = max([n for n, _ in runs["fa"]], default=0) * a.step / 60.0
+        return len(runs["real"]), sum(1 for _, w in runs["real"] if w), len(runs["fa"]), longest
+
     base_sel = [r for r in results if (r["mode"], r["ospeed"], r["people"], r["doors"]) == combos[0] and r["mode"] == "drop"]
     print("\nwarning: the station mean passes the limit within 3 min. Each cell: found of real cases / false alarms.")
     print("  'all' counts every forecast time; 'now below' only the times where the mean is below the limit at the forecast time.")
@@ -388,7 +410,9 @@ def main():
                 if best is None or key < best[0]:
                     best = (key, float(m), found, n_real, fa)
             if best:
-                print(f"      {name:44s}  margin {best[1]:5.0f} ppm: found {best[2]}/{best[3]}, false alarms {best[4]}")
+                ev, evf, fae, fal = episodes(sel, pf, limit, best[1], True)
+                print(f"      {name:44s}  margin {best[1]:5.0f} ppm: found {best[2]}/{best[3]}, false alarms {best[4]}"
+                      f"   | as events: {evf}/{ev} real events found, {fae} false-alarm episodes (longest {fal:.1f} min)")
 
     # figure for the first "ratio" (else "drop") setting with the first open speed that is above 0: station values, forecasts, persistence
     import matplotlib
