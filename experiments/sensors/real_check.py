@@ -13,6 +13,10 @@ What the dump does not give, and what is assumed here (every assumption is an op
                 to 80-160 mm while the CO2 dropped, and the closed value is about 750 mm. NOT confirmed by the sensor team.
   --open-speed  speed [m/s] given to a window that counts as open (0 = use the measured speed). At the open windows of
                 3 Dec the speed sensors showed about 0 m/s, so with 0 the model would see closed windows.
+  --calibrate-from / --calibrate-to  a quiet time window (UTC, e.g. the early morning of the same day, empty room). Every
+                station is shifted so that its median in this window equals the median of all stations (a test of the
+                differences between the stations).
+Two baselines are given: persistence (the CO2 of now stays) and persistence with trend (now + slope of the last 3 min).
 Stations with a gap (no reading near the forecast time) are handled in two ways, both tested:
   drop   the station is left out of the model input
   ratio  its history is rebuilt from the other stations: (CO2 above outdoor) = ratio * (mean of the others), with the ratio
@@ -66,6 +70,8 @@ def main():
     ap.add_argument("--doors", nargs="+", default=["0,0", "1,0"])
     ap.add_argument("--open-below", type=float, default=400.0)
     ap.add_argument("--open-speed", type=float, nargs="+", default=[0.0, 0.5])
+    ap.add_argument("--calibrate-from", default=None)
+    ap.add_argument("--calibrate-to", default=None)
     ap.add_argument("--step", type=float, default=30.0, help="time between two forecasts [s]")
     ap.add_argument("--room", type=int, default=1)
     ap.add_argument("--device", default="cuda" if torch.cuda.is_available() else "cpu")
@@ -78,6 +84,16 @@ def main():
         f"the model has the stations {ck['stations']}, this run has {[s.name for s in st.STATIONS]} (set SENSOR_NO_DOORS=1?)"
     hist_len = ck.get("hist", 12)
     recs = readers.read_export_csv(a.csv, room_id=a.room)
+    if a.calibrate_from and a.calibrate_to:
+        c0, c1 = utc(a.calibrate_from), utc(a.calibrate_to)
+        med = {s.id: np.median([r["co2"] for r in recs if r["station"] == s.id and c0 <= r["time"] <= c1] or [np.nan])
+               for s in st.STATIONS}
+        ref = np.nanmedian(list(med.values()))
+        shift = {sid: (m - ref) if not np.isnan(m) else 0.0 for sid, m in med.items()}
+        print("calibration window", a.calibrate_from, "-", a.calibrate_to, "UTC; shift of each station [ppm]:",
+              {sid: round(float(v), 1) for sid, v in shift.items()})
+        for r in recs:
+            r["co2"] -= shift.get(r["station"], 0.0)
     by = {}
     for s in st.STATIONS:
         rr = sorted((r for r in recs if r["station"] == s.id), key=lambda r: r["time"])
@@ -168,18 +184,25 @@ def main():
                         V = np.concatenate([V8, doors])
                         fc = forecast(models, xyz_a, hx.unsqueeze(0), hh.unsqueeze(0), V, people, hist_len).numpy()
                         pers = np.repeat(row["now"][:, None], T_OUT, 1)
+                        slope = (base["hist"][:, -1] - base["hist"][:, -7]) / 6.0           # ppm per 30 s over the last 3 min
+                        trend = row["now"][:, None] + slope[:, None] * np.arange(1, T_OUT + 1)[None, :]
                         ok = ~np.isnan(row["truth"])
                         # error of the MEAN over the stations (per step, over the stations that have a reading)
-                        em, ep = [], []
+                        em, ep, et = [], [], []
                         for k in range(T_OUT):
                             v = ok[:, k]
                             if v.any():
                                 em.append(abs(fc[v, k].mean() - row["truth"][v, k].mean()))
                                 ep.append(abs(pers[v, k].mean() - row["truth"][v, k].mean()))
+                                et.append(abs(trend[v, k].mean() - row["truth"][v, k].mean()))
                         results.append({"t": row["t"], "mode": mode, "ospeed": ospeed, "people": people, "doors": dtext,
                                         "open": has_open, "n_missing": len(row["missing"]),
                                         "model": np.abs(fc - row["truth"])[ok].mean(), "pers": np.abs(pers - row["truth"])[ok].mean(),
-                                        "model_m": float(np.mean(em)), "pers_m": float(np.mean(ep)),
+                                        "model_m": float(np.mean(em)), "pers_m": float(np.mean(ep)), "trend_m": float(np.mean(et)),
+                                        "trend": np.abs(trend - row["truth"])[ok].mean(),
+                                        "tm": np.nanmean(np.where(ok, row["truth"], np.nan), axis=0) + OFF,
+                                        "fm": fc.mean(0) + OFF, "pm": float(row["now"].mean()) + OFF,
+                                        "trm": trend.mean(0) + OFF,
                                         "fc3": float(np.nanmean(fc[:, -1])), "now": float(np.mean(row["now"]))})
 
     times_all = sorted({r["t"] for r in results})
@@ -190,7 +213,7 @@ def main():
     print(f"  with a window that counts as open: {n_open}; with at least one station missing: {n_gap}")
     print("  all error values: mean absolute error [ppm] over the next 3 min at the stations with a reading")
     print("  mode   open-speed  people  doors   |  times with an open window         |  all times")
-    print("                                     |  n    model [ppm]  persistence [ppm] |  n    model [ppm]  persistence [ppm]")
+    print("                                     |  n    model  persistence  trend [ppm]  |  n    model  persistence  trend [ppm]")
     combos = sorted({(r["mode"], r["ospeed"], r["people"], r["doors"]) for r in results})
     for mode, ospeed, people, dtext in combos:
         sel = [r for r in results if (r["mode"], r["ospeed"], r["people"], r["doors"]) == (mode, ospeed, people, dtext)]
@@ -199,8 +222,8 @@ def main():
             sel = sel + [r for r in results if (r["mode"], r["ospeed"], r["people"], r["doors"]) == ("drop", ospeed, people, dtext)
                          and r["n_missing"] == 0]
         so = [r for r in sel if r["open"]]
-        fmt = lambda x: (f"{len(x):4d}  {np.mean([r['model'] for r in x]):10.1f}  {np.mean([r['pers'] for r in x]):14.1f}"
-                         if x else "   0           --              --")
+        fmt = lambda x: (f"{len(x):4d}  {np.mean([r['model'] for r in x]):6.1f}  {np.mean([r['pers'] for r in x]):9.1f}"
+                         f"  {np.mean([r['trend'] for r in x]):6.1f}" if x else "   0      --         --      --")
         print(f"  {mode:5s}  {ospeed:9g}  {people:6g}  {dtext:5s}   |  {fmt(so)}  |  {fmt(sel)}")
 
     print("\n  error of the MEAN over the stations (station offsets do not count): mean absolute error [ppm] over the next 3 min")
@@ -211,9 +234,49 @@ def main():
             sel = sel + [r for r in results if (r["mode"], r["ospeed"], r["people"], r["doors"]) == ("drop", ospeed, people, dtext)
                          and r["n_missing"] == 0]
         so = [r for r in sel if r["open"]]
-        fmt = lambda x: (f"{len(x):4d}  {np.mean([r['model_m'] for r in x]):10.1f}  {np.mean([r['pers_m'] for r in x]):14.1f}"
-                         if x else "   0           --              --")
+        fmt = lambda x: (f"{len(x):4d}  {np.mean([r['model_m'] for r in x]):6.1f}  {np.mean([r['pers_m'] for r in x]):9.1f}"
+                         f"  {np.mean([r['trend_m'] for r in x]):6.1f}" if x else "   0      --         --      --")
         print(f"  {mode:5s}  {ospeed:9g}  {people:6g}  {dtext:5s}   |  {fmt(so)}  |  {fmt(sel)}")
+
+    # warning test: the station mean passes the limit within the next 3 min (as in the thesis: real = the mean of the next
+    # 3 min reaches the limit; the warning is given when the forecast maximum reaches limit - margin)
+    LIMITS, MARGINS = (700.0, 800.0, 1000.0), (0.0, 25.0)
+
+    def warn_counts(sel, pred_of, limit, margin, below_only):
+        real = found = fa = 0
+        for r in sel:
+            if np.isnan(r["tm"]).all() or (below_only and r["pm"] >= limit):
+                continue
+            is_real = bool(np.nanmax(r["tm"]) >= limit)
+            warn = bool(pred_of(r) >= limit - margin)
+            real += is_real
+            found += is_real and warn
+            fa += (not is_real) and warn
+        return real, found, fa
+
+    base_sel = [r for r in results if (r["mode"], r["ospeed"], r["people"], r["doors"]) == combos[0] and r["mode"] == "drop"]
+    print("\nwarning: the station mean passes the limit within 3 min. Each cell: found of real cases / false alarms.")
+    print("  'all' counts every forecast time; 'now below' only the times where the mean is below the limit at the forecast time.")
+    for limit in LIMITS:
+        nr = warn_counts(base_sel, lambda r: -1e9, limit, 0.0, False)[0]
+        nb = warn_counts(base_sel, lambda r: -1e9, limit, 0.0, True)[0]
+        print(f"\n  limit {limit:g} ppm:{len(base_sel)} forecast times, {nr} real cases, {nb} of them with the mean below the limit now")
+        print("    predictor                                     all m=0     all m=25    now below m=0   now below m=25")
+        rows_w = [("persistence (mean stays)", base_sel, lambda r: r["pm"]),
+                  ("trend (now + slope of 3 min)", base_sel, lambda r: float(np.nanmax(r["trm"])))]
+        for mode, ospeed, people, dtext in combos:
+            sel = [r for r in results if (r["mode"], r["ospeed"], r["people"], r["doors"]) == (mode, ospeed, people, dtext)]
+            if mode == "ratio":
+                sel = sel + [r for r in results if (r["mode"], r["ospeed"], r["people"], r["doors"]) == ("drop", ospeed, people, dtext)
+                             and r["n_missing"] == 0]
+            rows_w.append((f"model {mode}, speed {ospeed:g}, {people:g} people, doors {dtext}", sel, lambda r: float(np.nanmax(r["fm"]))))
+        for name, sel, pf in rows_w:
+            cells = []
+            for below in (False, True):
+                for m in MARGINS:
+                    n_real, found, fa = warn_counts(sel, pf, limit, m, below)
+                    cells.append(f"{found:4d}/{n_real:<4d} {fa:4d}")
+            print(f"    {name:44s}  " + "   ".join(cells))
 
     # figure for the first "ratio" (else "drop") setting with the first open speed that is above 0: station values, forecasts, persistence
     import matplotlib
