@@ -22,6 +22,8 @@ CLOSED_WINDOWS = [1, 8]  # no station at these windows
 CLOSED_DOORS = []        # door 2 can also be open, so it gets a station too (use [2] for the 7-station setup)
 if os.environ.get("SENSOR_NO_DOOR2") == "1":      # the 7-station setup (door 2 without a station) for one test
     CLOSED_DOORS = [2]
+if os.environ.get("SENSOR_NO_DOORS") == "1":      # the 6-station setup of the real data (no door stations yet)
+    CLOSED_DOORS = [1, 2]
 
 # distance sensor: a larger distance than this means the window or door is open (assumed)
 OPEN_ABOVE_MM = 100.0
