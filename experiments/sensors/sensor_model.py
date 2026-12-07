@@ -114,8 +114,12 @@ class SensorForecastGNOT(ForecastGNOT):
 class SensorPlaneData(PlaneData):
     """Same data as PlaneData, but the history comes only from the plane points next to the stations."""
     def __init__(self, paths, device, z=st.Z_STATION, transitions=False, noise=0.0, stations=None, hist_len=H_IN,
-                 t0_min=0, t0_max=None):
+                 t0_min=0, t0_max=None, gain_sd=0.0, offset_sd=0.0):
         super().__init__(paths, device, seed=0, z=z, transitions=transitions)
+        # station errors that stay the same over the whole history (real stations differ by a gain and an offset):
+        # every station gets, per training sample, a gain 1 + N(0, gain_sd) and an offset N(0, offset_sd) [ppm]
+        self.gain_sd = float(gain_sd)
+        self.offset_sd = float(offset_sd)
         stations = stations or st.STATIONS
         xy = self.xyz[:, :2].cpu().numpy()
         cells = [int(np.argmin((xy[:, 0] - s.x) ** 2 + (xy[:, 1] - s.y) ** 2)) for s in stations]
@@ -135,6 +139,10 @@ class SensorPlaneData(PlaneData):
 
     def batch(self, B, Q, gen, n_lo=10.0, n_hi=80.0):
         qx, qh, hx, hh, V, N, tg = super().batch(B, Q, gen, n_lo, n_hi)
+        if self.gain_sd > 0:
+            hh = hh * (1.0 + self.gain_sd * torch.randn((hh.shape[0], hh.shape[1], 1), generator=gen).to(hh.device))
+        if self.offset_sd > 0:
+            hh = hh + self.offset_sd * torch.randn((hh.shape[0], hh.shape[1], 1), generator=gen).to(hh.device)
         if self.noise > 0:
             hh = hh + self.noise * torch.randn(hh.shape, generator=gen).to(hh.device)
         return qx, qh, hx, hh, V, N, tg

@@ -16,16 +16,18 @@ shift
 HERE="$(cd "$(dirname "$0")/.." && pwd)"
 case "$HOME" in */real_layout) ;; *) mkdir -p "$HOME/real_layout" && export HOME="$HOME/real_layout" ;; esac
 cd "$HERE" || exit 1
-[ -d checkpoints/st_real6 ] || { echo "no model st_real6: run run_real_check.sh first"; exit 1; }
+TAG="${TAG:-st_real6}"     # TAG=<model name> tests another model (default st_real6)
+[ -d "checkpoints/$TAG" ] || { echo "no model $TAG in checkpoints/"; exit 1; }
 export SENSOR_NO_DOORS=1
 OUT=~/correct
 EXTRA=""
-if [ "${AUTO:-0}" = 1 ]; then OUT=~/correct_auto; EXTRA="--auto --save-which auto --people 45 20 0"; fi
+[ "$TAG" = st_real6 ] || OUT=~/correct_$TAG
+if [ "${AUTO:-0}" = 1 ]; then OUT=~/correct_auto; [ "$TAG" = st_real6 ] || OUT=~/correct_auto_$TAG; EXTRA="--auto --save-which auto --people 45 20 0"; fi
 mkdir -p "$OUT"
 rm -f "$OUT"/*.npz
 FILES=""
 for D in "$@"; do
-    python real_check.py --csv "$CSV" --tag st_real6 --t-from "$D 06:00" --t-to "$D 18:00" --doors 0,0 --open-speed 0 \
+    python real_check.py --csv "$CSV" --tag "$TAG" --t-from "$D 06:00" --t-to "$D 18:00" --doors 0,0 --open-speed 0 \
         --calibrate-from "$D 02:00" --calibrate-to "$D 05:00" --save-rows "$OUT/$D.npz" $EXTRA --out "$OUT/$D.png" > "$OUT/$D.txt" 2>&1
     echo "=== $D"
     grep -E "calibration window|forecast times|^saved|no forecast|^auto:|^  drop" "$OUT/$D.txt"

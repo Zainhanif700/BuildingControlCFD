@@ -12,14 +12,16 @@ shift
 HERE="$(cd "$(dirname "$0")/.." && pwd)"
 case "$HOME" in */real_layout) ;; *) mkdir -p "$HOME/real_layout" && export HOME="$HOME/real_layout" ;; esac
 cd "$HERE" || exit 1
-[ -d checkpoints/st_real6 ] || { echo "no model st_real6: run run_real_check.sh first"; exit 1; }
+TAG="${TAG:-st_real6}"     # TAG=<model name> tests another model (default st_real6)
+[ -d "checkpoints/$TAG" ] || { echo "no model $TAG in checkpoints/"; exit 1; }
 export SENSOR_NO_DOORS=1
 OUT=~/loso
+[ "$TAG" = st_real6 ] || OUT=~/loso_$TAG
 mkdir -p "$OUT"
 rm -f "$OUT"/*.npz
 FILES=""
 for D in "$@"; do
-    python real_loso.py --csv "$CSV" --tag st_real6 --t-from "$D 06:00" --t-to "$D 18:00" \
+    python real_loso.py --csv "$CSV" --tag "$TAG" --t-from "$D 06:00" --t-to "$D 18:00" \
         --calibrate-from "$D 02:00" --calibrate-to "$D 05:00" --save "$OUT/$D.npz" > "$OUT/$D.txt" 2>&1
     echo "=== $D"
     grep -E "^shift|hidden station|^saved|Error|error:" "$OUT/$D.txt" | grep -v "mean absolute"
