@@ -277,6 +277,19 @@ def main():
                     n_real, found, fa = warn_counts(sel, pf, limit, m, below)
                     cells.append(f"{found:4d}/{n_real:<4d} {fa:4d}")
             print(f"    {name:44s}  " + "   ".join(cells))
+        print("    best margin per predictor, only times with the mean below the limit now: the margin with the fewest false alarms")
+        print("    that still finds at least 85 % of the real cases (chosen on the same samples, so the numbers are optimistic)")
+        for name, sel, pf in rows_w:
+            best = None
+            for m in np.arange(-50.0, 100.1, 5.0):
+                n_real, found, fa = warn_counts(sel, pf, limit, float(m), True)
+                if n_real == 0:
+                    continue
+                key = (0 if found / n_real >= 0.85 else 1, fa if found / n_real >= 0.85 else -found, abs(m))
+                if best is None or key < best[0]:
+                    best = (key, float(m), found, n_real, fa)
+            if best:
+                print(f"      {name:44s}  margin {best[1]:5.0f} ppm: found {best[2]}/{best[3]}, false alarms {best[4]}")
 
     # figure for the first "ratio" (else "drop") setting with the first open speed that is above 0: station values, forecasts, persistence
     import matplotlib
