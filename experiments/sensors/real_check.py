@@ -47,6 +47,11 @@ T_OUT = 6
 MAX_MISSING = 3
 
 
+def pl(people):
+    """people as text; -1 marks the automatic setting (--auto)"""
+    return "auto" if people < 0 else f"{people:g}"
+
+
 def utc(text):
     return datetime.fromisoformat(text).replace(tzinfo=timezone.utc).timestamp()
 
@@ -79,6 +84,14 @@ def main():
     ap.add_argument("--save-rows", default=None,
                     help="save the forecasts of the first setting (mode drop, first open-speed, people and doors) as .npz "
                          "for real_correct.py")
+    ap.add_argument("--save-which", default="fixed", choices=["fixed", "auto"],
+                    help="which setting --save-rows saves: the first fixed one, or the automatic one (--auto)")
+    ap.add_argument("--auto", action="store_true",
+                    help="also run a setting where people and doors are chosen from the past at every forecast time")
+    ap.add_argument("--auto-people", type=float, nargs="+", default=[0.0, 10.0, 20.0, 35.0, 50.0, 70.0])
+    ap.add_argument("--auto-doors", nargs="+", default=["0,0", "1,0", "0,1", "1,1"])
+    ap.add_argument("--auto-back", type=float, nargs="+", default=[180.0, 360.0],
+                    help="how far back [s] the past forecasts are that are compared with the measurements")
     a = ap.parse_args()
 
     dev = torch.device(a.device)
@@ -212,13 +225,84 @@ def main():
                                         "fc3": float(np.nanmean(fc[:, -1])), "now": float(np.mean(row["now"])),
                                         "fo": fo, "po": po, "tro": tro, "tto": tto})
 
+    if a.auto:
+        # People and doors are not measured. Here both are chosen at every forecast time from the PAST only: the model is run
+        # from the forecast times 3 and 6 min ago with every candidate (people, doors); the candidate whose forecast matched
+        # what the stations then measured best is used for the forecast now. Mode drop, first open-speed.
+        cands = [(n, d) for n in a.auto_people for d in a.auto_doors]
+        ospeed = a.open_speed[0]
+
+        def mean_err(fc, truth):
+            e = []
+            for k in range(T_OUT):
+                v = ~np.isnan(truth[:, k])
+                if v.any():
+                    e.append(abs(fc[v, k].mean() - truth[v, k].mean()))
+            return float(np.mean(e)) if e else np.nan
+
+        cf = {}
+        for row in rows:
+            base = row["base"]
+            xyz_a = torch.tensor(base["xyz"])
+            hh = torch.tensor(base["hist"]).unsqueeze(0)
+            V8 = np.where(base["open"] > 0, np.maximum(base["V"], ospeed), 0.0) if ospeed > 0 else base["V"]
+            cf[round(float(row["t"]), 3)] = {
+                (n, d): forecast(models, xyz_a, xyz_a.unsqueeze(0), hh,
+                                 np.concatenate([V8, np.array([float(x) for x in d.split(",")], np.float32)]), n, hist_len).numpy()
+                for (n, d) in cands}
+        by_t = {round(float(row["t"]), 3): row for row in rows}
+        last = (20.0, "0,0")
+        chosen = []
+        for row in rows:
+            t = float(row["t"])
+            score, used = {c: 0.0 for c in cands}, 0
+            for back in a.auto_back:
+                tp = round(t - back, 3)
+                if tp in by_t:
+                    for c in cands:
+                        e = mean_err(cf[tp][c], by_t[tp]["truth"])
+                        score[c] += 0.0 if np.isnan(e) else e
+                    used += 1
+            best = min(cands, key=lambda c: score[c]) if used else last
+            last = best
+            chosen.append(best)
+            fc = cf[round(t, 3)][best]
+            base = row["base"]
+            pers = np.repeat(row["now"][:, None], T_OUT, 1)
+            slope = (base["hist"][:, -1] - base["hist"][:, -7]) / 6.0
+            trend = row["now"][:, None] + slope[:, None] * np.arange(1, T_OUT + 1)[None, :]
+            ok = ~np.isnan(row["truth"])
+            em, ep, et = [], [], []
+            fo, po, tro, tto = (np.full(T_OUT, np.nan) for _ in range(4))
+            for k in range(T_OUT):
+                v = ok[:, k]
+                if v.any():
+                    em.append(abs(fc[v, k].mean() - row["truth"][v, k].mean()))
+                    ep.append(abs(pers[v, k].mean() - row["truth"][v, k].mean()))
+                    et.append(abs(trend[v, k].mean() - row["truth"][v, k].mean()))
+                    fo[k], po[k], tro[k], tto[k] = (fc[v, k].mean(), pers[v, k].mean(), trend[v, k].mean(),
+                                                    row["truth"][v, k].mean())
+            results.append({"t": row["t"], "mode": "drop", "ospeed": ospeed, "people": -1.0, "doors": "auto",
+                            "open": bool(base["open"].any()), "n_missing": len(row["missing"]),
+                            "model": np.abs(fc - row["truth"])[ok].mean(), "pers": np.abs(pers - row["truth"])[ok].mean(),
+                            "model_m": float(np.mean(em)), "pers_m": float(np.mean(ep)), "trend_m": float(np.mean(et)),
+                            "trend": np.abs(trend - row["truth"])[ok].mean(),
+                            "tm": np.nanmean(np.where(ok, row["truth"], np.nan), axis=0) + OFF,
+                            "fm": fc.mean(0) + OFF, "pm": float(row["now"].mean()) + OFF, "trm": trend.mean(0) + OFF,
+                            "fc3": float(np.nanmean(fc[:, -1])), "now": float(np.mean(row["now"])),
+                            "fo": fo, "po": po, "tro": tro, "tto": tto})
+        print("auto: chosen people (share of the forecast times): " +
+              ", ".join(f"{n:g} {100 * np.mean([c[0] == n for c in chosen]):.0f} %" for n in a.auto_people))
+        print("auto: chosen doors: " + ", ".join(f"{d} {100 * np.mean([c[1] == d for c in chosen]):.0f} %" for d in a.auto_doors))
+
     if a.save_rows:
-        key = ("drop", a.open_speed[0], a.people[0], a.doors[0])
+        key = ("drop", a.open_speed[0], -1.0, "auto") if a.save_which == "auto" else \
+              ("drop", a.open_speed[0], a.people[0], a.doors[0])
         sel = [r for r in results if (r["mode"], r["ospeed"], r["people"], r["doors"]) == key]
         np.savez(a.save_rows, t=np.array([r["t"] for r in sel]), open=np.array([r["open"] for r in sel]),
                  fo=np.array([r["fo"] for r in sel]), po=np.array([r["po"] for r in sel]),
                  tro=np.array([r["tro"] for r in sel]), tto=np.array([r["tto"] for r in sel]))
-        print(f"saved {len(sel)} forecast times (mode drop, open-speed {key[1]:g}, {key[2]:g} people, doors {key[3]}) to {a.save_rows}")
+        print(f"saved {len(sel)} forecast times (mode drop, open-speed {key[1]:g}, {pl(key[2])} people, doors {key[3]}) to {a.save_rows}")
 
     times_all = sorted({r["t"] for r in results})
     n_open = len({r["t"] for r in results if r["open"]})
@@ -239,7 +323,7 @@ def main():
         so = [r for r in sel if r["open"]]
         fmt = lambda x: (f"{len(x):4d}  {np.mean([r['model'] for r in x]):6.1f}  {np.mean([r['pers'] for r in x]):9.1f}"
                          f"  {np.mean([r['trend'] for r in x]):6.1f}" if x else "   0      --         --      --")
-        print(f"  {mode:5s}  {ospeed:9g}  {people:6g}  {dtext:5s}   |  {fmt(so)}  |  {fmt(sel)}")
+        print(f"  {mode:5s}  {ospeed:9g}  {pl(people):>6s}  {dtext:5s}   |  {fmt(so)}  |  {fmt(sel)}")
 
     print("\n  error of the MEAN over the stations (station offsets do not count): mean absolute error [ppm] over the next 3 min")
     print("  mode   open-speed  people  doors   |  times with an open window         |  all times")
@@ -251,7 +335,7 @@ def main():
         so = [r for r in sel if r["open"]]
         fmt = lambda x: (f"{len(x):4d}  {np.mean([r['model_m'] for r in x]):6.1f}  {np.mean([r['pers_m'] for r in x]):9.1f}"
                          f"  {np.mean([r['trend_m'] for r in x]):6.1f}" if x else "   0      --         --      --")
-        print(f"  {mode:5s}  {ospeed:9g}  {people:6g}  {dtext:5s}   |  {fmt(so)}  |  {fmt(sel)}")
+        print(f"  {mode:5s}  {ospeed:9g}  {pl(people):>6s}  {dtext:5s}   |  {fmt(so)}  |  {fmt(sel)}")
 
     # warning test: the station mean passes the limit within the next 3 min (as in the thesis: real = the mean of the next
     # 3 min reaches the limit; the warning is given when the forecast maximum reaches limit - margin)
@@ -284,7 +368,7 @@ def main():
             if mode == "ratio":
                 sel = sel + [r for r in results if (r["mode"], r["ospeed"], r["people"], r["doors"]) == ("drop", ospeed, people, dtext)
                              and r["n_missing"] == 0]
-            rows_w.append((f"model {mode}, speed {ospeed:g}, {people:g} people, doors {dtext}", sel, lambda r: float(np.nanmax(r["fm"]))))
+            rows_w.append((f"model {mode}, speed {ospeed:g}, {pl(people)} people, doors {dtext}", sel, lambda r: float(np.nanmax(r["fm"]))))
         for name, sel, pf in rows_w:
             cells = []
             for below in (False, True):
@@ -322,7 +406,7 @@ def main():
         k = (tt >= t0 - 360) & (tt <= t1 + 200)
         ax.plot((tt[k] - t0) / 60, cc[k], lw=0.9, label=s.name)
     ax.plot([(r["t"] - t0 + 180) / 60 for r in sel], [OFF + r["fc3"] for r in sel], "k-", lw=2.2,
-            label=f"model, +3 min (mean of stations; {mode}, open speed {ospeed:g}, {people:g} people, doors {dtext})")
+            label=f"model, +3 min (mean of stations; {mode}, open speed {ospeed:g}, {pl(people)} people, doors {dtext})")
     ax.plot([(r["t"] - t0 + 180) / 60 for r in sel], [OFF + r["now"] for r in sel], "k:", lw=1.6, label="persistence, +3 min")
     for r in sel:
         if r["open"]:
