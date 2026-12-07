@@ -1,9 +1,9 @@
 """
 Warning rules tested offline on the saved forecasts of real days (no model is run, takes seconds).
 
-Input: the .npz files of real_check.py --save-rows (run_real_correct.sh writes them, for example ~/real_layout/correct_auto_st_real6a_base_back/*.npz).
-For every forecast time they hold the station mean over the next 3 min: model forecast (fo), persistence (po), trend (tro) and
-what really happened (tto), as ppm above outdoor air.
+Input: the .npz files of real_check.py --save-rows (run_real_correct.sh writes them, for example
+~/real_layout/correct_auto_st_real6a_warn/*.npz). They hold, for every forecast time, the station mean over the next 3 min: model
+forecast, persistence, trend and what really happened, in ppm as the stations read them.
 
 The test is the one of real_check.py: only forecast times where the station mean is below the limit now. A forecast time is a real
 case if the station mean reaches the limit within the next 3 min. A warning is given when the rule's forecast maximum reaches
@@ -15,13 +15,22 @@ Rules (every rule gets its own margin, see below):
   model                          the model forecast
   average                        mean of the model forecast and the trend forecast
   both (min)                     warns only if the model AND the trend are near the limit (smaller of the two maxima)
-  ... N in a row                 the rule has to fire at N checks in a row (N = 2 or 3). The warning comes (N-1) x 30 s later.
+  ... 2 in a row                 the rule has to fire at 2 checks in a row (the warning comes 30 s later)
+  ... rising R                   the rule fires only if the trend says the mean rises by at least R ppm in the next 3 min
+                                 (R = 10 or 30). A mean that stays flat near the limit gives no warning.
+  ... hold 2 min                 once the rule has fired the warning stays on for 2 min after the last firing, so that a
+                                 warning that switches on and off counts as one warning
 Margin: for every rule and limit the margin (steps of 5 ppm, -50 ... 100) is chosen so that the share of real events that get a
 warning is at least --min-found (default 100 %), and among those the fewest false-alarm episodes. One margin for all days together.
-It is chosen on the same samples as it is scored on, so the numbers are optimistic (fair between the rules, not as a forecast).
---fixed-margin M uses the same margin M for every rule instead (compare with the columns "now below" of real_check.py).
+It is chosen on the same samples it is scored on, so the numbers are optimistic (fair between the rules, not as a forecast).
+--fixed-margin M uses the same margin M for every rule instead.
 
-Usage: python real_warn.py day1.npz day2.npz ...    [--min-found 1.0] [--step 30] [--fixed-margin 25]
+Lead time: for a real event, the time from the first warning to the moment the mean reaches the limit. It is at most 180 s,
+because a real case is defined as "reaches the limit within 3 min".
+--tolerance-min W (default 3): a warning counts as false only if the limit is NOT reached within the next W minutes. With W = 10
+a warning 5 min before a real rise is not false. The real events (and the lead time) are always the 3 min cases.
+
+Usage: python real_warn.py day1.npz day2.npz ...    [--min-found 1.0] [--step 30] [--fixed-margin 25] [--tolerance-min 10]
 """
 import argparse
 import warnings
@@ -33,6 +42,7 @@ import stations as st
 OFF = st.CO2_OUTDOOR
 LIMITS = (700.0, 800.0, 1000.0)
 MARGINS = np.arange(-50.0, 100.1, 5.0)
+FC_STEP = 30.0       # s between the 6 forecast steps of the 3 min
 
 
 def load(path):
@@ -46,7 +56,8 @@ def load(path):
             pm, tm, fm, trm = (z[k][order] for k in ("pm", "tm", "fm", "trm"))
             d["valid"] = ~np.isnan(tm).all(1)
             d["now"] = pm
-            d["real_max"] = np.nanmax(tm, 1)
+            d["tm"] = tm
+            d["rise"] = trm[:, -1] - pm
             d["s_pers"] = pm
             d["s_trend"] = np.nanmax(trm, 1)
             d["s_model"] = np.nanmax(fm, 1)
@@ -57,12 +68,14 @@ def load(path):
             fo, po, tro, tto = (z[k][order] for k in ("fo", "po", "tro", "tto"))
             d["valid"] = ~np.isnan(tto).all(1)
             d["now"] = np.nanmean(po, 1) + OFF
-            d["real_max"] = np.nanmax(tto, 1) + OFF
+            d["tm"] = tto + OFF
+            d["rise"] = np.nan_to_num(tro[:, -1] - po[:, -1], nan=0.0)
             d["s_pers"] = d["now"]
             d["s_trend"] = np.nanmax(tro, 1) + OFF
             d["s_model"] = np.nanmax(fo, 1) + OFF
             d["s_avg"] = np.nanmax((fo + tro) / 2.0, 1) + OFF
             d["exact"] = False
+        d["real_max"] = np.nanmax(d["tm"], 1)
     d["s_both"] = np.minimum(d["s_model"], d["s_trend"])
     d["name"] = path
     return d
@@ -83,39 +96,80 @@ def in_a_row(raw, t, n, step):
     return out
 
 
-def count(d, score, n_row, limit, margin, step):
-    """returns (real events, real events with a warning, false-alarm episodes, longest false-alarm episode [min],
-    real checks, found checks, false-alarm checks)"""
+def hold(raw, t, checks, step):
+    """the warning stays on for `checks` checks after the rule fired the last time"""
+    if checks <= 0:
+        return raw
+    out = np.zeros(len(raw), bool)
+    left = 0
+    for i in range(len(raw)):
+        if i > 0 and t[i] - t[i - 1] > 1.5 * step:
+            left = 0
+        if raw[i]:
+            left = checks
+            out[i] = True
+        elif left > 0:
+            out[i] = True
+            left -= 1
+    return out
+
+
+def reach_within(d, limit, minutes):
+    """True where the station mean is at or above the limit at some time in the next `minutes` (or within the 3 min cases)"""
+    t, now = d["t"], d["now"]
+    out = np.zeros(len(t), bool)
+    for i in range(len(t)):
+        hi = t[i] + minutes * 60.0
+        j = i + 1
+        while j < len(t) and t[j] <= hi:
+            if now[j] >= limit:
+                out[i] = True
+                break
+            j += 1
+    return out | (d["valid"] & (d["real_max"] >= limit))
+
+
+def count(d, spec, limit, margin, step, tolerance):
+    """returns a dict: real events, real events with a warning, false-alarm episodes, longest false-alarm episode [min],
+    false-alarm checks and the lead time [s] of every found event"""
+    key, n_row, gate, hold_checks = spec
     t, valid, now = d["t"], d["valid"], d["now"]
-    raw = np.where(valid, score >= limit - margin, False)
-    warn = in_a_row(raw, t, n_row, step)
-    is_real = np.where(valid, d["real_max"] >= limit, False)
+    raw = valid & (d[key] >= limit - margin)
+    if gate is not None:
+        raw = raw & (d["rise"] >= gate)
+    warn = hold(in_a_row(raw, t, n_row, step), t, hold_checks, step)
+    is_real = valid & (d["real_max"] >= limit)
+    reach = is_real if tolerance <= 3.0 else reach_within(d, limit, tolerance)
+    hit = d["tm"] >= limit
+    first = np.where(hit.any(1), hit.argmax(1), 0)
     runs = {"real": [], "fa": []}
     cur, last_t = None, None
-    rc = fc = fa_checks = 0
+    fa_checks = 0
     for i in range(len(t)):
         if not valid[i] or now[i] >= limit:
             cur = None
             continue
-        kind = "real" if is_real[i] else ("fa" if warn[i] else None)
-        rc += bool(is_real[i])
-        fc += bool(is_real[i] and warn[i])
-        fa_checks += bool((not is_real[i]) and warn[i])
+        kind = "real" if is_real[i] else ("fa" if (warn[i] and not reach[i]) else None)
+        fa_checks += bool(kind == "fa")
         joined = cur == kind and last_t is not None and t[i] - last_t <= 1.5 * step
         if kind and not joined:
-            runs[kind].append([0, False])
+            runs[kind].append([0, False, None])
         if kind:
             runs[kind][-1][0] += 1
-            runs[kind][-1][1] = runs[kind][-1][1] or bool(warn[i])
+            if kind == "real" and warn[i] and runs[kind][-1][2] is None:
+                runs[kind][-1][1] = True
+                runs[kind][-1][2] = FC_STEP * (first[i] + 1)
         cur, last_t = kind, t[i]
-    longest = max([n for n, _ in runs["fa"]], default=0) * step / 60.0
-    return (len(runs["real"]), sum(1 for _, w in runs["real"] if w), len(runs["fa"]), longest, rc, fc, fa_checks)
+    longest = max([n for n, _, _ in runs["fa"]], default=0) * step / 60.0
+    return {"ev": len(runs["real"]), "found": sum(1 for _, w, _ in runs["real"] if w), "fae": len(runs["fa"]),
+            "longest": longest, "fchk": fa_checks, "leads": [x for _, _, x in runs["real"] if x is not None]}
 
 
-def total(days, key, n_row, limit, margin, step):
-    r = np.array([count(d, d[key], n_row, limit, margin, step) for d in days], float)
-    return (int(r[:, 0].sum()), int(r[:, 1].sum()), int(r[:, 2].sum()), float(r[:, 3].max()),
-            int(r[:, 4].sum()), int(r[:, 5].sum()), int(r[:, 6].sum()))
+def total(days, spec, limit, margin, step, tolerance):
+    r = [count(d, spec, limit, margin, step, tolerance) for d in days]
+    return {"ev": sum(x["ev"] for x in r), "found": sum(x["found"] for x in r), "fae": sum(x["fae"] for x in r),
+            "longest": max(x["longest"] for x in r), "fchk": sum(x["fchk"] for x in r),
+            "leads": [v for x in r for v in x["leads"]]}
 
 
 def main():
@@ -124,53 +178,62 @@ def main():
     ap.add_argument("--step", type=float, default=30.0, help="time between two forecast times [s]")
     ap.add_argument("--min-found", type=float, default=1.0, help="share of the real events that must get a warning (0-1)")
     ap.add_argument("--fixed-margin", type=float, default=None, help="use this margin [ppm] for every rule")
+    ap.add_argument("--tolerance-min", type=float, default=3.0,
+                    help="a warning is false only if the limit is not reached within this many minutes (default 3)")
     a = ap.parse_args()
     days = [load(f) for f in a.files]
-    rules = [("persistence", "s_pers", 1), ("trend", "s_trend", 1), ("trend, 2 in a row", "s_trend", 2), ("trend, 3 in a row", "s_trend", 3),
-             ("model", "s_model", 1), ("model, 2 in a row", "s_model", 2), ("model, 3 in a row", "s_model", 3),
-             ("average", "s_avg", 1), ("average, 2 in a row", "s_avg", 2), ("average, 3 in a row", "s_avg", 3),
-             ("both (min)", "s_both", 1), ("both (min), 2 in a row", "s_both", 2), ("both (min), 3 in a row", "s_both", 3)]
+    h2 = int(round(120.0 / a.step))
+    rules = [("persistence", ("s_pers", 1, None, 0)), ("trend", ("s_trend", 1, None, 0)), ("model", ("s_model", 1, None, 0)),
+             ("average", ("s_avg", 1, None, 0)), ("both (min)", ("s_both", 1, None, 0)),
+             ("average, 2 in a row", ("s_avg", 2, None, 0)), ("both (min), 2 in a row", ("s_both", 2, None, 0)),
+             ("average, rising 10", ("s_avg", 1, 10.0, 0)), ("average, rising 30", ("s_avg", 1, 30.0, 0)),
+             ("both (min), rising 10", ("s_both", 1, 10.0, 0)), ("both (min), rising 30", ("s_both", 1, 30.0, 0)),
+             ("average, hold 2 min", ("s_avg", 1, None, h2)), ("both (min), hold 2 min", ("s_both", 1, None, h2))]
     print(f"{len(days)} days: " + ", ".join(d["name"].replace("\\", "/").split("/")[-1] for d in days))
     if not all(d["exact"] for d in days):
         print("WARNING: old .npz files (made before the values of the warning test were saved): the numbers are approximate and do "
               "not match real_check.py. Run run_real_correct.sh again.")
     print("events = separate real events (checks that follow each other are one event); false episodes = separate stretches of "
-          "warnings without a real case.")
+          "warnings where the limit is not reached within " + (f"{a.tolerance_min:g} min." if a.tolerance_min > 3 else "3 min."))
     print("margin chosen on the same samples (optimistic, fair between the rules)." if a.fixed_margin is None
           else f"fixed margin {a.fixed_margin:g} ppm for every rule.")
-    sums = {name: [0, 0, 0] for name, _, _ in rules}
+    print("lead time = time from the first warning of a found event to the moment the mean reaches the limit (at most 180 s).")
+    sums = {name: {"ev": 0, "found": 0, "fae": 0, "leads": []} for name, _ in rules}
     for limit in LIMITS:
         print(f"\nlimit {limit:g} ppm")
         print(f"  {'rule':26s} {'margin':>7s} {'events':>7s} {'found':>6s} {'false episodes':>15s} {'longest [min]':>14s} "
-              f"{'right share':>12s} {'real checks':>12s} {'found checks':>13s} {'false checks':>13s}")
-        for name, key, n_row in rules:
+              f"{'right share':>12s} {'false checks':>13s} {'mean lead [s]':>14s} {'lead >= 60 s':>13s}")
+        for name, spec in rules:
             if a.fixed_margin is not None:
-                best_m, best = a.fixed_margin, total(days, key, n_row, limit, a.fixed_margin, a.step)
+                best_m, best = a.fixed_margin, total(days, spec, limit, a.fixed_margin, a.step, a.tolerance_min)
             else:
                 best_m, best, best_key = None, None, None
                 for m in MARGINS:
-                    r = total(days, key, n_row, limit, float(m), a.step)
-                    if r[0] == 0:
+                    r = total(days, spec, limit, float(m), a.step, a.tolerance_min)
+                    if r["ev"] == 0:
                         continue
-                    ok = r[1] / r[0] >= a.min_found - 1e-9
-                    k = (0, r[2], r[6], abs(m)) if ok else (1, -r[1], r[2], abs(m))
+                    ok = r["found"] / r["ev"] >= a.min_found - 1e-9
+                    k = (0, r["fae"], r["fchk"], abs(m)) if ok else (1, -r["found"], r["fae"], abs(m))
                     if best_key is None or k < best_key:
                         best_m, best, best_key = float(m), r, k
-            if best is None or best[0] == 0:
+            if best is None or best["ev"] == 0:
                 print(f"  {name:26s} no real events")
                 continue
-            ev, found, fae, longest, rc, fc, fchk = best
-            share = found / (found + fae) if found + fae else float("nan")
-            print(f"  {name:26s} {best_m:7.0f} {ev:7d} {found:6d} {fae:15d} {longest:14.1f} {100 * share:11.0f}% {rc:12d} {fc:13d} {fchk:13d}")
+            share = best["found"] / (best["found"] + best["fae"]) if best["found"] + best["fae"] else float("nan")
+            ld = best["leads"]
+            print(f"  {name:26s} {best_m:7.0f} {best['ev']:7d} {best['found']:6d} {best['fae']:15d} {best['longest']:14.1f} "
+                  f"{100 * share:11.0f}% {best['fchk']:13d} {np.mean(ld) if ld else float('nan'):14.0f} "
+                  f"{sum(1 for x in ld if x >= 60.0):6d}/{len(ld):<6d}")
             s = sums[name]
-            s[0] += ev
-            s[1] += found
-            s[2] += fae
+            s["ev"] += best["ev"]
+            s["found"] += best["found"]
+            s["fae"] += best["fae"]
+            s["leads"] += ld
     print("\nsum over the three limits (the same rise counts once per limit it reaches)")
-    print(f"  {'rule':26s} {'events':>7s} {'found':>6s} {'false episodes':>15s}")
-    for name, _, _ in rules:
+    print(f"  {'rule':26s} {'events':>7s} {'found':>6s} {'false episodes':>15s} {'mean lead [s]':>14s}")
+    for name, _ in rules:
         s = sums[name]
-        print(f"  {name:26s} {s[0]:7d} {s[1]:6d} {s[2]:15d}")
+        print(f"  {name:26s} {s['ev']:7d} {s['found']:6d} {s['fae']:15d} {np.mean(s['leads']) if s['leads'] else float('nan'):14.0f}")
 
 
 if __name__ == "__main__":
