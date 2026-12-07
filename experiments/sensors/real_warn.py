@@ -180,9 +180,34 @@ def main():
     ap.add_argument("--fixed-margin", type=float, default=None, help="use this margin [ppm] for every rule")
     ap.add_argument("--tolerance-min", type=float, default=3.0,
                     help="a warning is false only if the limit is not reached within this many minutes (default 3)")
+    ap.add_argument("--sweep", action="store_true",
+                    help="instead of the best margin: for trend, model, average and both, every margin from -20 to 100 ppm (steps of 10) "
+                         "with found events, false episodes and lead time (the trade-off)")
+    ap.add_argument("--sweep-limits", type=float, nargs="+", default=[800.0])
     a = ap.parse_args()
     days = [load(f) for f in a.files]
     h2 = int(round(120.0 / a.step))
+    if a.sweep:
+        print(f"{len(days)} days: " + ", ".join(d["name"].replace("\\", "/").split("/")[-1] for d in days))
+        if not all(d["exact"] for d in days):
+            print("WARNING: old .npz files, the numbers are approximate. Run run_real_correct.sh again.")
+        print("every margin on the same samples (no choice): a larger margin warns earlier and more often.")
+        print("false episodes = separate stretches of warnings where the limit is not reached within "
+              f"{a.tolerance_min:g} min. lead = time from the first warning of a found event to the moment the limit is reached (max 180 s).")
+        for limit in a.sweep_limits:
+            print(f"\nlimit {limit:g} ppm")
+            print(f"  {'rule':10s} {'margin':>7s} {'events':>7s} {'found':>6s} {'false episodes':>15s} {'longest [min]':>14s} "
+                  f"{'false checks':>13s} {'mean lead [s]':>14s} {'lead >= 60 s':>13s} {'lead >= 120 s':>14s}")
+            for name, spec in (("trend", ("s_trend", 1, None, 0)), ("model", ("s_model", 1, None, 0)),
+                               ("average", ("s_avg", 1, None, 0)), ("both (min)", ("s_both", 1, None, 0))):
+                for m in np.arange(-20.0, 100.1, 10.0):
+                    r = total(days, spec, limit, float(m), a.step, a.tolerance_min)
+                    ld = r["leads"]
+                    print(f"  {name:10s} {m:7.0f} {r['ev']:7d} {r['found']:6d} {r['fae']:15d} {r['longest']:14.1f} {r['fchk']:13d} "
+                          f"{np.mean(ld) if ld else float('nan'):14.0f} {sum(1 for x in ld if x >= 60.0):6d}/{len(ld):<6d} "
+                          f"{sum(1 for x in ld if x >= 120.0):7d}/{len(ld):<6d}")
+                print()
+        return
     rules = [("persistence", ("s_pers", 1, None, 0)), ("trend", ("s_trend", 1, None, 0)), ("model", ("s_model", 1, None, 0)),
              ("average", ("s_avg", 1, None, 0)), ("both (min)", ("s_both", 1, None, 0)),
              ("average, 2 in a row", ("s_avg", 2, None, 0)), ("both (min), 2 in a row", ("s_both", 2, None, 0)),
