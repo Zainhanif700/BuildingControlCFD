@@ -19,10 +19,13 @@ cd "$HERE" || exit 1
 TAG="${TAG:-st_real6}"     # TAG=<model name> tests another model (default st_real6)
 [ -d "checkpoints/$TAG" ] || { echo "no model $TAG in checkpoints/"; exit 1; }
 export SENSOR_NO_DOORS=1
+# DOORS8=1: the 8-station model (window AND door stations, model name via TAG); the doors are taken from the door stations
+DOORS="0,0"
+if [ "${DOORS8:-0}" = 1 ]; then unset SENSOR_NO_DOORS; DOORS=measured; fi
 OUT=~/correct
 EXTRA=""
 [ "$TAG" = st_real6 ] || OUT=~/correct_$TAG
-if [ "${AUTO:-0}" = 1 ]; then OUT=~/correct_auto; [ "$TAG" = st_real6 ] || OUT=~/correct_auto_$TAG; EXTRA="--auto --save-which auto --people 45 20 0"; fi
+if [ "${AUTO:-0}" = 1 ]; then OUT=~/correct_auto; [ "$TAG" = st_real6 ] || OUT=~/correct_auto_$TAG; EXTRA="--auto --save-which auto --people 45 20 0"; [ "$DOORS" = measured ] && EXTRA="$EXTRA --auto-doors measured"; fi
 # SUFFIX=_name puts the results into another folder, XARGS="..." adds options for real_check.py (run_real_auto_grid.sh uses both)
 OUT="$OUT${SUFFIX:-}"
 EXTRA="$EXTRA ${XARGS:-}"
@@ -30,7 +33,7 @@ mkdir -p "$OUT"
 rm -f "$OUT"/*.npz
 FILES=""
 for D in "$@"; do
-    python real_check.py --csv "$CSV" --tag "$TAG" --t-from "$D 06:00" --t-to "$D 18:00" --doors 0,0 --open-speed 0 \
+    python real_check.py --csv "$CSV" --tag "$TAG" --t-from "$D 06:00" --t-to "$D 18:00" --doors $DOORS --open-speed 0 \
         --calibrate-from "$D 02:00" --calibrate-to "$D 05:00" --save-rows "$OUT/$D.npz" $EXTRA --out "$OUT/$D.png" > "$OUT/$D.txt" 2>&1
     echo "=== $D"
     grep -E "calibration window|forecast times|^saved|no forecast|^auto:|^  drop" "$OUT/$D.txt"

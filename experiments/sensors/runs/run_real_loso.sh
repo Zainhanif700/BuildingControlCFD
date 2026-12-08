@@ -15,6 +15,8 @@ cd "$HERE" || exit 1
 TAG="${TAG:-st_real6}"     # TAG=<model name> tests another model (default st_real6)
 [ -d "checkpoints/$TAG" ] || { echo "no model $TAG in checkpoints/"; exit 1; }
 export SENSOR_NO_DOORS=1
+# DOORS8=1: the 8-station model (window AND door stations, model name via TAG); the doors are taken from the door stations
+if [ "${DOORS8:-0}" = 1 ]; then unset SENSOR_NO_DOORS; XARGS="${XARGS:-} --auto-doors measured"; fi
 OUT=~/loso
 [ "$TAG" = st_real6 ] || OUT=~/loso_$TAG
 # SUFFIX=_name puts the results into another folder, XARGS="..." adds options for real_loso.py (for example --auto-people ...)

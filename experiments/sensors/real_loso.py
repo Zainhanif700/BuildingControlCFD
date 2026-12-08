@@ -30,7 +30,7 @@ import readers
 import mapper
 from diagnose_sensor import load_members
 from demo_chain import forecast
-from real_check import utc, interp, T_OUT
+from real_check import utc, interp, T_OUT, door_vector
 
 OFF = st.CO2_OUTDOOR
 FIXED = [(45.0, "0,0"), (20.0, "0,0"), (0.0, "0,0")]
@@ -111,7 +111,8 @@ def main():
         return b["recs"][lo:hi]
 
     cands = [(n, d) for n in a.auto_people for d in a.auto_doors]
-    for c in FIXED:
+    fixed = FIXED if "0,0" in a.auto_doors else [(n, a.auto_doors[0]) for n, _ in FIXED]   # 8-station run: --auto-doors measured
+    for c in fixed:
         assert c in cands, f"fixed setting {c} is not in the candidate list"
     t0, t1 = utc(a.t_from), utc(a.t_to)
     grid = np.arange(t0, t1 + 1e-6, a.step)
@@ -136,7 +137,7 @@ def main():
                 continue
             hh = torch.tensor(base["hist"]).unsqueeze(0)
             fcs = {c: forecast(models, xyz_q, xyz_o.unsqueeze(0), hh,
-                               np.concatenate([base["V"], np.array([float(x) for x in c[1].split(",")], np.float32)]),
+                               np.concatenate([base["V"], door_vector(c[1], base)]),
                                c[0], hist_len).numpy() for c in cands}
             rows[round(float(t), 3)] = {"base": base, "truth": truth, "fcs": fcs,
                                         "own": interp(by[h.id]["t"], by[h.id]["c"], t) - OFF}
@@ -154,7 +155,7 @@ def main():
             v = ~np.isnan(truth_h)
             return float(np.mean(np.abs(pred[v] - truth_h[v]))) if v.any() else np.nan
 
-        last = (45.0, "0,0")
+        last = fixed[0]
         for tk, row in rows.items():
             score, used = {c: 0.0 for c in cands}, 0
             for back in a.auto_back:
@@ -172,9 +173,9 @@ def main():
             slope = float((hist[:, -1] - hist[:, -7]).mean() / 6.0)
             steps = np.arange(1, T_OUT + 1)
             preds = {"model auto": row["fcs"][best][-1],
-                     "model 45 people": row["fcs"][(45.0, "0,0")][-1],
-                     "model 20 people": row["fcs"][(20.0, "0,0")][-1],
-                     "model 0 people": row["fcs"][(0.0, "0,0")][-1],
+                     "model 45 people": row["fcs"][fixed[0]][-1],
+                     "model 20 people": row["fcs"][fixed[1]][-1],
+                     "model 0 people": row["fcs"][fixed[2]][-1],
                      "others (now)": np.full(T_OUT, now_mean),
                      "others + trend": now_mean + slope * steps,
                      "nearest (now)": np.full(T_OUT, float(hist[near, -1])),

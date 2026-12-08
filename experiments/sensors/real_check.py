@@ -46,6 +46,13 @@ OFF = st.CO2_OUTDOOR
 MAX_MISSING = 3
 
 
+def door_vector(text, base):
+    """Door states of a setting: "0,1" is fixed; "measured" takes them from the door stations (8-station setup)."""
+    if text == "measured":
+        return np.asarray(base["doors"], np.float32)
+    return np.array([float(x) for x in text.split(",")], np.float32)
+
+
 def pl(people):
     """people as text; -1 marks the automatic setting (--auto)"""
     return "auto" if people < 0 else f"{people:g}"
@@ -71,7 +78,9 @@ def main():
     ap.add_argument("--t-from", required=True)
     ap.add_argument("--t-to", required=True)
     ap.add_argument("--people", type=float, nargs="+", default=[45.0])
-    ap.add_argument("--doors", nargs="+", default=["0,0", "1,0"])
+    ap.add_argument("--doors", nargs="+", default=["0,0", "1,0"],
+                    help='door states as "left,right" (1 open, 0 closed), or "measured": from the door stations '
+                         '(only with the 8-station model; without SENSOR_NO_DOORS=1)')
     ap.add_argument("--open-below", type=float, default=400.0)
     ap.add_argument("--open-speed", type=float, nargs="+", default=[0.0, 0.5])
     ap.add_argument("--calibrate-from", default=None)
@@ -195,7 +204,7 @@ def main():
                 V8 = np.where(base["open"] > 0, np.maximum(base["V"], ospeed), 0.0) if ospeed > 0 else base["V"]
                 for people in a.people:
                     for dtext in a.doors:
-                        doors = np.array([float(x) for x in dtext.split(",")], np.float32)
+                        doors = door_vector(dtext, base)
                         V = np.concatenate([V8, doors])
                         fc = forecast(models, xyz_a, hx.unsqueeze(0), hh.unsqueeze(0), V, people, hist_len).numpy()
                         pers = np.repeat(row["now"][:, None], T_OUT, 1)
@@ -249,10 +258,10 @@ def main():
             V8 = np.where(base["open"] > 0, np.maximum(base["V"], ospeed), 0.0) if ospeed > 0 else base["V"]
             cf[round(float(row["t"]), 3)] = {
                 (n, d): forecast(models, xyz_a, xyz_a.unsqueeze(0), hh,
-                                 np.concatenate([V8, np.array([float(x) for x in d.split(",")], np.float32)]), n, hist_len).numpy()
+                                 np.concatenate([V8, door_vector(d, base)]), n, hist_len).numpy()
                 for (n, d) in cands}
         by_t = {round(float(row["t"]), 3): row for row in rows}
-        last = (20.0, "0,0")
+        last = (20.0, "0,0") if (20.0, "0,0") in cands else cands[0]
         chosen = []
         for row in rows:
             t = float(row["t"])
