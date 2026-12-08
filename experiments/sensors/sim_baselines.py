@@ -85,6 +85,12 @@ def run(models, data, hist_len, every, seed, bins):
                  "seat_stays": mae(now.expand_as(tru_seat), tru_seat), "seat_trend": mae(tm, tru_seat),
                  "seat_truemap": mae(hist[seat, -1].mean().expand_as(tru_seat), tru_seat),
                  "seat_bias": float((tru_seat - tru_sm).mean())}
+            # hybrid: the stations give the level (stays or trend), the model only gives the offset seating area minus station mean
+            off = full[seat].mean(0) - full[idx].mean(0)
+            off40 = full40[seat].mean(0) - full40[idx].mean(0)
+            r.update({"hyb_stays": mae(now + off, tru_seat), "hyb_trend": mae(tm + off, tru_seat),
+                      "hyb_stays40": mae(now + off40, tru_seat), "hyb_trend40": mae(tm + off40, tru_seat),
+                      "off_err": mae(off, tru_seat - tru_sm), "off_err40": mae(off40, tru_seat - tru_sm)})
             hid = {key: [] for key in ("model", "model40", "others", "others_trend", "nearest", "own")}
             for s in range(n_st):
                 keep = [i for i in range(n_st) if i != s]
@@ -185,6 +191,10 @@ def main():
     print(f"   model (true people) {m(rows, 'seat_model'):7.2f}   model (40 people) {m(rows, 'seat_model40'):7.2f}"
           f"   station mean stays {m(rows, 'seat_stays'):7.2f}   station mean + trend {m(rows, 'seat_trend'):7.2f}"
           f"   true seat map stays (reference) {m(rows, 'seat_truemap'):7.2f}")
+    print("   hybrid (stations give the level, the model only the offset seating area minus station mean):")
+    print(f"     level stays + model offset:  true people {m(rows, 'hyb_stays'):7.2f}   40 people {m(rows, 'hyb_stays40'):7.2f}")
+    print(f"     level trend + model offset:  true people {m(rows, 'hyb_trend'):7.2f}   40 people {m(rows, 'hyb_trend40'):7.2f}")
+    print(f"     error of the offset itself:  true people {m(rows, 'off_err'):7.2f}   40 people {m(rows, 'off_err40'):7.2f}")
     print(f"   mean difference seating area minus station mean in the truth: {m(rows, 'seat_bias'):+.1f} ppm "
           f"(a model that only sees the stations has to learn this from the windows and people)")
 
