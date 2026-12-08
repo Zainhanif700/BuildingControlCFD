@@ -228,6 +228,12 @@ class PlaneData:
         """The plane points where a training sample is asked to forecast (all points equally likely)."""
         return torch.randint(self.xyz.shape[0], (Q,), generator=gen).to(self.dev)
 
+    def draw_people(self, n_lo, n_hi, gen):
+        """People now (N) and before the window change (NA) of one training sample (default: both uniform in n_lo..n_hi)."""
+        N = float(n_lo + (n_hi - n_lo) * torch.rand(1, generator=gen))
+        NA = float(n_lo + (n_hi - n_lo) * torch.rand(1, generator=gen)) if self.H is not None else 0.0
+        return N, NA
+
     def batch(self, B, Q, gen, n_lo=10.0, n_hi=80.0, pad_prob=0.0, with_tau=False):
         """pad_prob > 0 (transition data only): this share of the samples has the window change inside the history.
         with_tau: also return the time since the last window change (B, 1) as an eighth value."""
@@ -236,8 +242,7 @@ class PlaneData:
         for _ in range(B):
             k = int(torch.randint(len(self.cases), (1,), generator=gen))
             t0 = self.t0s[k][int(torch.randint(len(self.t0s[k]), (1,), generator=gen))]
-            N = float(n_lo + (n_hi - n_lo) * torch.rand(1, generator=gen))
-            NA = float(n_lo + (n_hi - n_lo) * torch.rand(1, generator=gen)) if self.H is not None else 0.0
+            N, NA = self.draw_people(n_lo, n_hi, gen)
             if pad_prob > 0 and self.H is not None and float(torch.rand(1, generator=gen)) < pad_prob:
                 t0 = int(torch.randint(H_IN - 1, (1,), generator=gen))
                 hist, fut = self.sample_padded(k, t0, N, NA)

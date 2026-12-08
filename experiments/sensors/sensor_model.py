@@ -114,8 +114,10 @@ class SensorForecastGNOT(ForecastGNOT):
 class SensorPlaneData(PlaneData):
     """Same data as PlaneData, but the history comes only from the plane points next to the stations."""
     def __init__(self, paths, device, z=st.Z_STATION, transitions=False, noise=0.0, stations=None, hist_len=H_IN,
-                 t0_min=0, t0_max=None, gain_sd=0.0, offset_sd=0.0, seat_frac=0.0):
+                 t0_min=0, t0_max=None, gain_sd=0.0, offset_sd=0.0, seat_frac=0.0, empty_frac=0.0):
         super().__init__(paths, device, seed=0, z=z, transitions=transitions)
+        # share of the training samples with an empty room (0 people now; before: empty or 10..80 people). 0 = as before
+        self.empty_frac = float(empty_frac)
         # station errors that stay the same over the whole history (real stations differ by a gain and an offset):
         # every station gets, per training sample, a gain 1 + N(0, gain_sd) and an offset N(0, offset_sd) [ppm]
         self.gain_sd = float(gain_sd)
@@ -134,6 +136,15 @@ class SensorPlaneData(PlaneData):
         self.hist_len = int(hist_len)
         last = lambda f: f.shape[0] - T_OUT if t0_max is None else min(f.shape[0] - T_OUT, int(t0_max) + 1)
         self.t0s = [list(range(max(self.hist_len - 1, int(t0_min)), last(f))) for f in self.frames]
+
+    def draw_people(self, n_lo, n_hi, gen):
+        N, NA = super().draw_people(n_lo, n_hi, gen)
+        if self.empty_frac > 0 and float(torch.rand(1, generator=gen)) < self.empty_frac:
+            # empty room now: the CO2 of the new setting is zero (only the old CO2 decays), or the room was empty before too (flat)
+            N = 0.0
+            if float(torch.rand(1, generator=gen)) < 0.5:
+                NA = 0.0
+        return N, NA
 
     def query_index(self, Q, gen):
         if self.seat_frac <= 0 or len(self.seat_idx) == 0:

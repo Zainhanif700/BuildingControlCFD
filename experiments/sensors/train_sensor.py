@@ -116,6 +116,9 @@ def main():
                     help="test: the test scenarios are the training scenarios at LATER times (window setting seen in training)")
     ap.add_argument("--seat-frac", type=float, default=0.0,
                     help="share of the training questions that lie in the seating area (0 = all plane points equally likely)")
+    ap.add_argument("--empty-frac", type=float, default=0.0,
+                    help="share of the training samples with an empty room (0 people now; before the change empty or 10..80 people); "
+                         "before this option the training had 10..80 people only. 0 = as before")
     ap.add_argument("--z", type=float, default=1.6)
     ap.add_argument("--noise", type=float, default=10.0, help="noise on the station CO2 in training [ppm]")
     ap.add_argument("--gain-sd", type=float, default=0.0,
@@ -154,7 +157,8 @@ def main():
         test_files = train_files
     else:
         tr = SensorPlaneData(train_files, dev, z=a.z, transitions=a.transitions, noise=a.noise, stations=used,
-                             hist_len=a.hist, t0_min=a.t0_min, gain_sd=a.gain_sd, offset_sd=a.offset_sd, seat_frac=a.seat_frac)
+                             hist_len=a.hist, t0_min=a.t0_min, gain_sd=a.gain_sd, offset_sd=a.offset_sd, seat_frac=a.seat_frac,
+                             empty_frac=a.empty_frac)
         te = SensorPlaneData(test_files, dev, z=a.z, transitions=a.transitions, stations=used,
                              hist_len=a.hist, t0_min=a.t0_min)
     print("test scenarios: " + " ".join(os.path.basename(f).replace(".npz", "") for f in test_files), flush=True)
