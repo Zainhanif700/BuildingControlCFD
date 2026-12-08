@@ -28,11 +28,11 @@ def load(path):
     z = np.load(path)
     fo, po, tro, tto = (np.asarray(z[k], dtype=float) for k in ("fo", "po", "tro", "tto"))
     op = np.asarray(z["open"]).astype(bool).reshape(-1)
-    now = po[:, :1] if po.ndim == 2 else po
+    # same as real_correct.py: the change is taken from the persistence value of every step (po), not from the first step
     with np.errstate(all="ignore"):
-        g = np.nanmax(np.abs(fo - now), axis=1)
+        g = np.nanmax(np.abs(fo - po), axis=1)
     g = np.nan_to_num(g, nan=0.0)
-    return {"dm": fo - now, "dt": tro - now, "y": tto - now, "g": g, "open": op}
+    return {"dm": fo - po, "dt": tro - po, "y": tto - po, "g": g, "open": op}
 
 
 def fit_a(day_list, sel):
