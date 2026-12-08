@@ -74,7 +74,8 @@ VIRTUAL_SETS = {
     # one sensor at other places of the seating area
     "front": [(4.0, 4.5)],                                           # blackboard side
     "back": [(11.5, 4.5)],                                           # door 2 side
-    "windowside": [(7.75, 6.6)],                                     # towards the window wall
+    "c1": [(4.7935, 4.5711)],                                        # Station-C1 (id 9), position from the dashboard (z 2.10 m)
+    "windowside": [(7.75, 6.6)],                                   # towards the window wall
     "doorside": [(7.75, 2.4)],                                       # towards the door wall
     # a grid of 16, to see what many sensors would give
     "16": [(x, y) for y in (2.625, 3.875, 5.125, 6.375) for x in (4.19, 6.56, 8.94, 11.31)],
