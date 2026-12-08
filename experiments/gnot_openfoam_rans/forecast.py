@@ -224,6 +224,10 @@ class PlaneData:
         fut = f[t0 + 1:t0 + 1 + T_OUT].T
         return hist, fut
 
+    def query_index(self, Q, gen):
+        """The plane points where a training sample is asked to forecast (all points equally likely)."""
+        return torch.randint(self.xyz.shape[0], (Q,), generator=gen).to(self.dev)
+
     def batch(self, B, Q, gen, n_lo=10.0, n_hi=80.0, pad_prob=0.0, with_tau=False):
         """pad_prob > 0 (transition data only): this share of the samples has the window change inside the history.
         with_tau: also return the time since the last window change (B, 1) as an eighth value."""
@@ -240,7 +244,7 @@ class PlaneData:
             else:
                 hist, fut = self.sample(k, t0, N, NA)
             taus.append(tau_of(t0, self.H is not None))
-            qi = torch.randint(Np, (Q,), generator=gen).to(self.dev)
+            qi = self.query_index(Q, gen)
             qh.append(hist[qi]); qx.append(self.xyz[qi]); tg.append(fut[qi])
             hh.append(hist[self.hist_idx]); hx.append(self.xyz[self.hist_idx])
             V.append(self.V[k]); Ns.append(N)
