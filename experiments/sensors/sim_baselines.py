@@ -49,17 +49,21 @@ def trend(hist_stations, steps):
     return now + slope * steps
 
 
-def run(models, data, hist_len, every, seed, bins):
+def run(models, data, hist_len, every, seed, kinds, limits=(700.0, 800.0)):
     dev = data.dev
     (x0, x1), (y0, y1), _ = common.SEAT_BOX
     xy = data.xyz[:, :2]
     seat = (xy[:, 0] >= x0) & (xy[:, 0] <= x1) & (xy[:, 1] >= y0) & (xy[:, 1] <= y1)
     steps = torch.arange(1, T_OUT + 1, device=dev, dtype=torch.float32)
-    idx = data.hist_idx
+    idx_all = data.hist_idx
+    wall = [i for i, kd in enumerate(kinds) if kd != "virtual"]      # the real (wall) stations
+    virt = [i for i, kd in enumerate(kinds) if kd == "virtual"]      # what-if stations in the seating area (if any)
+    idx = idx_all[wall]
     rng = np.random.default_rng(seed)
     mae = lambda a, b: float((a - b).abs().mean())
     rows = []                                   # one dict per sample
-    n_st = len(idx)
+    n_st = len(wall)
+    out = st.CO2_OUTDOOR
     for k in range(len(data.cases)):
         n_inlet = int((data.V[k][:8] > 0).sum())
         for t0 in data.t0s[k][::every]:
@@ -70,10 +74,11 @@ def run(models, data, hist_len, every, seed, bins):
             hist, fut = data.sample(k, t0, n, na)
             if torch.linalg.norm(fut) == 0:
                 continue
-            hh, hx, V = hist[idx], data.xyz[idx], data.V[k]
+            hha, hxa, V = hist[idx_all], data.xyz[idx_all], data.V[k]          # all stations the model gets
+            hh = hha[wall]                                                    # the wall stations
             Nt = torch.tensor([[n]], device=dev)
-            full = fc(models, data.xyz, hx, hh, V, Nt, hist_len)
-            full40 = fc(models, data.xyz, hx, hh, V, torch.tensor([[40.0]], device=dev), hist_len)
+            full = fc(models, data.xyz, hxa, hha, V, Nt, hist_len)
+            full40 = fc(models, data.xyz, hxa, hha, V, torch.tensor([[40.0]], device=dev), hist_len)
             tru_sm = fut[idx].mean(0)
             tru_seat = fut[seat].mean(0)
             tm = trend(hh, steps)
@@ -82,9 +87,20 @@ def run(models, data, hist_len, every, seed, bins):
                  "sm_model": mae(full[idx].mean(0), tru_sm), "sm_model40": mae(full40[idx].mean(0), tru_sm),
                  "sm_stays": mae(now.expand_as(tru_sm), tru_sm), "sm_trend": mae(tm, tru_sm),
                  "seat_model": mae(full[seat].mean(0), tru_seat), "seat_model40": mae(full40[seat].mean(0), tru_seat),
-                 "seat_stays": mae(now.expand_as(tru_seat), tru_seat), "seat_trend": mae(tm, tru_seat),
+                 "seat_stays": mae(hha[:, -1].mean().expand_as(tru_seat), tru_seat), "seat_trend": mae(trend(hha, steps), tru_seat),
                  "seat_truemap": mae(hist[seat, -1].mean().expand_as(tru_seat), tru_seat),
                  "seat_bias": float((tru_seat - tru_sm).mean())}
+            if virt:       # the natural rule with a sensor in the seating area: its value stays / its trend
+                r["seat_virt_stays"] = mae(hha[virt, -1].mean().expand_as(tru_seat), tru_seat)
+                r["seat_virt_trend"] = mae(trend(hha[virt], steps), tru_seat)
+            # warning on the seating-area mean (absolute CO2): real = it reaches the limit within the forecast; counted per sample
+            preds = {"model": full[seat].mean(0).max() + out, "model 40 people": full40[seat].mean(0).max() + out,
+                     "wall mean stays": hh[:, -1].mean() + out, "all stations stay": hha[:, -1].mean() + out}
+            if virt:
+                preds["sensor in the seats stays"] = hha[virt, -1].mean() + out
+                preds["sensor in the seats trend"] = trend(hha[virt], steps).max() + out
+            r["warn"] = {(name, lim): bool(v >= lim) for name, v in preds.items() for lim in limits}
+            r["real"] = {lim: bool(tru_seat.max() + out >= lim) for lim in limits}
             # hybrid: the stations give the level (stays or trend), the model only gives the offset seating area minus station mean
             off = full[seat].mean(0) - full[idx].mean(0)
             off40 = full40[seat].mean(0) - full40[idx].mean(0)
@@ -92,18 +108,18 @@ def run(models, data, hist_len, every, seed, bins):
                       "hyb_stays40": mae(now + off40, tru_seat), "hyb_trend40": mae(tm + off40, tru_seat),
                       "off_err": mae(off, tru_seat - tru_sm), "off_err40": mae(off40, tru_seat - tru_sm)})
             hid = {key: [] for key in ("model", "model40", "others", "others_trend", "nearest", "own")}
-            for s in range(n_st):
-                keep = [i for i in range(n_st) if i != s]
-                hk = hh[keep]
-                q = data.xyz[idx[s]].unsqueeze(0)
-                truth = fut[idx[s]]
-                near = int(torch.argmin(torch.stack([(hx[i, :2] - hx[s, :2]).pow(2).sum() for i in keep])))
-                hid["model"].append(mae(fc(models, q, hx[keep], hk, V, Nt, hist_len)[0], truth))
-                hid["model40"].append(mae(fc(models, q, hx[keep], hk, V, torch.tensor([[40.0]], device=dev), hist_len)[0], truth))
+            for s in wall:                                  # hide one wall station, the others (and the seating sensors) stay
+                keep = [i for i in range(len(idx_all)) if i != s]
+                hk, hxk = hha[keep], hxa[keep]
+                q = data.xyz[idx_all[s]].unsqueeze(0)
+                truth = fut[idx_all[s]]
+                near = int(torch.argmin(torch.stack([(hxa[i, :2] - hxa[s, :2]).pow(2).sum() for i in keep])))
+                hid["model"].append(mae(fc(models, q, hxk, hk, V, Nt, hist_len)[0], truth))
+                hid["model40"].append(mae(fc(models, q, hxk, hk, V, torch.tensor([[40.0]], device=dev), hist_len)[0], truth))
                 hid["others"].append(mae(hk[:, -1].mean().expand_as(truth), truth))
                 hid["others_trend"].append(mae(trend(hk, steps), truth))
                 hid["nearest"].append(mae(hk[near, -1].expand_as(truth), truth))
-                hid["own"].append(mae(hh[s, -1].expand_as(truth), truth))
+                hid["own"].append(mae(hha[s, -1].expand_as(truth), truth))
             r.update({"hid_" + key: float(np.mean(v)) for key, v in hid.items()})
             rows.append(r)
     return rows
@@ -176,7 +192,7 @@ def main():
     data = SensorPlaneData(test_files, dev, z=a.z, transitions=a.transitions, stations=used, hist_len=hist_len,
                            t0_min=ck.get("t0_min", 0))
     with torch.no_grad():
-        rows = run(models, data, hist_len, a.every, 1234, None)
+        rows = run(models, data, hist_len, a.every, 1234, [x.kind for x in used])
         names, acc, moved = sensitivity(models, data, hist_len, a.every * 3, 4321)
     print(f"\n{len(test_files)} test scenarios, {len(rows)} samples. Mean absolute error in ppm over the forecast steps.")
 
@@ -191,12 +207,29 @@ def main():
     print(f"   model (true people) {m(rows, 'seat_model'):7.2f}   model (40 people) {m(rows, 'seat_model40'):7.2f}"
           f"   station mean stays {m(rows, 'seat_stays'):7.2f}   station mean + trend {m(rows, 'seat_trend'):7.2f}"
           f"   true seat map stays (reference) {m(rows, 'seat_truemap'):7.2f}")
+    if "seat_virt_stays" in rows[0]:
+        print(f"   sensor in the seating area (what-if station, not in the real room): its value stays {m(rows, 'seat_virt_stays'):7.2f}"
+              f"   its trend {m(rows, 'seat_virt_trend'):7.2f}")
     print("   hybrid (stations give the level, the model only the offset seating area minus station mean):")
     print(f"     level stays + model offset:  true people {m(rows, 'hyb_stays'):7.2f}   40 people {m(rows, 'hyb_stays40'):7.2f}")
     print(f"     level trend + model offset:  true people {m(rows, 'hyb_trend'):7.2f}   40 people {m(rows, 'hyb_trend40'):7.2f}")
     print(f"     error of the offset itself:  true people {m(rows, 'off_err'):7.2f}   40 people {m(rows, 'off_err40'):7.2f}")
     print(f"   mean difference seating area minus station mean in the truth: {m(rows, 'seat_bias'):+.1f} ppm "
           f"(a model that only sees the stations has to learn this from the windows and people)")
+
+    lims = sorted({lim for r in rows for lim in r["real"]})
+    pred_names = list(dict.fromkeys(n for n, _ in rows[0]["warn"].keys()))
+    print("\nWarning for the seating-area mean (absolute CO2), counted per sample: a real case = the seating-area mean reaches the limit "
+          "within the forecast.\nThe samples have 10 to 80 people, so many cases are far from the limit. Margin 0. Cells: found / false alarms.")
+    print(f"   {'limit':>6s} {'real':>5s}   " + "   ".join(f"{n[:26]:>26s}" for n in pred_names))
+    for lim in lims:
+        real = sum(r["real"][lim] for r in rows)
+        cells = []
+        for n in pred_names:
+            f = sum(1 for r in rows if r["real"][lim] and r["warn"][(n, lim)])
+            fa = sum(1 for r in rows if (not r["real"][lim]) and r["warn"][(n, lim)])
+            cells.append(f"{f} / {fa}")
+        print(f"   {lim:6.0f} {real:5d}   " + "   ".join(f"{c:>26s}" for c in cells))
 
     print("\nStation-mean error by the size of the real change of the station mean within the forecast "
           "(largest change in ppm):")

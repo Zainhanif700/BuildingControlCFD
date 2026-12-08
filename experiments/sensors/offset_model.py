@@ -112,6 +112,8 @@ def main():
     ap.add_argument("--scenarios", required=True)
     ap.add_argument("--every", type=int, default=2)
     ap.add_argument("--folds", type=int, default=8)
+    ap.add_argument("--curve", action="store_true",
+                    help="also the learning curve: error of the offset on the test scenarios against the number of training scenarios")
     a = ap.parse_args()
     dev = torch.device("cpu")
     tr_files, te_files = split(a.data_dir, a.scenarios, with_s00=False)
@@ -149,6 +151,24 @@ def main():
             sp = scores([r for r, t in zip(rows, is_test) if t], p2)
             label = {"true": "true", "fixed": "40", "none": "none"}[mode] if method not in ("constant", "ratio") else "-"
             print(f"{method:>10s} {label:>7s} | {cv[0]:10.2f} {cv[1]:10.2f} | {sp[0]:10.2f} {sp[1]:10.2f}")
+
+    if a.curve:
+        print("\nlearning curve: error of the OFFSET [ppm] on the 16 test scenarios, trained with n randomly chosen training scenarios "
+              "(5 random choices each: mean, and lowest to highest)")
+        print(f"{'n':>4s} " + " ".join(f"{m_ + ' ' + md:>26s}" for m_ in methods[2:] for md in ("true", "none")))
+        rng = np.random.default_rng(0)
+        Xs = {md: matrix(rows, md) for md in ("true", "none")}
+        for n_tr in (6, 13, 26, 39, 52):
+            n_tr = min(n_tr, len(tr_files))
+            res = {(m_, md): [] for m_ in methods[2:] for md in ("true", "none")}
+            for _ in range(5):
+                keep = rng.choice(len(tr_files), n_tr, replace=False)
+                tr = np.isin(groups, keep)
+                for m_ in methods[2:]:
+                    for md in ("true", "none"):
+                        p2 = fit_predict(m_, Xs[md][tr], y[tr], level[tr], Xs[md][is_test], level[is_test])
+                        res[(m_, md)].append(scores([r for r, t in zip(rows, is_test) if t], p2)[0])
+            print(f"{n_tr:4d} " + " ".join(f"{np.mean(v):9.2f} ({min(v):5.1f} - {max(v):5.1f})" for v in res.values()))
 
 
 if __name__ == "__main__":
