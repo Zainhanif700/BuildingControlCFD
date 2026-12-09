@@ -87,7 +87,7 @@ def main():
                            label="false warning" if not fa else None)
                 fa += 1
         ax.set_xlim(lo, hi)
-        ax.set_title(f"{title}\n{got} of {got + miss} times the CO2 reached {a.limit:g} ppm: warned in time, {fa} false warning(s)", fontsize=11)
+        ax.set_title(f"{title}\nWarned before {a.limit:g} ppm: {got} of {got + miss}   |   False warnings: {fa}", fontsize=11)
         ax.set_ylabel("CO2 [ppm]")
         ax.set_xlabel("time of day [UTC]")
         ax.xaxis.set_major_formatter(mdates.DateFormatter("%H:%M"))
