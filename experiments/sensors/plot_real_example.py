@@ -37,7 +37,7 @@ def main():
     a = ap.parse_args()
 
     n = len(a.panel)
-    fig, axes = plt.subplots(1, n, figsize=(7.2 * n, 4.6), squeeze=False)
+    fig, axes = plt.subplots(1, n, figsize=(6.0 * n, 4.6), squeeze=False)
     for ax, spec in zip(axes[0], a.panel):
         f, t_lo, t_hi, title = spec.split("|", 3)
         z = np.load(f)
@@ -51,8 +51,13 @@ def main():
         ok = d["valid"] & ~np.isnan(fm[:, -1])
         xs = np.array([utc(v) for v in t])
         sel = ok & (xs >= lo) & (xs <= hi)
-        ax.plot(xs[sel], pm[sel], color="k", lw=1.8, label="CO2 in the room (measured)")
-        ax.plot([utc(v + h) for v in t[sel]], fm[sel][:, -1], color="tab:blue", lw=1.3, alpha=0.9,
+        # lines are broken where the data has a gap of more than 90 s (no line across missing data)
+        ts, ys, fs = t[sel], pm[sel], fm[sel][:, -1]
+        cut = np.where(np.diff(ts) > 90.0)[0] + 1
+        ts2, ys2, fs2 = np.insert(ts, cut, np.nan), np.insert(ys, cut, np.nan), np.insert(fs, cut, np.nan)
+        ax.plot([utc(v) if v == v else np.datetime64("NaT") for v in ts2], ys2, color="k", lw=1.8,
+                label="CO2 in the room (measured)")
+        ax.plot([utc(v + h) if v == v else np.datetime64("NaT") for v in ts2], fs2, color="tab:blue", lw=1.3, alpha=0.9,
                 label="model forecast, made 3 min earlier")
         ax.axhline(a.limit, color="k", lw=1, ls=":")
         ev = pe.find_events(d, a.limit, a.margin, 30.0)
@@ -82,7 +87,7 @@ def main():
                            label="false warning" if not fa else None)
                 fa += 1
         ax.set_xlim(lo, hi)
-        ax.set_title(f"{title}\n{got} of {got + miss} rises to {a.limit:g} ppm warned in time, {fa} false warning(s)", fontsize=11)
+        ax.set_title(f"{title}\n{got} of {got + miss} times the CO2 reached {a.limit:g} ppm: warned in time, {fa} false warning(s)", fontsize=11)
         ax.set_ylabel("CO2 [ppm]")
         ax.set_xlabel("time of day [UTC]")
         ax.xaxis.set_major_formatter(mdates.DateFormatter("%H:%M"))
