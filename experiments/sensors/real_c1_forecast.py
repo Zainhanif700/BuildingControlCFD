@@ -61,6 +61,11 @@ def main():
     ap.add_argument("--t-from", required=True)
     ap.add_argument("--t-to", required=True)
     ap.add_argument("--people", type=float, nargs="+", default=[0.0, 20.0, 45.0])
+    ap.add_argument("--auto", action="store_true",
+                    help="also run a setting where the number of people is chosen from the past at every forecast time")
+    ap.add_argument("--auto-people", type=float, nargs="+", default=[0.0, 10.0, 20.0, 35.0, 50.0, 70.0])
+    ap.add_argument("--auto-back", type=float, nargs="+", default=[180.0, 360.0],
+                    help="how far back [s] the past forecasts are that are compared with the measurements")
     ap.add_argument("--open-below", type=float, default=400.0)
     ap.add_argument("--open-speed", type=float, default=0.0)
     ap.add_argument("--calibrate-from", default=None)
@@ -137,7 +142,8 @@ def main():
         print("no forecast time with enough data in this time window")
         return 1
 
-    res = {p: [] for p in a.people}
+    cand = sorted(set(a.people) | (set(a.auto_people) if a.auto else set()))
+    res = {p: [] for p in cand}
     for row in rows:
         base = row["base"]
         n = len(row["avail"])
@@ -147,10 +153,41 @@ def main():
         V8 = np.where(base["open"] > 0, np.maximum(base["V"], a.open_speed), 0.0) if a.open_speed > 0 else base["V"]
         V = np.concatenate([V8, np.zeros(2, np.float32)])
         hh = torch.tensor(base["hist"])
-        for p in a.people:
+        for p in cand:
             fc = forecast(models, q, xyz_a.unsqueeze(0), hh.unsqueeze(0), V, p, hist_len).numpy()      # (n + 1, T_OUT)
             fw, fcc = fc[:n].mean(0), fc[n]
             res[p].append({"fc_c1": fcc, "fc_wm": fw})
+
+    shown = list(a.people)
+    if a.auto:
+        # The people number is not measured. At every forecast time it is chosen from the PAST only, like in real_check.py --auto:
+        # the forecasts made 3 and 6 min ago with every candidate number are compared with what the WALL stations then measured
+        # (the wall mean; C1 is not used), and the candidate with the smallest error is used now. Only the steps that are already
+        # in the past count. Without a past forecast the last choice (first: 20 people) is kept.
+        by_t = {round(float(r["t"]), 3): i for i, r in enumerate(rows)}
+        last, chosen = (20.0 if 20.0 in cand else cand[0]), []
+        for i, row in enumerate(rows):
+            score, used = {p: 0.0 for p in a.auto_people}, 0
+            for back in a.auto_back:
+                j = by_t.get(round(float(row["t"]) - back, 3))
+                if j is None:
+                    continue
+                kmax = min(T_OUT, int(round(back / 30.0)))
+                for p in a.auto_people:
+                    d = np.abs(res[p][j]["fc_wm"][:kmax] - rows[j]["truth_wm"][:kmax])
+                    d = d[~np.isnan(d)]
+                    score[p] += float(d.mean()) if len(d) else 0.0
+                used += 1
+            best = min(a.auto_people, key=lambda p: score[p]) if used else last
+            last = best
+            chosen.append(best)
+        res["auto"] = [res[chosen[i]][i] for i in range(len(rows))]
+        shown.append("auto")
+        print("auto: chosen people (share of the forecast times): " +
+              ", ".join(f"{p:g} {100 * np.mean([c == p for c in chosen]):.0f} %" for p in a.auto_people))
+
+    def label(p):
+        return "automatic choice of the" if p == "auto" else f"{p:g}"
 
     ok_rows = [i for i, r in enumerate(rows)]
     print(f"{len(rows)} forecast times between {a.t_from} and {a.t_to} UTC ({skipped} without enough data), {len(models)} members, "
@@ -179,10 +216,10 @@ def main():
         return float((pred - truth)[m].mean()) if m.any() else np.nan
 
     print("Mean absolute error at C1 over the next 3 min [ppm] (lower is better); mean bias = forecast minus C1 reading")
-    for p in a.people:
+    for p in shown:
         fcc = np.array([r["fc_c1"] for r in res[p]])
         b_all = bias(fcc, np.ones(len(rows), bool))
-        print(f"\nmodel with {p:g} people")
+        print(f"\nmodel with {label(p)} people")
         print(f"   {'group':38s} {'times':>6s} {'model':>7s} {'model-bias':>11s} {'wall stays':>11s} {'wall trend':>11s} "
               f"{'stays x r':>10s} {'C1 stays':>9s} {'model bias':>11s} {'wall-stays bias':>16s}")
         for name, g in GROUPS:
@@ -198,9 +235,9 @@ def main():
           " model = forecast at C1 minus forecast of the wall mean")
     ok = valid & ~np.isnan(truth_wm)
     real_off = truth - truth_wm
-    for p in a.people:
+    for p in shown:
         mo = np.array([r["fc_c1"] - r["fc_wm"] for r in res[p]])
-        print(f"\nmodel with {p:g} people")
+        print(f"\nmodel with {label(p)} people")
         print(f"   {'group':38s} {'samples':>8s} {'real offset':>12s} {'model offset':>13s} {'correlation':>12s}")
         for name, g in GROUPS:
             mask = ok & (np.ones(len(rows), bool) if g is None else (grp == g))[:, None]
