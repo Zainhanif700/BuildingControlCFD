@@ -73,7 +73,8 @@ def main():
                 if last_note is None or (th - last_note).total_seconds() > 300:
                     ax.annotate(f"warning {e['lead']:.0f} s\nbefore the limit", (utc(e["t_hit"] - e["lead"] / 2), 1.0),
                                 xycoords=("data", "axes fraction"), xytext=(0, -26), textcoords="offset points",
-                                ha="center", fontsize=9, color="darkgreen")
+                                ha="center", fontsize=9, color="darkgreen", zorder=6,
+                                bbox=dict(boxstyle="round,pad=0.2", fc="white", ec="none", alpha=0.85))
                     last_note = th
                 got += 1
             else:
