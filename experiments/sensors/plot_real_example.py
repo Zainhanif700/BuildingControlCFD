@@ -34,12 +34,18 @@ def main():
     ap.add_argument("--limit", type=float, default=800.0)
     ap.add_argument("--margin", type=float, default=0.0)
     ap.add_argument("--out", default="real_example.png")
+    ap.add_argument("--cols", type=int, default=0, help="panels per row (default: all in one row)")
+    ap.add_argument("--dpi", type=int, default=140)
     ap.add_argument("--suptitle", default="", help="one line above all panels, e.g. the totals of the whole days")
     a = ap.parse_args()
 
     n = len(a.panel)
-    fig, axes = plt.subplots(1, n, figsize=(6.0 * n, 4.6), squeeze=False)
-    for ax, spec in zip(axes[0], a.panel):
+    cols = a.cols if a.cols > 0 else n
+    rows = -(-n // cols)
+    fig, axes = plt.subplots(rows, cols, figsize=(6.0 * cols, 4.9 * rows), squeeze=False)
+    for extra in axes.flatten()[n:]:
+        extra.axis("off")
+    for ax, spec in zip(axes.flatten(), a.panel):
         f, t_lo, t_hi, title = spec.split("|", 3)
         z = np.load(f)
         d = rw.load(f)
@@ -99,7 +105,7 @@ def main():
     if a.suptitle:
         fig.suptitle(a.suptitle, fontsize=12, y=1.04)
     fig.tight_layout()
-    fig.savefig(a.out, dpi=140, bbox_inches="tight")
+    fig.savefig(a.out, dpi=a.dpi, bbox_inches="tight")
     print(f"saved {a.out}")
 
 
