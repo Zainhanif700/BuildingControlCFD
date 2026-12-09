@@ -34,6 +34,7 @@ def main():
     ap.add_argument("--limit", type=float, default=800.0)
     ap.add_argument("--margin", type=float, default=0.0)
     ap.add_argument("--out", default="real_example.png")
+    ap.add_argument("--suptitle", default="", help="one line above all panels, e.g. the totals of the whole days")
     a = ap.parse_args()
 
     n = len(a.panel)
@@ -95,6 +96,8 @@ def main():
         ax.grid(alpha=0.25)
         ax.legend(fontsize=8, loc="lower center", bbox_to_anchor=(0.5, -0.42), ncol=2, frameon=False)
         print(f"{title}: {got} found, {miss} missed, {fa} false in the window")
+    if a.suptitle:
+        fig.suptitle(a.suptitle, fontsize=12, y=1.04)
     fig.tight_layout()
     fig.savefig(a.out, dpi=140, bbox_inches="tight")
     print(f"saved {a.out}")
