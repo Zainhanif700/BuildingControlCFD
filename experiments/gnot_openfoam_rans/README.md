@@ -142,6 +142,36 @@ If the run stops without a message, start it again with `TRACE=1` in front. The 
 TRACE=1 bash pipeline.sh airflow N01 --cores 4
 ```
 
+### See where a run is
+
+Open a second terminal in the project folder, so the run keeps going in the first one. N01 is the scenario, use your own name.
+
+Which part of the run is it in? The log of the scenario has one line with the time for each stage (mesh, solver, reconstructPar, done):
+
+```bash
+grep -E "^\[" experiments/co2_sampling/cases/N01ws1_dx0.08.log
+```
+
+Which OpenFOAM program is running now? This shows the process number, the time it has been running, the CPU use and the program. The solver appears once for each core:
+
+```bash
+ps -axo pid,etime,pcpu,command | grep -E "[b]lockMesh|[d]ecomposePar|[p]impleFoam|[r]econstructPar"
+```
+
+How far is the simulation? This prints the last simulated time in seconds. For the second part of the run (150 to 600 s) use `log.pimpleFoam.cont` instead of `log.pimpleFoam`:
+
+```bash
+grep "^Time =" experiments/co2_sampling/cases/N01ws1_dx0.08/log.pimpleFoam | tail -n 1
+```
+
+When did each log file change last? The newest file shows the stage the run is in now:
+
+```bash
+ls -lt experiments/co2_sampling/cases/N01ws1_dx0.08/log.*
+```
+
+The solver uses all the cores you gave it. The merge at the end of each part (`reconstructPar`) uses one core, so it is normal when only one core is busy for a while.
+
 ---
 
 ## Step 3: CO2 dataset (GPU)
