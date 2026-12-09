@@ -6,7 +6,7 @@ Each panel is one time window of one real day (.npz files of real_check.py --sav
   dotted line    the limit
   green bar      a warning that came in time: it starts when the model first warned and ends when the limit was reached
   red cross      the limit was reached and the model gave no warning before
-  orange bar     false warning (the model warned, the limit was not reached within 3 min)
+  orange bar     false alarm (the model warned, the limit was not reached within 3 min)
 The model warns when its forecast for the next 3 min reaches the limit (margin 0, nothing tuned).
 Usage: python plot_real_example.py --limit 800 --panel "day.npz|07:00|12:30|4 Dec, people arrive" --panel "..." --out example.png
 """
@@ -92,10 +92,10 @@ def main():
         for lo_t, hi_t in ev["fa"]:
             if lo <= utc(lo_t) <= hi:
                 ax.axvspan(utc(lo_t), utc(hi_t), color="tab:orange", alpha=0.45, lw=0,
-                           label="false warning" if not fa else None)
+                           label="false alarm" if not fa else None)
                 fa += 1
         ax.set_xlim(lo, hi)
-        ax.set_title(f"{title}\nWarned before {a.limit:g} ppm: {got} of {got + miss}   |   False warnings: {fa}", fontsize=11)
+        ax.set_title(f"{title}\nWarned before {a.limit:g} ppm: {got} of {got + miss}   |   False alarms: {fa}", fontsize=11)
         ax.set_ylabel("CO2 [ppm]")
         ax.set_xlabel("time of day [UTC]")
         ax.xaxis.set_major_formatter(mdates.DateFormatter("%H:%M"))
