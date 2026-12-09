@@ -44,9 +44,15 @@ def find_events(d, limit, margin, step):
     out = {"real": [], "fa": []}
     for idx in runs["real"]:
         w = [i for i in idx if warn[i]]
-        later = np.where((t > t[idx[0]]) & (now >= limit))[0]
-        t_hit = t[later[0]] if len(later) else t[idx[-1]] + d["hmin"] * 60.0
-        out["real"].append({"t_hit": t_hit, "found": bool(w), "lead": (t_hit - t[w[0]]) if w else None})
+        if w:
+            # same as real_warn.py: from the first warning to the step of the next 3 min where the mean reaches the limit
+            hit = d["tm"][w[0]] >= limit
+            lead = rw.FC_STEP * (int(hit.argmax()) + 1) if hit.any() else d["hmin"] * 60.0
+            out["real"].append({"t_hit": t[w[0]] + lead, "found": True, "lead": lead})
+        else:
+            later = np.where((t > t[idx[0]]) & (now >= limit))[0]
+            t_hit = t[later[0]] if len(later) else t[idx[-1]] + d["hmin"] * 60.0
+            out["real"].append({"t_hit": t_hit, "found": False, "lead": None})
     for idx in runs["fa"]:
         out["fa"].append((t[idx[0]], t[idx[-1]] + step))
     return out
