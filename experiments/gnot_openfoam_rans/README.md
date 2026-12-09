@@ -144,18 +144,14 @@ TRACE=1 bash pipeline.sh airflow N01 --cores 4
 
 ### See where a run is
 
-Open a second terminal in the project folder, so the run keeps going in the first one. N01 is the scenario, use your own name.
+Open a second terminal in the project folder, so the run keeps going in the first one. Every scenario has its own log, `experiments/co2_sampling/cases/<name>ws1_dx0.08.log`, and its own folder `experiments/co2_sampling/cases/<name>ws1_dx0.08/` with more logs inside.
 
-Which part of the run is it in? The log of the scenario has one line with the time for each stage (mesh, solver, reconstructPar, done):
+**One scenario** (you started `bash pipeline.sh airflow N01 --cores 4`). N01 is the name, use your own.
+
+Which part of the run is it in? The log has one line with the time for each stage (mesh, solver, reconstructPar, done):
 
 ```bash
 grep -E "^\[" experiments/co2_sampling/cases/N01ws1_dx0.08.log
-```
-
-Which OpenFOAM program is running now? This shows the process number, the time it has been running, the CPU use and the program. The solver appears once for each core:
-
-```bash
-ps -axo pid,etime,pcpu,command | grep -E "[b]lockMesh|[d]ecomposePar|[p]impleFoam|[r]econstructPar"
 ```
 
 How far is the simulation? This prints the last simulated time in seconds. For the second part of the run (150 to 600 s) use `log.pimpleFoam.cont` instead of `log.pimpleFoam`:
@@ -164,10 +160,39 @@ How far is the simulation? This prints the last simulated time in seconds. For t
 grep "^Time =" experiments/co2_sampling/cases/N01ws1_dx0.08/log.pimpleFoam | tail -n 1
 ```
 
-When did each log file change last? The newest file shows the stage the run is in now:
+When did each log file of the scenario change last? The newest file shows the stage the run is in now:
 
 ```bash
 ls -lt experiments/co2_sampling/cases/N01ws1_dx0.08/log.*
+```
+
+**All scenarios** (you started `bash pipeline.sh airflow all --cores 4`). The scenarios run one after the other, so you do not need a name. The newest log is the scenario that runs now.
+
+How many scenarios are finished? Each finished scenario has the file `done` in its folder:
+
+```bash
+ls experiments/co2_sampling/cases/*/done 2>/dev/null | wc -l
+```
+
+Which scenario runs now, and which part of its run is it in? The first command prints the name of the log that changed last. The second prints the stage lines of this log:
+
+```bash
+ls -t experiments/co2_sampling/cases/*.log | head -n 1
+grep -E "^\[" $(ls -t experiments/co2_sampling/cases/*.log | head -n 1)
+```
+
+If you started several scenarios yourself at the same time, each one has its own log. This lists them, the one that changed last on top:
+
+```bash
+ls -lt experiments/co2_sampling/cases/*.log
+```
+
+To look closer at one scenario, use the commands for one scenario above with its name.
+
+**Which OpenFOAM program is running now** (one or all scenarios). This shows the process number, the time it has been running, the CPU use and the program. The solver appears once for each core:
+
+```bash
+ps -axo pid,etime,pcpu,command | grep -E "[b]lockMesh|[d]ecomposePar|[p]impleFoam|[r]econstructPar"
 ```
 
 The solver uses all the cores you gave it. The merge at the end of each part (`reconstructPar`) uses one core, so it is normal when only one core is busy for a while.
