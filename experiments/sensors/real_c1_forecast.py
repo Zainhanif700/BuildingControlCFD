@@ -32,6 +32,7 @@ import readers
 import mapper
 from diagnose_sensor import load_members
 from demo_chain import forecast, T_OUT
+from sensor_model import ROOM_VOLUME, CO2_PER_PERSON
 
 OFF = st.CO2_OUTDOOR
 GROUPS = (("all times", None), ("wall mean rising (> +0.8 ppm/min)", 1), ("wall mean flat (+-0.8 ppm/min)", 0),
@@ -66,6 +67,12 @@ def main():
     ap.add_argument("--auto-people", type=float, nargs="+", default=[0.0, 10.0, 20.0, 35.0, 50.0, 70.0])
     ap.add_argument("--auto-back", type=float, nargs="+", default=[180.0, 360.0],
                     help="how far back [s] the past forecasts are that are compared with the measurements")
+    ap.add_argument("--estimate", action="store_true",
+                    help="also run a setting where the number of people is estimated from the CO2 rise of the wall mean (past only)")
+    ap.add_argument("--est-window", type=float, default=600.0, help="seconds of the past used for the CO2 rise")
+    ap.add_argument("--leak-per-hour", type=float, default=0.06,
+                    help="air changes per hour of the closed room (from the night decay of 8-9 Dec 2026: about 0.06)")
+    ap.add_argument("--est-max", type=float, default=80.0, help="largest number of people the estimate can give")
     ap.add_argument("--open-below", type=float, default=400.0)
     ap.add_argument("--open-speed", type=float, default=0.0)
     ap.add_argument("--calibrate-from", default=None)
@@ -137,14 +144,44 @@ def main():
         now = base["hist"][:, -1]
         slope = (base["hist"][:, -1] - base["hist"][:, -7]) / 6.0                 # ppm per 30 s
         rows.append({"t": t, "avail": avail, "base": base, "truth_c1": truth_c1, "truth_wm": truth_wm, "c1_now": c1_now,
-                     "wm_now": float(now.mean()), "slope": float(slope.mean()), "group": trend_group(float(slope.mean()) * 2.0)})
+                     "wm_now": float(now.mean()), "slope": float(slope.mean()), "group": trend_group(float(slope.mean()) * 2.0),
+                     "open_any": bool(base["open"].any())})
     if not rows:
         print("no forecast time with enough data in this time window")
         return 1
 
+    est_n, est_info = [], []
+    if a.estimate:
+        # People from the CO2 rise of the wall mean (well-mixed room, mass balance), from the PAST only:
+        #   people = room volume / CO2 per person * (slope [ppm/s] + leak * mean CO2 above outdoor [ppm])
+        # slope = straight line through the wall mean of the last --est-window seconds, leak = air change rate of the closed room
+        # [1/s] (--leak-per-hour). If a window counted as open within this time the fresh air is not known: the last estimate is kept.
+        k_p = ROOM_VOLUME / CO2_PER_PERSON
+        lam = a.leak_per_hour / 3600.0
+        last = 20.0
+        for i, row in enumerate(rows):
+            t = row["t"]
+            tt = np.arange(t - a.est_window, t + 1e-6, 30.0)
+            with np.errstate(all="ignore"):
+                vals = np.array([np.nanmean([interp(by[s.id]["t"], by[s.id]["c"], x) for s in row["avail"]]) for x in tt]) - OFF
+            fin = ~np.isnan(vals)
+            recent_open = any(r["open_any"] for r in rows[max(0, i - int(a.est_window / a.step) - 1):i + 1]
+                              if t - r["t"] <= a.est_window)
+            if recent_open or fin.sum() < 8:
+                n_now, mode, sl = last, ("open" if recent_open else "gap"), np.nan
+            else:
+                sl = float(np.polyfit(tt[fin] - t, vals[fin], 1)[0])
+                n_now = float(np.clip(k_p * (sl + lam * vals[fin].mean()), 0.0, a.est_max))
+                mode = "est"
+            last = n_now
+            est_n.append(n_now)
+            est_info.append((mode, sl))
+
     cand = sorted(set(a.people) | (set(a.auto_people) if a.auto else set()))
     res = {p: [] for p in cand}
-    for row in rows:
+    if a.estimate:
+        res["est"] = []
+    for i, row in enumerate(rows):
         base = row["base"]
         n = len(row["avail"])
         xyz_a = torch.tensor(base["xyz"])
@@ -157,8 +194,27 @@ def main():
             fc = forecast(models, q, xyz_a.unsqueeze(0), hh.unsqueeze(0), V, p, hist_len).numpy()      # (n + 1, T_OUT)
             fw, fcc = fc[:n].mean(0), fc[n]
             res[p].append({"fc_c1": fcc, "fc_wm": fw})
+        if a.estimate:
+            fc = forecast(models, q, xyz_a.unsqueeze(0), hh.unsqueeze(0), V, est_n[i], hist_len).numpy()
+            res["est"].append({"fc_c1": fc[n], "fc_wm": fc[:n].mean(0)})
 
     shown = list(a.people)
+    if a.estimate:
+        shown.append("est")
+        modes = [m for m, _ in est_info]
+        print(f"estimate of the people from the CO2 rise: {100 * np.mean([m == 'est' for m in modes]):.0f} % of the times estimated, "
+              f"{100 * np.mean([m == 'open' for m in modes]):.0f} % kept because a window counted as open, "
+              f"{100 * np.mean([m == 'gap' for m in modes]):.0f} % kept because of a gap")
+        print("   hour UTC   wall mean   slope [ppm/min]   estimated people (mean, lowest, highest)   times")
+        hrs = np.array([datetime.fromtimestamp(r["t"], timezone.utc).hour for r in rows])
+        for h in sorted(set(hrs)):
+            m = hrs == h
+            sl = np.array([est_info[i][1] for i in np.where(m)[0]])
+            nn = np.array(est_n)[m]
+            wmh = np.mean([rows[i]["wm_now"] for i in np.where(m)[0]]) + OFF
+            print(f"   {h:02d}:00      {wmh:8.0f}   {np.nanmean(sl) * 60 if np.isfinite(sl).any() else float('nan'):15.1f}"
+                  f"   {nn.mean():10.0f} {nn.min():8.0f} {nn.max():8.0f}   {int(m.sum()):12d}")
+        print()
     if a.auto:
         # The people number is not measured. At every forecast time it is chosen from the PAST only, like in real_check.py --auto:
         # the forecasts made 3 and 6 min ago with every candidate number are compared with what the WALL stations then measured
@@ -187,7 +243,9 @@ def main():
               ", ".join(f"{p:g} {100 * np.mean([c == p for c in chosen]):.0f} %" for p in a.auto_people))
 
     def label(p):
-        return "automatic choice of the" if p == "auto" else f"{p:g}"
+        if p == "auto":
+            return "automatic choice of the"
+        return "estimated (from the CO2 rise)" if p == "est" else f"{p:g}"
 
     ok_rows = [i for i, r in enumerate(rows)]
     print(f"{len(rows)} forecast times between {a.t_from} and {a.t_to} UTC ({skipped} without enough data), {len(models)} members, "
