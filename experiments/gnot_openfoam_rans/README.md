@@ -122,33 +122,17 @@ bash pipeline.sh cores
 
 Prints for example: **This computer has 6 CPU cores. A good number for --cores is up to 4 (this leaves 2 cores free).**
 
-One scenario: name = N01, cores = 4 (use your own number):
+### One scenario
+
+Name = N01, cores = 4 (use your own name and number):
 
 ```bash
 bash pipeline.sh airflow N01 --cores 4
 ```
 
-All 68 scenarios, one after the other, 4 cores each (use your own number):
+Writes the folder `experiments/co2_sampling/cases/N01ws1_dx0.08/` and the log `experiments/co2_sampling/cases/N01ws1_dx0.08.log`. The file `done` in the folder means it finished. A finished scenario is skipped if you start again.
 
-```bash
-bash pipeline.sh airflow all --cores 4
-```
-
-Writes one folder per scenario in `experiments/co2_sampling/cases/`. The file `done` inside means it finished. A finished scenario is skipped if you start again. The run time depends on your computer.
-
-If the run stops without a message, start it again with `TRACE=1` in front. The log then shows every command with the time and the line.
-
-```bash
-TRACE=1 bash pipeline.sh airflow N01 --cores 4
-```
-
-### See where a run is
-
-Open a second terminal in the project folder, so the run keeps going in the first one. The commands depend on how you started the run: one scenario or all scenarios.
-
-#### One scenario
-
-You started `bash pipeline.sh airflow N01 --cores 4`. N01 is the name, use your own. The log of this scenario is `experiments/co2_sampling/cases/N01ws1_dx0.08.log`. Its other logs are in the folder `experiments/co2_sampling/cases/N01ws1_dx0.08/`.
+**Check this run.** Open a second terminal in the project folder, so the run keeps going in the first one.
 
 Which part of the run is it in? The log has one line with the time for each stage (mesh, solver, reconstructPar, done):
 
@@ -168,11 +152,19 @@ When did each log file of the scenario change last? The newest file shows the st
 ls -lt experiments/co2_sampling/cases/N01ws1_dx0.08/log.*
 ```
 
-#### All scenarios
+### All 68 scenarios
 
-You started `bash pipeline.sh airflow all --cores 4`. The scenarios run one after the other, so you do not need a name. Each scenario has its own log in `experiments/co2_sampling/cases/`, and the log that changed last belongs to the scenario that runs now.
+One after the other, 4 cores each (use your own number):
 
-How many scenarios are finished? Each finished scenario has the file `done` in its folder:
+```bash
+bash pipeline.sh airflow all --cores 4
+```
+
+Writes one folder and one log per scenario in `experiments/co2_sampling/cases/`, named like the ones above. The file `done` in a folder means this scenario finished. A finished scenario is skipped if you start again. The run time depends on your computer.
+
+**Check this run.** Open a second terminal in the project folder, so the run keeps going in the first one. The scenarios run one after the other, so you do not need a name: the log that changed last belongs to the scenario that runs now.
+
+How many scenarios are finished?
 
 ```bash
 ls experiments/co2_sampling/cases/*/done 2>/dev/null | wc -l
@@ -191,17 +183,25 @@ If you started several scenarios yourself at the same time, each one has its own
 ls -lt experiments/co2_sampling/cases/*.log
 ```
 
-To look closer at one scenario, use the commands for one scenario above with its name.
+To look closer at one scenario, use the three commands of "One scenario" with its name.
 
-#### Which OpenFOAM program is running now (one or all scenarios)
+### Which OpenFOAM program is running now
 
-This shows the process number, the time it has been running, the CPU use and the program. The solver appears once for each core:
+For one scenario and for all scenarios. This shows the process number, the time it has been running, the CPU use and the program. The solver appears once for each core:
 
 ```bash
 ps -axo pid,etime,pcpu,command | grep -E "[b]lockMesh|[d]ecomposePar|[p]impleFoam|[r]econstructPar"
 ```
 
 The solver uses all the cores you gave it. The merge at the end of each part (`reconstructPar`) uses one core, so it is normal when only one core is busy for a while.
+
+### If the run stops without a message
+
+Start it again with `TRACE=1` in front. The log then shows every command with the time and the line.
+
+```bash
+TRACE=1 bash pipeline.sh airflow N01 --cores 4
+```
 
 ---
 
