@@ -144,9 +144,11 @@ TRACE=1 bash pipeline.sh airflow N01 --cores 4
 
 ### See where a run is
 
-Open a second terminal in the project folder, so the run keeps going in the first one. Every scenario has its own log, `experiments/co2_sampling/cases/<name>ws1_dx0.08.log`, and its own folder `experiments/co2_sampling/cases/<name>ws1_dx0.08/` with more logs inside.
+Open a second terminal in the project folder, so the run keeps going in the first one. The commands depend on how you started the run: one scenario or all scenarios.
 
-**One scenario** (you started `bash pipeline.sh airflow N01 --cores 4`). N01 is the name, use your own.
+#### One scenario
+
+You started `bash pipeline.sh airflow N01 --cores 4`. N01 is the name, use your own. The log of this scenario is `experiments/co2_sampling/cases/N01ws1_dx0.08.log`. Its other logs are in the folder `experiments/co2_sampling/cases/N01ws1_dx0.08/`.
 
 Which part of the run is it in? The log has one line with the time for each stage (mesh, solver, reconstructPar, done):
 
@@ -166,7 +168,9 @@ When did each log file of the scenario change last? The newest file shows the st
 ls -lt experiments/co2_sampling/cases/N01ws1_dx0.08/log.*
 ```
 
-**All scenarios** (you started `bash pipeline.sh airflow all --cores 4`). The scenarios run one after the other, so you do not need a name. The newest log is the scenario that runs now.
+#### All scenarios
+
+You started `bash pipeline.sh airflow all --cores 4`. The scenarios run one after the other, so you do not need a name. Each scenario has its own log in `experiments/co2_sampling/cases/`, and the log that changed last belongs to the scenario that runs now.
 
 How many scenarios are finished? Each finished scenario has the file `done` in its folder:
 
@@ -189,7 +193,9 @@ ls -lt experiments/co2_sampling/cases/*.log
 
 To look closer at one scenario, use the commands for one scenario above with its name.
 
-**Which OpenFOAM program is running now** (one or all scenarios). This shows the process number, the time it has been running, the CPU use and the program. The solver appears once for each core:
+#### Which OpenFOAM program is running now (one or all scenarios)
+
+This shows the process number, the time it has been running, the CPU use and the program. The solver appears once for each core:
 
 ```bash
 ps -axo pid,etime,pcpu,command | grep -E "[b]lockMesh|[d]ecomposePar|[p]impleFoam|[r]econstructPar"
