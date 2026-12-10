@@ -172,6 +172,12 @@ How many scenarios are finished?
 ls experiments/co2_sampling/cases/*/done 2>/dev/null | wc -l
 ```
 
+How many scenarios have started? The difference to the number above is how many run now (or stopped with an error):
+
+```bash
+ls -d experiments/co2_sampling/cases/*/ | wc -l
+```
+
 Which scenario runs now, and which part of its run is it in? The first command prints the name of the log that changed last. The second prints the stage lines of this log:
 
 ```bash
