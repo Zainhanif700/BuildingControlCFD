@@ -114,6 +114,8 @@ bash pipeline.sh scenarios --yes
 
 ## Step 2: Airflow with OpenFOAM
 
+Each scenario runs in two parts. The first part simulates 0 to 150 s and saves the flow every second. The second part starts by itself at 150 s and runs to 600 s, saving every 10 s. Each part ends with `reconstructPar`, which merges the results of the cores.
+
 First ask how many CPU cores this computer has. The same command works on Linux and Mac.
 
 ```bash
@@ -206,6 +208,8 @@ TRACE=1 bash pipeline.sh airflow N01 --cores 4
 ---
 
 ## Step 3: CO2 dataset (GPU)
+
+Start it when step 2 has finished for all scenarios. A finished scenario has the file `done` in its folder.
 
 Builds the CO2 of each scenario. It makes only the dataset files, not the transition files yet: a transition file needs the dataset file of another scenario (its partner, chosen from all 68), so all dataset files must exist first.
 
