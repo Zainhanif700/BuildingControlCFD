@@ -22,15 +22,19 @@ buildings, among them parameters for the air quality and the ventilation.
 
 \section{Airflow modelling with CFD}
 To know where the \cotwo{} goes, it has to be known how the air moves in the room. In CFD the room is divided into many
-small cells, which together are called the mesh, and the flow is calculated for one time step after the other. The
+small cells, which together are called the mesh. The flow is calculated for one time step after the other. The
 speeds in the classroom are far below the speed of sound, so the air is described as incompressible, with the velocity
 $\mathbf{u}$ and the pressure $p$ divided by the density:
 \begin{align}
   \nabla\cdot\mathbf{u} &= 0, \label{eq:continuity}\\
   \frac{\partial \mathbf{u}}{\partial t} + (\mathbf{u}\cdot\nabla)\mathbf{u} &= -\nabla p + \nu\,\nabla^2\mathbf{u}. \label{eq:ns}
 \end{align}
-\eref{eq:continuity} and \eref{eq:ns} are the incompressible Navier--Stokes equations, with the kinematic viscosity $\nu=1.5\times10^{-5}$~m\textsuperscript{2}/s
-of air.
+\eref{eq:continuity} says that no air is created or lost: the air that enters a cell also leaves it. \eref{eq:ns} says
+how the air accelerates. On the left, $\partial\mathbf{u}/\partial t$ is the change of the velocity in time at one point, and
+$(\mathbf{u}\cdot\nabla)\mathbf{u}$ is the change that comes from the air being carried along by its own flow. On the right,
+$-\nabla p$ is the push of the pressure from high to low pressure, and $\nu\,\nabla^2\mathbf{u}$ is the friction of the air.
+Here $\nu=1.5\times10^{-5}$~m\textsuperscript{2}/s is the kinematic viscosity of air. Together, the two equations are the
+incompressible Navier--Stokes equations.
 
 The air that comes through an open window is turbulent, so it has many small eddies. These eddies are much smaller than
 the cells of the mesh and cannot be calculated directly. A RANS model (Reynolds-averaged Navier--Stokes) calculates only
@@ -41,21 +45,17 @@ the mean flow $\bar{\mathbf{u}}$ and $\bar{p}$ and describes the effect of the e
   = -\nabla\bar{p} + \nabla\cdot\!\Big[(\nu+\nu_t)\big(\nabla\bar{\mathbf{u}} + (\nabla\bar{\mathbf{u}})^{\mathsf{T}}\big)\Big].
   \label{eq:rans}
 \end{equation}
-In \eref{eq:rans}, the turbulent viscosity is not a property of the air: it is a number for each cell that says how strongly the eddies mix
-the air there. It is calculated with the k-$\omega$ SST model of \citet{menter1994}, whose industrial use is reviewed by
-\citet{menter2003}. This model
-has two more transport equations: \eref{eq:sstk} for the turbulent kinetic energy $k$ and \eref{eq:sstw} for the specific
-dissipation rate $\omega$. \eref{eq:sstnut} gives the turbulent viscosity:
-\begin{align}
-  \frac{\partial k}{\partial t} + \nabla\cdot(\bar{\mathbf{u}}\,k) &= \nabla\cdot\big[(\nu+\alpha_k\nu_t)\nabla k\big] + P_k - \beta^{*}\omega k, \label{eq:sstk}\\
-  \frac{\partial \omega}{\partial t} + \nabla\cdot(\bar{\mathbf{u}}\,\omega) &= \nabla\cdot\big[(\nu+\alpha_\omega\nu_t)\nabla \omega\big]
-  + \gamma S^2 - \beta\omega^2 + (1-F_1)\,CD_{k\omega}, \label{eq:sstw}\\
-  \nu_t &= \frac{a_1 k}{\max(a_1\omega,\; S F_2)}. \label{eq:sstnut}
-\end{align}
-Here $P_k$ is the production of $k$, $S$ the magnitude of the mean strain rate, $F_1$ and $F_2$ are blending functions and
-$CD_{k\omega}$ is a cross-diffusion term. The coefficients $\alpha_k$, $\alpha_\omega$, $\beta$ and $\gamma$ are blended by
-$F_1$ between a k-$\omega$ model close to the walls and a k-$\epsilon$ model away from them, and $\beta^{*}$ and $a_1$ are
-constants \citep{menter1994}. Wall functions are used at the walls.
+The first equation of \eref{eq:rans} is the same as \eref{eq:continuity}, now for the mean flow. In the second equation, the
+left side and the pressure term are as in \eref{eq:ns}. The last term is the friction. The term
+$\nabla\bar{\mathbf{u}}+(\nabla\bar{\mathbf{u}})^{\mathsf{T}}$ measures how strongly the mean flow is deformed
+($\mathsf{T}$ means the transpose). The eddies mix the air much more than the molecules do, so the viscosity $\nu$ is
+increased by $\nu_t$. The turbulent viscosity is not a property of the air. It is a number for each cell, in
+m\textsuperscript{2}/s like $\nu$, that says how strongly the eddies mix the air there. It is large behind an open window and
+small where the air is calm. It is calculated with the k-$\omega$ SST model of \citet{menter1994}, whose industrial use is
+reviewed by \citet{menter2003}. The model adds two transport equations, one for the turbulent kinetic energy $k$ (the energy
+of the eddies) and one for the specific dissipation rate $\omega$ (how fast the eddies lose their energy). The turbulent
+viscosity follows from them, roughly as $\nu_t\approx k/\omega$. The equations with all their terms are given in
+\sref{sec:manparams}. Wall functions are used at the walls.
 
 The simulations are run with OpenFOAM \citep{weller1998,jasak2007}, version v2412 from openfoam.com, and its transient solver
 \texttt{pimpleFoam}. This solver couples the pressure and the velocity with the PISO method \citep{issa1986} and outer
@@ -71,7 +71,9 @@ and the people act as a \cotwo{} source. This is described by
   \frac{\partial c}{\partial t} + \nabla\cdot(\mathbf{u}\,c) = \nabla\cdot\big((D + \nu_t/\mathrm{Sc}_t)\,\nabla c\big) + S,
   \label{eq:co2}
 \end{equation}
-where $c$ is the \cotwo{} above the outdoor level in ppm, $\mathbf{u}$ the air velocity, $D$ the diffusivity
+In \eref{eq:co2}, the first term on the left is the change of the \cotwo{} in time, and the second term is the transport with
+the air. On the right, the first term is the mixing by diffusion and turbulence, and $S$ is the source. Here $c$ is the
+\cotwo{} above the outdoor level in ppm, $\mathbf{u}$ the air velocity, $D$ the diffusivity
 of \cotwo{} in air, $\nu_t$ the turbulent viscosity from the flow model (it is large where the air is turbulent, for
 example behind an open window, and almost zero where the air is calm), $\mathrm{Sc}_t$ the turbulent Schmidt number
 and $S$ the \cotwo{} from the people. The term $\nu_t/\mathrm{Sc}_t$ is the extra mixing of the \cotwo{} by the eddies.
@@ -121,7 +123,14 @@ output at the query $t$ is
   z_t=\sum_i \mathrm{softmax}_i\big(q_t\cdot k_i/\sqrt{n_e}\big)\,v_i.
   \label{eq:softmaxatt}
 \end{equation}
-In \eref{eq:softmaxatt}, $q_t$ is the query, $k_i$ are the keys, $v_i$ are the values and $n_e$ is the width of the vectors. The cost grows with the number of
+In \eref{eq:softmaxatt}, $q_t$ is the query, $k_i$ are the keys, $v_i$ are the values and $n_e$ is the width of the vectors.
+The product $q_t\cdot k_i$ says how well the query fits the key $i$. The softmax turns a list of numbers $a_1,\dots,a_n$ into
+weights between 0 and 1 that add up to 1:
+\[
+  \mathrm{softmax}(a)_i=\frac{\exp(a_i)}{\sum_{j=1}^{n}\exp(a_j)}.
+\]
+A larger number gets a larger weight. For example, the numbers 0, 1 and 2 give the weights 0.09, 0.24 and 0.67. In \eref{eq:softmaxatt}, the numbers are $a_i=q_t\cdot k_i/\sqrt{n_e}$, and $\mathrm{softmax}_i$ is the weight of the key $i$. So
+$z_t$ is a weighted mean of the values $v_i$, and the values whose keys fit the query best count most. The cost grows with the number of
 queries times the number of keys, which is too much for thousands of points. GNOT therefore first normalises the queries
 and the keys with a softmax over their feature components, $\tilde q_t=\mathrm{softmax}(q_t)$ and
 $\tilde k_i=\mathrm{softmax}(k_i)$. The attention is then
@@ -216,13 +225,13 @@ $\hat{\bar{c}}$ its forecast. The first number is the error of the average in th
   \varepsilon=\frac{1}{T}\sum_{k=1}^{T}\Big|\hat{\bar{c}}(t+k\Delta t)-\bar{c}(t+k\Delta t)\Big|.
   \label{eq:seaterr}
 \end{equation}
- The second is a warning test. For a limit $L$ (700 or 800~ppm) and a safety margin $m\ge0$, the model warns at
+ The second is a warning test. For a limit $L$, for example 700, 800 or 1000~ppm, and a safety margin $m\ge0$, the model warns at
 the time $t$ if
 \begin{equation}
   \max_{k=1..T}\hat{\bar{c}}(t+k\Delta t)\;\ge\;L-m.
   \label{eq:warn}
 \end{equation}
-An \emph{event} is a time at which $\max_{k}\bar{c}(t+k\Delta t)\ge L$, so the average \cotwo{} in the seating area really
+An \emph{event} is a time at which $\max_{k}\bar{c}(t+k\Delta t)\ge L$, so the average \cotwo{} in the seating area
 passes the limit within the next 3~minutes. An event is \emph{found} if the model warned, \emph{missed} if it did not, and a
 warning without an event is a \emph{false alarm}. The detection rate is the number of found events divided by the number
 of all events, and the false-alarm rate is the number of false alarms divided by the number of samples without an event.

@@ -49,8 +49,8 @@ learning \citep{fukami2021}, an attention-based model \citep{santos2023} and dat
 
 \section{Research goals}
 The goal of this thesis is to forecast the \cotwo{} in classroom 1-130 of Frankfurt University of Applied Sciences for the
-next 3~minutes with a neural operator that is trained on simulation data. The forecast is made first from the \cotwo{} of
-the whole room and then from the \cotwo{} at the sensor stations of the room alone. The thesis answers five questions:
+next 3~minutes with a neural operator that is trained on CFD simulation data. The forecast is made first from the \cotwo{} of
+the whole room and then from the \cotwo{} at the sensor stations of the room alone. The thesis answers six questions:
 \begin{enumerate}
   \item How accurate is the forecast of the \cotwo{} for the next 3~minutes on scenarios that the model has not seen
         (\cref{ch:model} and \cref{ch:results})?
@@ -59,17 +59,19 @@ the whole room and then from the \cotwo{} at the sensor stations of the room alo
   \item How does the error depend on the number of training scenarios (\cref{ch:results})?
   \item How well can the \cotwo{} of the whole room be forecast from the nine sensor stations alone, and how much does the
         station in the seating area help (\cref{ch:sensors})?
-  \item How many events does a warning for the limits of 700 and 800~ppm find, and how many false alarms does it
-        give (\cref{ch:sensors})?
+  \item How many events does a warning for the limits of 700 and 800~ppm find in the simulation, and how many false
+        alarms does it give (\cref{ch:sensors})?
+  \item Does the warning also work on real readings of the classroom, when the sensor model has only been trained with
+        CFD simulation data (\sref{sec:realreplay})?
 \end{enumerate}
 The answers are given in \cref{ch:conclusion}.
-In addition, this method is run with the published code and data to check the training pipeline
+The method is also run with the published code and data of \citet{bian2025} to check the training pipeline
 (\sref{sec:benchmark}), and the whole chain is documented so that it can be repeated (Appendix~\ref{app:workflow}).
 
-\section{Approach: from the room to the forecast}
-Classroom 1-130 has 8 windows and 2 doors. The windows W1 and W8 will get no station. Sensors for the \cotwo{} and the air
-speed at the other six windows and at both doors are being installed, and together they form a wireless sensor network (WSN). The model that uses the \cotwo{} of the whole room is the main method of this thesis. A
-second model that sees only the sensor stations is the step towards the use in the room.
+\section{Overview of the method: from the room to the forecast}
+Classroom 1-130 has 8 windows and 2 doors. The windows W1 and W8 have no station. Sensors for the \cotwo{} and the air
+speed at the other six windows and at both doors form a wireless sensor network (WSN). The model that uses the \cotwo{} of the whole room is the main method of this thesis. A
+second model that sees only the sensor stations is the step towards using the forecast in the room.
 
 OpenFOAM simulations of the room produce the data to train the model. \fref{fig:pipeline} shows the steps. Each
 simulation is for one scenario. A scenario says which windows and doors are open and how fast the air comes in through the
@@ -78,7 +80,7 @@ OpenFOAM calculates how the air moves in the room. Then a second program, which 
 the \cotwo{} of the people spreads with this air over 30~minutes. The result is, for every scenario, a series of 61
 \cotwo{} maps of the room, one map every 30~s during the 30~minutes (bottom of \fref{fig:pipeline}). The model gets the
 last 12 maps (6~minutes) and predicts the next 6 maps (3~minutes). It learns from the maps of one horizontal plane at the
-head height of a standing person. The \cotwo{} is stored for the whole room, so another height can be used later without new
+head height of a standing person (1.6~m). The \cotwo{} is stored for the whole room, so another height can be used later without new
 simulations.
 
 \begin{figure}[H]
@@ -95,28 +97,28 @@ The forecast model is trained on the 28 scenarios of set 2 and the 40 of set 3 t
 \fref{fig:room} in \cref{ch:room} shows where the windows and doors are.
 
 \section{Main results}
-Errors are relative errors of the forecast (\sref{sec:metrics}). The main results of
-this thesis are:
+Errors are relative errors of the forecast in the definition of the paper (\sref{sec:metrics}). The main results of this
+thesis are:
 \begin{itemize}
   \item The published method was run with its own code and data. The ensemble reaches an error of 11.46\,\%, and the
         publication reports 10.90\,\% (\sref{sec:benchmark}).
   \item A complete chain from the room geometry to the trained model was built with open-source software and is
         documented (Appendix~\ref{app:workflow}).
-  \item The \cotwo{} solver written for this thesis matches the \cotwo{} of OpenFOAM within about 2\,\% when the airflow is
-        saved every second. With a save every 10~s the difference was up to 45\,\% in scenarios with fast air
-        (\cref{ch:dataset}).
-  \item On 16 scenarios that the model trained on scenario sets 2 and 3 had not seen in training, its error is 0.14\,\%. A forecast that
-        keeps the current \cotwo{} value, called persistence, has 0.44\,\% (\cref{ch:results}).
-  \item The model was trained with 13, 26, 39 and 52 scenarios. The error on the test scenarios is 0.21\,\%, 0.15\,\%,
-        0.14\,\% and 0.14\,\%. From 39 scenarios on, the error does not get smaller any more (\cref{ch:results}).
-  \item When a window is opened or closed during the 6~minutes of history, this model has an error of 4.03\,\%, and
-        persistence has 7.09\,\%. A model that was trained without such cases and without the time since the last window
-        change as an input has 7.12\,\%, which is no better than persistence (\sref{sec:winchange}).
-  \item A second model that uses only the \cotwo{} at nine stations (eight at the windows and doors, one in the seating area)
-        has an error of 4.1\,\%. With the eight wall stations alone, it is 5.0\,\%. Without a safety margin, a warning for the
-        limits of 700 and 800~ppm finds 93\,\% and 88\,\% of the events, with 6 and 0 false alarms (\cref{ch:sensors}).
-  \item Simulations were made 2.7 times faster on 4 cores. A lattice Boltzmann solver on the GPU and training without
-        simulation data were tested and not used (Appendix~\ref{app:alternatives}).
+  \item The \cotwo{} solver on the GPU computes the \cotwo{} for 30~minutes from 10~minutes of airflow in 1.25 to 4~hours.
+        OpenFOAM needs 15 to 90~hours on one core for the 10~minutes of airflow (\sref{sec:mantimes}). The solver matches
+        OpenFOAM within about 2\,\% when the airflow is saved every second. With a save every 10~s the difference was up to
+        45\,\% in scenarios with fast air (\cref{ch:dataset}).
+  \item On 16 scenarios that the main model had not seen in training, its error is 0.14\,\%. A forecast that keeps the
+        current \cotwo{} value, called persistence, has 0.44\,\%. From 39 of the 52 training scenarios on, the error does
+        not get smaller any more (\cref{ch:results}).
+  \item When a window is opened or closed during the 6~minutes of history, the model has an error of 4.03\,\%, and
+        persistence has 7.09\,\% (\sref{sec:winchange}).
+  \item A second model that uses only the \cotwo{} at nine stations has an error of 4.1\,\%. Without a safety margin, its
+        warning for the limits of 700 and 800~ppm finds 93\,\% and 88\,\% of the events, with 6 and 0 false alarms
+        (\cref{ch:sensors}).
+  \item The sensor model was trained with CFD simulation data only. It was tested on real readings of the six wall stations
+        on thirteen days. The warning came before the limit was reached in 16 of 20 events at 700~ppm, 17 of 21 at 800~ppm
+        and 8 of 9 at 1000~ppm. There were 2, 8 and 7 false alarms (\sref{sec:realreplay}).
 \end{itemize}
 
 \section{Structure of the thesis}
@@ -124,7 +126,7 @@ this thesis are:
 neural operator, GNOT, and the error measures. \cref{ch:room} describes the classroom, the scenarios and the OpenFOAM
 simulations, and \cref{ch:dataset} the \cotwo{} solver and the dataset. \cref{ch:model} describes the forecast model and its
 training, and a benchmark case study on the published data as a check of the training pipeline. The results
-are in \cref{ch:results}. \cref{ch:sensors} is about the sensor network, the sensor model and the warning, and
+are in \cref{ch:results}. \cref{ch:sensors} is about the sensor network, the sensor model, the warning and its test on real data, and
 \cref{ch:conclusion} is the conclusion. Appendix~\ref{app:workflow} is the software manual,
 Appendix~\ref{app:sensortests} gives the details of the sensor tests, Appendix~\ref{app:scenarios} lists the scenarios,
 Appendix~\ref{app:formats} describes the data formats, Appendix~\ref{app:solvertests} gives the tests of the \cotwo{} solver

@@ -37,12 +37,12 @@ The dataset folder has one file for each scenario (\texttt{data\_v4/<scenario>.n
     \texttt{nut\_snap} & turbulent viscosity of the saved flow\\
     \texttt{U\_mean} & mean velocity (the mean flow of \eref{eq:meanflow})\\
     \texttt{nut\_mean} & mean turbulent viscosity (the mean flow of \eref{eq:meanflow})\\
-    \texttt{t\_avg} & time up to which the real flow is used (s)\\
+    \texttt{t\_avg} & time up to which the OpenFOAM flow is used (s)\\
     \texttt{t\_end\_of} & end time of the OpenFOAM run (s)\\
     \texttt{fluctuation} & a measure of how strongly the flow fluctuates\\
     \texttt{seat\_box} & the seating area: x, y and z range (m)\\
     \texttt{co2\_solver} & name of the \cotwo{} solver\\
-    \texttt{sc\_t\_real} & Schmidt number for the real flow\\
+    \texttt{sc\_t\_real} & Schmidt number for the OpenFOAM flow\\
     \texttt{sc\_t\_mean} & Schmidt number for the mean flow\\
     \texttt{method} & a short text that says how the file was made\\
     \texttt{err\_vs\_OF\_150} & relative error of the \cotwo{} solver against OpenFOAM in the whole room, at 150~s\\
@@ -81,21 +81,22 @@ The transition files (\texttt{data\_transitions\_v4/<scenario>.npz}) hold the \c
     \texttt{S} & the \cotwo{} of 20 people in the new scenario, starting from a clean room, at the points of \texttt{P} for every time of \texttt{t\_c} (the term $c_{\mathrm{new}}$)\\
     \texttt{from\_case} & name of the scenario whose \cotwo{} after 30~minutes is the start state\\
     \texttt{co2\_solver} & name of the \cotwo{} solver\\
-    \texttt{sc\_t\_real} & Schmidt number for the real flow\\
+    \texttt{sc\_t\_real} & Schmidt number for the OpenFOAM flow\\
     \texttt{sc\_t\_mean} & Schmidt number for the mean flow\\
     \texttt{method} & a short text that says how the file was made\\
     \bottomrule
   \end{tabular}
 \end{table}
 
-In the training, the numbers of people $n_1$ and $n_2$ are drawn at random. The \cotwo{} is then built from \texttt{H} and
-\texttt{S} with \eref{eq:superposition}.
+In the training, the numbers of people $n_1$ and $n_2$ are drawn at random between 10 and 80. Here $n_1$ is the number of people
+before the change and $n_2$ the number after it. The \cotwo{} is then built from \texttt{H} and \texttt{S} with
+\eref{eq:superposition}.
 
 \FloatBarrier
 \Needspace{28\baselineskip}
 \section{Structure of a sensor file}
 The sensor file follows the format of the server (\sref{sec:synthetic}). It is a CSV file. Every row is one station at one time.
-\tref{tab:fmt-sensor} lists the columns. As on the server, all values are multiplied by $10^6$.
+\tref{tab:fmt-sensor} lists the columns. The server stores every value as a whole number multiplied by $10^6$, so 612.5~ppm is stored as 612,500,000. The table gives the values after the division.
 
 Some columns are empty in the synthetic data of the tests. There is no temperature and no humidity. The air speed is empty for
 closed windows and for doors. The station in the seating area has no air speed and no distance.

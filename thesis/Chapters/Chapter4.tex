@@ -16,14 +16,14 @@ work is therefore split into two steps:
         airflow. It stores a \cotwo{} map every 30~s, which gives the 61 maps of one run.
 \end{enumerate}
 When the windows open, the airflow needs about 2.5~minutes to develop. After that it fluctuates around the same pattern,
-because the scenario does not change during a run. For the first 150~s, the \cotwo{} solver therefore uses the real OpenFOAM
+because the scenario does not change during a run. For the first 150~s, the \cotwo{} solver therefore uses the OpenFOAM
 flow. The flow saved between 150 and 600~s is averaged into one mean flow,
 \begin{equation}
   \bar{\mathbf{u}}(\mathbf{x})=\frac{1}{M}\sum_{m=1}^{M}\mathbf{u}(\mathbf{x},t_m),\qquad 150~\mathrm{s}\le t_m\le 600~\mathrm{s},
   \label{eq:meanflow}
 \end{equation}
 where $t_m$ are the $M$ save times. From 160~s on, the solver keeps this mean flow
-fixed until 30~minutes (the change from the last real flow to the mean flow takes 10~s). Only the airflow is fixed. The
+fixed until 30~minutes (the change from the last OpenFOAM flow to the mean flow takes 10~s). Only the airflow is fixed. The
 \cotwo{} is computed at every time step.
 
 \section{Numerical method of the \cotwo{} solver}
@@ -106,6 +106,7 @@ case after 30~minutes, the cells below $-1$~ppm were 1.3\,\% of the cells, and t
 \cotwo{}. In the tests, the new solver does not produce negative values.
 
 \section{Comparison of the \cotwo{} solver with OpenFOAM}
+\label{sec:schmidtchoice}
 The \cotwo{} solver was checked against OpenFOAM. OpenFOAM also solves the transport equation (\eref{eq:co2}), on its own
 flow, so its \cotwo{} can serve as a reference. The two results were compared at the end of the OpenFOAM run, after 600~s,
 with the relative error of \eref{eq:relerr}. Here $c$ is the \cotwo{} of OpenFOAM and $\hat{c}$ is the \cotwo{} of the
@@ -124,7 +125,7 @@ The value 0.3 was chosen with three scenarios of scenario set 1. \tref{tab:sct} 
 difference to OpenFOAM after 10~minutes, at 1.1~m and at 1.6~m. The values 0.25 and 0.35 are both clearly better than 0.7, so
 the value in the middle, 0.3, was taken.
 
-\section{Reproducibility of the simulations and reduced simulation time}
+\section{Repeated simulation and shorter simulated time}
 Two checks were made with the OpenFOAM simulations. The first checks whether a simulation gives the same dataset when it is
 repeated. Scenario N10 was simulated a second time and its dataset was built again. The \cotwo{} of both runs differs by at
 most 0.15\,\% in the definition of the paper, and by 1.1\,\% over all points and times (strict).
@@ -136,7 +137,7 @@ The second check tests a shorter simulated time. If only the first 450~s of the 
 \section{Effect of the time between saved flow fields on the \cotwo{}}
 OpenFOAM saves the airflow (the velocity and the turbulent viscosity) at fixed times, and the \cotwo{} solver reads these
 saves. The time between two saves is called the save interval. In some scenarios with high window speeds, the \cotwo{} of
-the solver differed a lot from the \cotwo{} of OpenFOAM. This happened already when the solver used the real OpenFOAM flow
+the solver differed a lot from the \cotwo{} of OpenFOAM. This happened already when the solver used the OpenFOAM flow
 without any averaging (for example 114\,\% in N14 and 131\,\% in N28 after 600~s). In all these scenarios W1, W3 and W6 are
 open at speeds between about 0.9 and 2~m/s, and the flow fluctuates strongly.
 
@@ -198,21 +199,21 @@ saves and 24--45\,\% with 10~s saves. For the calm scenario N01 (one window at 0
 the different Schmidt number: the solver uses 0.3 and OpenFOAM uses 0.7 (next section). So the solver itself matches
 OpenFOAM within about 2\,\% when the flow is saved every second. Only its input was too coarse in fast scenarios.
 
-\section{Airflow after 150~s: mean flow compared with real flow}
-From 160~s on, the \cotwo{} solver does not use the real flow of OpenFOAM but the mean flow of \eref{eq:meanflow}
-(\sref{sec:approach}). The reason is time. The real flow after 150~s would need an OpenFOAM run for the full 30~minutes, which
+\section{Airflow after 150~s: mean flow compared with the OpenFOAM flow}
+From 160~s on, the \cotwo{} solver does not use the OpenFOAM flow but the mean flow of \eref{eq:meanflow}
+(\sref{sec:approach}). The reason is time. The OpenFOAM flow after 150~s would need an OpenFOAM run for the full 30~minutes, which
 takes days. This section shows how much the mean flow changes the \cotwo{}, and whether another choice would be better.
 
 For the fast scenario N28 and the calm scenario N01, OpenFOAM was run for 450~s with a save every second. The \cotwo{} of the
 solver at 450~s was compared with the \cotwo{} of OpenFOAM for five ways of using the flow after 150~s
-(\tref{tab:after150}, Appendix~\ref{app:solvertests}). Using the real flow up to 450~s, which is the upper limit of this test,
+(\tref{tab:after150}, Appendix~\ref{app:solvertests}). Using the OpenFOAM flow up to 450~s, which is the upper limit of this test,
 gives a difference of about 2\,\% at all times.
 
 The mean flow keeps too much \cotwo{} in the fast scenario: about 1.8 times the amount of OpenFOAM in N28 at 450~s. The mean
-flow has calm zones that trap the \cotwo{}, while the real, fluctuating flow flushes them. Repeating the real flow of
+flow has calm zones that trap the \cotwo{}, while the fluctuating OpenFOAM flow flushes them. Repeating the OpenFOAM flow of
 150 to 300~s in a loop helps in N28, but it is much worse in the calm scenario N01. A likely reason is that the slow flow in
 N01 keeps changing, so its first part is not typical for the later part. The Schmidt number also plays a role. The value 0.7
-agrees better with OpenFOAM while the real flow is used (1.9\,\% at 150~s instead of 25.6\,\% in N01), but with the mean flow
+agrees better with OpenFOAM while the OpenFOAM flow is used (1.9\,\% at 150~s instead of 25.6\,\% in N01), but with the mean flow
 0.3 is better. None of the options is good for both scenarios, so the mean flow with $\mathrm{Sc}_t=0.3$ is used after 150~s.
 The only way to remove its effect would be to simulate the full 30~minutes in OpenFOAM.
 

@@ -1,18 +1,25 @@
-\chapter{Forecast model, training data and benchmark case study}
+\chapter{Main forecast model: task, network, training data and benchmark}
 \label{ch:model}
 
-\section{Forecast task}
+\section{Forecast task: \cotwo{} maps for the next 3~minutes}
 The model forecasts the \cotwo{} maps of the next 3~minutes from the maps of the last 6~minutes. This is the mapping of
 \eref{eq:operator}. The history has $H=12$ maps with 30~s between them, and the forecast has $T=6$ maps. The maps show the
 \cotwo{} on a horizontal plane at 1.6~m height, which is about the head height of a standing person. On the 8~cm grid, this is
 the cell layer at 1.58~m with $N_x=21{,}956$ points. Besides the maps, the model gets the air speeds of the 8 windows, which
 windows and doors are open, the number of people and the time since the last window change.
 
-\section{Network architecture}
+\section{Network architecture of the GNOT forecast model}
 \label{sec:network}
 The network follows the cross-attention idea of GNOT (\sref{sec:gnot}) in a simplified form. It uses the usual softmax
 attention with 4 heads, and it has no self-attention between the query points and no geometric gating. \tref{tab:model} lists
-its settings. The network works with tokens. A token is a vector of the width $d=128$ that stands for one object: a point where
+its settings.
+
+The network works in three steps. First, it turns its inputs into tokens (explained below). The inputs are the points where a
+forecast is wanted, the \cotwo{} history and the scenario. Second, three attention blocks let every point look at the history
+and at the scenario. Third, a small network gives, for every point, how much the \cotwo{} will change in each of the next 6
+steps.
+
+A token is a vector of the width $d=128$ that stands for one object: a point where
 a forecast is wanted, a point of the \cotwo{} history, or a window, a door or the room. There are three kinds of tokens.
 
 \medskip\noindent\textbf{Query tokens.} There is one query token for every point $\mathbf{x}$ of the plane. The input vector of
@@ -25,7 +32,8 @@ The first part has 42 values. They are Fourier features of the position,
 \end{equation}
 where $\mathbf{x}$ is the position of the point and $\mathbf{f}_m$ are 21 fixed frequency vectors. The Fourier features of \eref{eq:fourier} let the
 network see the position at several length scales. The frequency vectors have 7 length scales, which are spaced evenly on a
-logarithmic scale from $1/(2\cdot15.53~\mathrm{m})$ to $4/2.5~\mathrm{m}^{-1}$, and 3 random directions for each length scale.
+logarithmic scale from 0.032 to 1.6 per metre, and 3 random directions for each length scale. The longest wave is twice the
+length of the room.
 
 The second part is one value, the \cotwo{} now, $c(\mathbf{x},t)/s_c$.
 
@@ -95,7 +103,8 @@ the points and the times.
   \end{tabular}
 \end{table}
 
-\section{Training data}
+\section{Training data: direct runs and transition runs}
+\label{sec:traindata}
 One training sample consists of 12 maps of history and the 6 maps that the model should forecast (\sref{sec:approach}). A run of
 30~minutes gives 44 samples. Two kinds of runs are used:
 \begin{itemize}
@@ -108,13 +117,14 @@ In a transition run, the airflow of the new scenario starts from still air. In t
 6~minutes of history. To prepare the model for this, 90\,\% of the training samples of the transition runs have the change
 inside the history. The maps before the change are the map at the change, repeated, and the model gets the time since the
 change as an input (\sref{sec:winchange}). The 52 training scenarios give 2,288 samples and the 16 test scenarios give 704
-samples. The error measures are defined in \sref{sec:metrics}.
+samples. The forecast model is trained on the transition runs. The direct runs are also used to test it (\cref{ch:results}).
+The error measures are defined in \sref{sec:metrics}.
 
 \section{Benchmark case study: a published classroom with ceiling vents}
 \label{sec:benchmark}
 Before the method was used for classroom 1-130, the published code of \citet{bian2025} was tested on their published data of a
 classroom with ceiling vents. The ensemble of five networks reached an error of 11.46\,\%, and the publication reports 10.90\,\%. So
-the code runs correctly on the lab computer and gives an error close to the reported one. In the strict definition
+the published code works on the lab computer and gives an error close to the reported one. In the strict definition
 (\sref{sec:metrics}), the same ensemble has an error of 29.8\,\%. This value is the reference for the later chapters.
 \sref{sec:benchmarkrun} describes the room, the data, the training and the changes that the published code needed. The networks
 of this test are not the forecast model of \sref{sec:network}.

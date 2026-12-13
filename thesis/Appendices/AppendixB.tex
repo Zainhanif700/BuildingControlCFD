@@ -10,7 +10,7 @@ strict definition shows the differences between the settings better. All changes
 made before the station in the middle was added, so it has the eight wall stations, 5,000 training steps and 3 networks. On the
 first test split with eight stations, the basic setting has an error of 6.0\,\% in the definition of the paper and 38.3\,\% in
 the strict definition (\tref{tab:splits}). The first three rows of \tref{tab:tried} add virtual stations to the eight wall stations. The column
-``Stations'' gives the number of stations of each test. A dash means that the value was not measured.
+``Stations'' gives the number of stations of each test. The last section checks four assumptions about the sensor data.
 
 Some settings need a short explanation:
 \begin{itemize}
@@ -84,7 +84,9 @@ rows of the table use the basic setting with 5,000 steps and 3 networks. The row
 itself. The three rows with the station history were measured only on the later samples of the test scenarios. So they are
 compared with each other.
 
-Appendix~\ref{app:alternatives} describes the tests of other places for the station in the seating area. Training with 13, 26,
+Appendix~\ref{app:alternatives} describes the tests of other places for the station in the seating area.
+
+\medskip\noindent\textbf{Number of training scenarios.} The sensor model trained with 13, 26,
 39 and 52 scenarios gave 44.8, 42.5, 36.3 and 38.3\,\% in the strict definition. So the error fell up to 39 scenarios. With 52 scenarios it did not
 fall further.
 
@@ -125,3 +127,25 @@ first split. In the mean of the four splits, it is 0.7 points lower.
 
 For comparison, the benchmark case study has 11.5\,\% and 29.8\,\% on the test set in the two definitions
 (\sref{sec:benchmark}), and the full-map model has 0.14\,\% and 0.40\,\% (\cref{ch:results}).
+
+\section{Checks of the assumptions about the sensor data}
+\label{sec:sensorchecks}
+Four assumptions about the sensor data were checked: the number of people, the direction of the air, the size of the window
+opening and the whole chain from the sensor file to the forecast. The checks used the nine stations on the three random splits. The strict error is given for each split.
+
+\medskip\noindent\textbf{People.} The stations do not count people, so a model without the number of people was tested. On the three random splits, its strict error is 23.3, 22.1 and 22.0\,\%. With the number of people it is 23.0, 22.3 and 21.6\,\%.
+        The model works without it.
+
+\medskip\noindent\textbf{Direction of the air.} A speed sensor measures how fast the air moves, but not whether it flows into the room
+        or out of it. So a model that gets only the speed was tested. An outlet window then looks like an inlet window. The strict error is 22.9, 21.8
+        and 21.8\,\%, as before.
+
+\medskip\noindent\textbf{Wrong window speeds.} The window speeds were multiplied by 0.5, 0.75, 1.5 and 2, and the model was not trained
+        again. With the true speeds, the strict error is 22.2 to 23.5\,\%. With the changed speeds it moves by at most 1.0
+        percentage point. With doubled speeds it is 24.5\,\% at most. In the definition of the paper it stays between 3.9
+        and 4.3\,\%. So an unknown size of the window opening does not break the forecast.
+
+\medskip\noindent\textbf{The whole chain.} The path that the sensor data takes was tested with a synthetic sensor file made from a simulation file: a sensor file in the
+        format of the server, then the reader, the mapper, the model and the forecast. The strict error is within one percentage point of the error when the
+        model gets the history directly. The mapper converted the window speeds correctly in all cases. One mistake was found
+        and fixed: outlet windows were treated as closed.

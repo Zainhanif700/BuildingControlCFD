@@ -67,7 +67,7 @@ transported substance does not show the direction of the flow along its own line
 \end{table}
 
 \medskip\noindent\textbf{Consequence.}
-The airflow cannot be reconstructed from the \cotwo{} alone. At that time the planned sensors had no velocity sensor either.
+The airflow cannot be reconstructed from the \cotwo{} alone. The sensors planned for the classroom at that time had no air speed sensor either.
 The method was paused, and the airflow in the final method comes from simulation.
 
 \section{Parametric neural operators (PINO and PINTO)}
@@ -108,7 +108,7 @@ speed and outside the range.
 
 \medskip\noindent\textbf{Consequence.}
 The idea works for simple geometries. PINTO in two dimensions was good enough, so a three-dimensional version was not needed
-for the test. The work then moved to the real room. There, a GNOT network was trained with a physics loss only (next
+for the test. The work then moved to the classroom. There, a GNOT network was trained with a physics loss only (next
 section). The sensors of the room did not measure the velocity at that time, so the speed $V$ was not available as an input.
 
 \section{Neural operator trained without simulation data}
@@ -309,7 +309,7 @@ compared with OpenFOAM.
 
 \medskip\noindent\textbf{Consequence.}
 The two solvers use different turbulence models. Without measurements, it cannot be said which one is closer to the
-real room. The dataset should come from one solver, so OpenFOAM was kept.
+classroom. The dataset should come from one solver, so OpenFOAM was kept.
 
 \medskip\noindent\textbf{Other GPU software.}
 Other software that could run the same turbulence model on the GPU was also looked at. None of it was used. The dataset

@@ -34,7 +34,9 @@ the main results.
 \end{table}
 
 \section{Choice of the turbulent Schmidt number}
-\tref{tab:sct} compares three values of the turbulent Schmidt number.
+\tref{tab:sct} compares three values of the turbulent Schmidt number. The columns give the scenario: three windows open at
+1~m/s, three windows at 0.5~m/s and all 8 windows at 0.5~m/s. The dataset uses 0.7 for the OpenFOAM flow and 0.3 for the mean flow
+(\tref{tab:params}). The choice of 0.3 is explained in \sref{sec:schmidtchoice}.
 
 \begin{table}[h]
   \centering
@@ -73,15 +75,16 @@ the main results.
     10~s saves to 150~s, then mean flow, $\mathrm{Sc}_t=0.3$ (first dataset) & 3.4 & 106.9 & 10.1 & 32.8\\
     1~s saves to 150~s, then mean flow, $\mathrm{Sc}_t=0.3$ & 3.2 & 100.7 & 10.2 & 33.1\\
     1~s saves to 150~s, then mean flow, $\mathrm{Sc}_t=0.7$ & 5.6 & 143.6 & 11.9 & 35.2\\
-    real flow to 300~s, then the 150--300~s flow in a loop, $\mathrm{Sc}_t=0.7$ & 1.5 & 42.2 & 31.6 & 76.0\\
-    real flow to 450~s (upper limit), $\mathrm{Sc}_t=0.7$ & 0.1 & 1.9 & 0.3 & 1.4\\
+    OpenFOAM flow to 300~s, then the 150--300~s flow in a loop, $\mathrm{Sc}_t=0.7$ & 1.5 & 42.2 & 31.6 & 76.0\\
+    OpenFOAM flow to 450~s (upper limit), $\mathrm{Sc}_t=0.7$ & 0.1 & 1.9 & 0.3 & 1.4\\
     \bottomrule
   \end{tabular}
 \end{table}
 
 \Needspace{13\baselineskip}
 \section{Corrected dataset compared with the first dataset}
-\tref{tab:v3v2} shows how much the \cotwo{} of the corrected dataset differs from the \cotwo{} of the first dataset over time.
+The first dataset used a save of the airflow every 10~s. The corrected dataset uses a save every second for the first 150~s
+(\sref{sec:corrected}). \tref{tab:v3v2} shows how much the \cotwo{} of the corrected dataset differs from the \cotwo{} of the first dataset over time.
 The difference is the relative $\ell_2$ difference over all points of the room, in per cent of the first dataset. A value of 0.0
 means a difference below 0.05\,\%.
 

@@ -4,11 +4,13 @@
 This chapter shows how well the forecast model of \cref{ch:model} works on simulated scenarios that it did not see in training. The
 error is given in two ways. In the definition of the paper, the 400~ppm of the outdoor air are part of the \cotwo{} value. In the
 second way, called the strict error, only the \cotwo{} above the outdoor level counts (\sref{sec:metrics}). As a reference, the results are compared with
-persistence, which uses the current \cotwo{} value as the forecast.
+persistence, which uses the current \cotwo{} value as the forecast. The main result is in \sref{sec:set23}: on 16 scenarios that
+the model has not seen, the error is 0.14\,\% against 0.44\,\% for persistence. In a transition run, the room starts with the \cotwo{} of another scenario, and in a direct
+run with fresh air (\sref{sec:traindata}).
 
 The scenarios come from three scenario sets (\sref{sec:scenarios}). \tref{tab:setsdef} shows what each set contains and why it was
 made. Scenario set 1 is the first dataset and was used to develop the method. It cannot be mixed with the later sets, because its
-mesh has 10~cm cells instead of 8~cm and both doors are always open. Scenario set 2 follows the sensor plan of that time and uses
+mesh has 10~cm cells instead of 8~cm and both doors are always open. Scenario set 2 is the setup that was agreed in October 2026 and uses
 the finer mesh. Scenario set 3 contains all windows and doors of the real room, including outlet windows and closed doors. A model
 is trained on scenario set 3 alone, and one more model on scenario sets 2 and 3 together. Scenario sets 2 and 3 have the same
 mesh, and the model is told which windows and doors are open.
@@ -24,7 +26,7 @@ mesh, and the model is told which windows and doors are open.
     Set & Scenarios & Windows & Doors & Mesh & Reason\\
     \midrule
     1 & 39 & W1--W3, W4--W6 and W7--W8 opened as three groups & both open & 10~cm & first dataset, development of the method\\
-    2 & 28 & W1, W3 and W6, each closed or open with 0.2 to 2.0~m/s & door~1 open, door~2 closed & 8~cm & sensor plan at that time\\
+    2 & 28 & W1, W3 and W6, each closed or open with 0.2 to 2.0~m/s & door~1 open, door~2 closed & 8~cm & setup agreed in October 2026\\
     3 & 40 & all 8 windows: closed, inlet or outlet & each door open or closed & 8~cm & all windows and doors of the real room\\
     \bottomrule
   \end{tabular}
@@ -163,7 +165,7 @@ points marked in the figure stays between about 408 and 434~ppm. The figure was 
 \end{figure}
 
 \FloatBarrier
-\section{Models trained on first and corrected dataset of scenario set 2}
+\section{Models trained on the first and on the corrected dataset of scenario set 2}
 In \cref{ch:dataset} the dataset of scenario set 2 was built again with the airflow saved every second. To
 see what this means for the forecast, the model was trained two times in exactly the same way. Model A is
 trained on the first dataset and model B on the corrected dataset. Then both models were tested on the test
@@ -329,7 +331,7 @@ scenarios, in both kinds of runs. The weakest scenario of this test set is N24, 
 door~1 is open (strict error in the transition runs: 3.48\,\% against 5.31\,\% for persistence). In the scenarios A03, A11, A28 and A35 the
 \cotwo{} hardly changes in 3~minutes, so persistence is already very good (0.14 to 0.35\,\%), and the model is
 still better (0.04 to 0.14\,\%). Both the model of scenario set 3 and the model of scenario sets 2 and 3 are tested on the same 8
-scenarios of scenario set 3. In the weakest one, A32, the strict error is 0.53\,\% for the model of scenario set 3
+scenarios of scenario set 3. Among the 8 scenarios of scenario set 3, the weakest one is A32. Its strict error is 0.53\,\% for the model of scenario set 3
 (\sref{sec:set3}) and 0.59\,\% for the model of scenario sets 2 and 3. So the two models are close.
 
 \begin{table}[htbp]

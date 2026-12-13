@@ -1,8 +1,8 @@
-\chapter{Sensor network and forecast from sensor stations}
+\chapter{Sensor network, sensor model and warning on simulated and real data}
 \label{ch:sensors}
 
 \section{Sensor network of the classroom}
-A wireless sensor network is being installed in classroom 1-130. Its sensors are built into stations. \tref{tab:station}
+Classroom 1-130 has a wireless sensor network. Its sensors are built into stations. \tref{tab:station}
 shows what the stations measure. The air speed sensor gives only the speed and not the direction of the air. The distance
 sensor shows whether a window or a door is open or closed. A station can send its values every 30~s, which is the same
 time step as in the model. For the \cotwo{} sensor SCD41, the manufacturer states an accuracy of $\pm$(50~ppm + 2.5\,\% of
@@ -70,7 +70,8 @@ the rest does not change if the data comes from a file first and from the databa
   \centering
   \includegraphics[width=\textwidth]{data_flow.png}
   \caption{Data flow from the sensor stations to the warning. The numbers give the order of the steps. The synthetic data
-  path (top) is used for all tests.}
+  path (top) is used for the tests with simulated data (\sref{sec:synthetic} to \sref{sec:warning}). The test on real data
+  (\sref{sec:realreplay}) uses the readings of the stations.}
   \label{fig:dataflow}
 \end{figure}
 
@@ -182,7 +183,7 @@ As a reference, persistence is used: it says that the \cotwo{} stays as it is no
 now, which the sensors do not have, so it is only a reference. For comparison, the same tests were made with the eight wall
 stations alone (\sref{sec:gain}).
 
-\section{Forecast accuracy of the sensor model}
+\section{Forecast accuracy of the sensor model on simulated data}
 With the nine stations, the error is 3.9 to 4.2\,\% in the definition of the paper on the three random splits. The error of the
 average \cotwo{} in the seating area is 9.2, 8.5 and 11.0~ppm, where the average level is 537 to 556~ppm. In the strict
 definition (\sref{sec:metrics}), the error over the plane is 22.2 to
@@ -292,7 +293,7 @@ In the tests, the station in the seating area gets the simulated \cotwo{} plus n
 \end{table}
 
 \FloatBarrier
-\section{Warning rule: events found and false alarms}
+\section{Warning rule: events found and false alarms on simulated data}
 \label{sec:warning}
 \medskip\noindent\textbf{Warning rule.}
 The warning shows whether the average \cotwo{} in the seating area will pass 700~ppm (or 800~ppm) within the
@@ -300,7 +301,7 @@ next 3~minutes. For a limit $L$ and a safety margin $m$, the model warns at a sa
 average \cotwo{} in the seating area for the next 3~minutes reaches $L-m$ (\eref{eq:warn}). With a margin of 50~ppm at the
 limit of 800~ppm, the model already warns when it forecasts 750~ppm.
 
-An event is a moment in a test scenario at which the \cotwo{} in the seating area really passes the limit within the next
+An event is a moment in a test scenario at which the \cotwo{} in the seating area passes the limit within the next
 3~minutes. If the model warns at such a moment, the event is found. If it does not, the event is missed. A warning at a
 moment without an event is a false alarm. The detection rate is the share of the events that is found, and the false-alarm
 rate is the share of the moments without an event that has a warning (\sref{sec:metrics}). A larger margin finds more events
@@ -377,12 +378,12 @@ events at 700~ppm with 1 false alarm, and 11 of the 12 events at 800~ppm (92\,\%
 of 50~ppm it finds 22 of 22 and 12 of 12, with 6 and 5 false alarms.
 
 \medskip\noindent\textbf{Synthetic lecture with a changing number of people.}
-\fref{fig:lectures} shows the synthetic lecture for three of the four test scenarios that fit the plan. The warning uses a margin
+\fref{fig:lectures} shows the synthetic lecture for three of the four test scenarios in which W1 and W8 are closed. These two windows have no station. The warning uses a margin
 of 50~ppm. A19 has the smallest forecast error, N19 reaches 486~ppm, and N24 is the only scenario in which the \cotwo{} passes
 700~ppm. In A19 and N19 the model gives no warning and no false alarm. In N24 the \cotwo{} reaches 700~ppm after 18.5~minutes,
-and the warning starts after 13.5~minutes, which is 5.0~minutes before. All 24 steps with a real event in the next 3~minutes
+and the warning starts after 13.5~minutes, which is 5.0~minutes before. All 24 steps with an event in the next 3~minutes
 were found, and 4 steps were false alarms. At 800~ppm the \cotwo{} stays below the limit, because the peak is 769~ppm, so the
-15 warning steps are false alarms. They come from the margin of 50~ppm: the model warns when it forecasts 750~ppm, and the real peak is close to it.
+15 warning steps are false alarms. They come from the margin of 50~ppm: the model warns when it forecasts 750~ppm, and the true peak is close to it.
 
 \begin{figure}[p]
   \centering
@@ -400,7 +401,7 @@ were found, and 4 steps were false alarms. At 800~ppm the \cotwo{} stays below t
   \label{fig:lectures}
 \end{figure}
 
-\tref{tab:lectures} shows the lecture for all four test scenarios that fit the plan. The peak is the highest value that the
+\tref{tab:lectures} shows the lecture for all four test scenarios in which W1 and W8 are closed. The peak is the highest value that the
 average \cotwo{} in the seating area reaches in the lecture. In three of the four scenarios the \cotwo{} stays below
 700~ppm, and the model gives no warning. Only N24 reaches 700~ppm, and there the warning comes 5.0~minutes before. The error of
 the forecast is between 10.6 and 30.2~ppm. In N24 it is smaller than the error of persistence, and in A19 it is almost the same.
@@ -409,8 +410,8 @@ measure.
 
 \begin{table}[h]
   \centering
-  \caption[Lecture in all test scenarios that fit the plan.]{The synthetic lecture in the four test scenarios that fit
-  the plan (nine stations, margin 50~ppm). Peak is the highest average \cotwo{} in the seating area. The forecast error is the
+  \caption[Lecture in the test scenarios with W1 and W8 closed.]{The synthetic lecture in the four test scenarios in which
+  W1 and W8 are closed (nine stations, margin 50~ppm). Peak is the highest average \cotwo{} in the seating area. The forecast error is the
   error of the forecast of the average \cotwo{} in the seating area over the next 3~minutes. Persistence uses the true average
   now. Lead time is the time between the first warning and the moment when the \cotwo{} reaches 700~ppm; a dash means that it
   never does.}
@@ -432,24 +433,94 @@ measure.
 \end{table}
 
 \FloatBarrier
-\section{Checks of the assumptions about the sensor data}
-\label{sec:sensorchecks}
-The checks below used the nine stations on the three random splits. The strict error is given for each split.
+\section{Test of the warning on real sensor readings}
+\label{sec:realreplay}
 
-\medskip\noindent\textbf{People.} The stations do not count people, so a model without the number of people was tested. In the same
-        test, its strict error is 23.3, 22.1 and 22.0\,\%. With the number of people it is 23.0, 22.3 and 21.6\,\%.
-        The model works without it.
+\medskip\noindent\textbf{Setup.}
+The sensor model in this test uses the six wall stations. It was trained with CFD simulation data only, so it has never seen a
+real reading. Thirteen days of readings (20 and 21~November and 2 to 12~December 2026) were played back in time order, as the
+server delivers them. The days up to 7~December were available while the test was built. The last five days, 8 to
+12~December, were recorded after the model and the rules were fixed. No setting was chosen on them.
 
-\medskip\noindent\textbf{Direction of the air.} A speed sensor measures how fast the air moves, but not whether it flows into the room
-        or out of it. So a model that gets only the speed was tested. An outlet window then looks like an inlet window. The strict error is 22.9, 21.8
-        and 21.8\,\%, as before.
+Every 30~s the model gets the last 6~minutes of the six stations and forecasts the next 3~minutes. Two inputs cannot
+be measured in the room. The first is the offset between the stations. Between 02:00 and 05:00~UTC of the same day all
+stations should read about the same. Their differences in this time are removed as the offset. The second is the number of
+people. The model is run with 0 to 70 people. The number whose forecasts from 3 and 6~minutes earlier fitted the stations
+best is used. The state of the two doors is chosen in the same way.
 
-\medskip\noindent\textbf{Wrong window speeds.} The window speeds were multiplied by 0.5, 0.75, 1.5 and 2, and the model was not trained
-        again. With the true speeds, the strict error is 22.2 to 23.5\,\%. With the changed speeds it moves by at most 1.0
-        percentage point. With doubled speeds it is 24.5\,\% at most. In the definition of the paper it stays between 3.9
-        and 4.3\,\%. So an unknown size of the window opening does not break the forecast.
+Only the wall stations measure. So the warning rule of \sref{sec:warning} (\eref{eq:warn}) is applied to the mean of the six
+wall stations, $\bar{c}_\mathrm{w}(t)$, and not to the seating area. The margin is $m=0$. An event is a time $t$ at which
+$\bar{c}_\mathrm{w}(t)<L$ and $\max_{k}\bar{c}_\mathrm{w}(t+k\Delta t)\ge L$, with $k=1\ldots6$ and $\Delta t=30$~s. Times that
+follow each other count as one event. A false alarm is a stretch of warnings in a row where the limit is not reached within
+the next 3~minutes.
 
-\medskip\noindent\textbf{The whole chain.} The path that real data takes was tested: a sensor file in the format of the server, then the
-        reader, the mapper, the model and the forecast. The strict error is within one percentage point of the error when the
-        model gets the history directly. The mapper converted the window speeds correctly in all cases. One mistake was found
-        and fixed: outlet windows were treated as closed.
+Three forecasts of $\bar{c}_\mathrm{w}$ are compared. The model forecast $\hat{c}_\mathrm{model}$ is the mean of the model
+forecasts at the six stations. The trend forecast continues the current mean with the slope of the last 3~minutes:
+\begin{equation}
+  \hat{c}_\mathrm{trend}(t+k\Delta t)=\bar{c}_\mathrm{w}(t)+k\,s(t),\qquad
+  s(t)=\frac{\bar{c}_\mathrm{w}(t)-\bar{c}_\mathrm{w}(t-6\Delta t)}{6}.
+  \label{eq:trendfc}
+\end{equation}
+Here $s(t)$ is the slope in ppm per 30~s step, and $k$ counts the steps into the future. The third forecast is the average
+of the two:
+\begin{equation}
+  \hat{c}_\mathrm{avg}(t+k\Delta t)=\tfrac{1}{2}\Big(\hat{c}_\mathrm{model}(t+k\Delta t)+\hat{c}_\mathrm{trend}(t+k\Delta t)\Big).
+  \label{eq:avgfc}
+\end{equation}
+Each of the three forecasts is used in \eref{eq:warn} in place of the forecast of the seating area.
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=0.72\textwidth]{real_warning_800.png}
+  \caption{Test of the model on real data, limit of 800~ppm, 8 and 9~December 2026. Black: mean of the six wall stations
+  (measured). Blue: forecast of the model, made 3~minutes earlier. Green: time between the warning and the moment the limit is
+  reached. Orange: false alarm. In the four panels the model warned before 5 of 5 events and gave 2 false alarms.}
+  \label{fig:realwarn}
+\end{figure}
+
+\medskip\noindent\textbf{Result.}
+\tref{tab:realwarn} shows the result for each limit. A rise that reaches several limits counts once for each limit, so the
+row All is the sum of the three limits.
+
+Over all limits, the average of both forecasts found the most events with the fewest false alarms: 41 of 50 events and 17
+false alarms. At 700~ppm it found 16 of 20 events, at 800~ppm 17 of 21 and at 1000~ppm 8 of 9. The false alarms were 2, 8 and
+7. The trend forecast alone found 16, 16 and 6 events, with 6, 10 and 5 false alarms. The model alone found 15, 17 and 8
+events, with 10, 8 and 10 false alarms.
+
+On the five days from 8 to 12~December, no setting was chosen. Here the average of both found 9 of 10 events at 700~ppm,
+10 of 11 at 800~ppm and all 6 at 1000~ppm. It gave 1, 4 and 4 false alarms. On average the warning came 113~s, 132~s and
+75~s before the limit, and 112~s over the three limits. The longest possible warning is 180~s. This is the horizon of the
+forecast.
+
+\begin{table}[htbp]
+  \centering
+  \caption[Warning test on real data.]{Warning test on real data from the classroom, six wall stations, no margin. Found is the
+  number of events with a warning before the limit was reached. False alarms are stretches of warnings in a row.}
+  \label{tab:realwarn}
+  \small
+  \begin{tabular}{rrrrrrrr}
+    \toprule
+    & & \multicolumn{2}{c}{Trend} & \multicolumn{2}{c}{Model} & \multicolumn{2}{c}{Average of both}\\
+    \cmidrule(lr){3-4}\cmidrule(lr){5-6}\cmidrule(lr){7-8}
+    Limit [ppm] & Events & Found & False alarms & Found & False alarms & Found & False alarms\\
+    \midrule
+    \multicolumn{8}{l}{\emph{Thirteen days, 20 November to 12 December}}\\
+    700 & 20 & 16 & 6 & 15 & 10 & 16 & 2\\
+    800 & 21 & 16 & 10 & 17 & 8 & 17 & 8\\
+    1000 & 9 & 6 & 5 & 8 & 10 & 8 & 7\\
+    All & 50 & 38 & 21 & 40 & 28 & 41 & 17\\
+    \midrule
+    \multicolumn{8}{l}{\emph{Five days without any chosen setting, 8 to 12 December}}\\
+    700 & 10 & 9 & 4 & 9 & 4 & 9 & 1\\
+    800 & 11 & 9 & 5 & 10 & 4 & 10 & 4\\
+    1000 & 6 & 4 & 0 & 6 & 5 & 6 & 4\\
+    All & 27 & 22 & 9 & 25 & 13 & 25 & 9\\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\fref{fig:realwarn} shows four examples at 800~ppm from 8 and 9~December. In the two top panels the people arrive and the
+\cotwo{} rises. The model warns 180~s and 150~s before the limit. In the bottom left panel the \cotwo{} first falls and then
+rises again, and the warning comes 60~s before the limit. In the bottom right panel it comes 180~s before. The two orange bars
+are warnings that came more than 3~minutes before the limit. The \cotwo{} reached the limit a few minutes later, but not within
+the 3~minutes of the forecast. So they count as false alarms.

@@ -218,7 +218,7 @@ explains what is in the files.
 
 \begin{table}[h]
   \centering
-  \caption{Commands, scripts and files of the seven steps. \texttt{<name>} is the name of a scenario, \texttt{<model>} the name of
+  \caption[Commands, scripts and files of the seven steps.]{Commands, scripts and files of the seven steps. \texttt{<name>} is the name of a scenario, \texttt{<model>} the name of
   a model. The data files and the networks of the forecast model are in \texttt{experiments/gnot\_openfoam\_rans/}. The folder
   \texttt{cases/} is in \texttt{experiments/co2\_sampling/}, and the sensor networks are in \texttt{experiments/sensors/}.}
   \label{tab:stepfiles}
@@ -299,7 +299,7 @@ TRACE=1 bash pipeline.sh airflow N01 --cores 4   # the same as the second line, 
 \textbf{Input:} the case folder of step 2. \textbf{Output:} the file \texttt{data\_v4/<name>.npz}.
 
 OpenFOAM gives the air velocity. The CO$_2$ solver of this thesis (\texttt{fv\_cons.py}, written in PyTorch) computes from it how
-the CO$_2$ moves. It uses the real flow for the first 150~s and the mean flow of 150 to 600~s after that. It computes 30~minutes
+the CO$_2$ moves. It uses the OpenFOAM flow for the first 150~s and the mean flow of 150 to 600~s after that. It computes 30~minutes
 and saves the CO$_2$ in the whole room every 30~s. As a check, the program compares its CO$_2$ with the CO$_2$ that OpenFOAM
 computed itself, at 150~s and at 600~s. The file also holds the window speeds and the door states, because the model needs them
 as input. \cref{ch:dataset} explains why the \cotwo{} is computed separately, why the flow is saved every second for the first
@@ -308,7 +308,7 @@ as input. \cref{ch:dataset} explains why the \cotwo{} is computed separately, wh
 The first 28 scenarios (N01 to N28) were made in two stages. The problem of the save interval was found only after the first
 dataset (\sref{sec:corrected}). First, OpenFOAM ran for 600~s with a save every 10~s (\texttt{run\_batch.sh}), and the first
 dataset was built from this run. Then OpenFOAM ran again for the first 150~s with a save every second, and \texttt{build\_v3.py}
-built the corrected dataset. It uses the real flow for 0 to 150~s and the mean flow of the first dataset after that. The method
+built the corrected dataset. It uses the OpenFOAM flow for 0 to 150~s and the mean flow of the first dataset after that. The method
 is the same as in \texttt{build\_v4.py}. The scenarios A01 to A40 were run in one go with \texttt{run\_full\_case.sh}, because the
 problem was already known. A new run of all 68 scenarios uses \texttt{run\_full\_case.sh} and \texttt{build\_v4.py} for every
 scenario.
@@ -384,7 +384,7 @@ guess that the CO$_2$ stays as it is now. The program \texttt{oracle\_mean\_boun
 simple mixing-box rule without any model can reach, as a reference.
 
 The small programs \texttt{test\_fv\_cons.py}, \texttt{test\_forecast.py} and \texttt{test\_sensors.py} test the solver and the
-models with small examples. They need no real data. \texttt{test\_fv\_cons.py} ends with the line \texttt{ALL PASSED}.
+models with small examples. They need no data files. \texttt{test\_fv\_cons.py} ends with the line \texttt{ALL PASSED}.
 \texttt{test\_forecast.py} prints \texttt{OK} or \texttt{FAIL} for every test. \texttt{test\_sensors.py} prints \texttt{ok} for
 every test and ends with \texttt{ALL TESTS PASSED}. Run them first after every change of the code.
 
@@ -519,7 +519,7 @@ a figure or an experiment. The scripts of step 4 are in \tref{tab:scriptsco2}, a
   \texttt{build\_v4.py} & Dataset file (step 3) and transition file (step 4) of a scenario & 3, 4\\
   \texttt{collect\_v4.sh} & Copies finished cases from other computers and makes the dataset and transition files as soon as they can be made & 3, 4\\
   \texttt{continue\_case.sh} & Continues a finished case from a time T0 to a time T1; the later times are computed again & \\
-  \texttt{build\_v3.py} & Dataset file and transition file of the scenarios N01--N28 with the real flow saved every second & \\
+  \texttt{build\_v3.py} & Dataset file and transition file of the scenarios N01--N28 with the OpenFOAM flow saved every second & \\
   \texttt{server\_run.sh} & For another computer: installs OpenFOAM v2412 and Python, then runs a list of scenarios at low priority & \\
   \texttt{stream\_co2.py} & \cotwo{} solver driven by the saved flow: the real saves, then the frozen mean flow or a loop over the saves & \\
   \texttt{check\_openings.py} & Checks a case with outlet windows or closed doors: air in through the inlets and out through doors and outlets; only reads the case & \\
@@ -682,7 +682,7 @@ core.
   \midrule
   Kinematic viscosity of air & $1.5\times10^{-5}$~m\textsuperscript{2}/s\\
   \cotwo{} diffusivity & $1.6\times10^{-5}$~m\textsuperscript{2}/s\\
-  Turbulent Schmidt number & 0.7 (OpenFOAM, real flow), 0.3 (mean flow)\\
+  Turbulent Schmidt number & 0.7 (OpenFOAM flow), 0.3 (mean flow)\\
   Exhaled air per person & 6~L/min at 40,000~ppm \cotwo{}\\
   People in every simulation & 20 (the \cotwo{} scales with the number of people)\\
   Outdoor \cotwo{} & 400~ppm\\
@@ -691,6 +691,28 @@ core.
   \bottomrule
 \end{tabular}
 \end{table}
+
+\medskip\noindent\textbf{Equations of the k-$\omega$ SST model.}
+The model has two transport equations. \eref{eq:sstk} is for the turbulent kinetic energy $k$, and \eref{eq:sstw} is for the
+specific dissipation rate $\omega$. \eref{eq:sstnut} gives the turbulent viscosity $\nu_t$ of \eref{eq:rans}:
+\begin{align}
+  \frac{\partial k}{\partial t} + \nabla\cdot(\bar{\mathbf{u}}\,k) &= \nabla\cdot\big[(\nu+\alpha_k\nu_t)\nabla k\big] + P_k - \beta^{*}\omega k, \label{eq:sstk}\\
+  \frac{\partial \omega}{\partial t} + \nabla\cdot(\bar{\mathbf{u}}\,\omega) &= \nabla\cdot\big[(\nu+\alpha_\omega\nu_t)\nabla \omega\big]
+  + \gamma S^2 - \beta\omega^2 + (1-F_1)\,CD_{k\omega}, \label{eq:sstw}\\
+  \nu_t &= \frac{a_1 k}{\max(a_1\omega,\; S F_2)}. \label{eq:sstnut}
+\end{align}
+In \eref{eq:sstk}, the left side is the change of $k$ in time and its transport with the mean flow. On the right, the first
+term is the spreading of $k$ by diffusion. $P_k$ is the production of $k$, the energy that the eddies take from the mean flow
+where the flow is sheared. The last term, $\beta^{*}\omega k$, is the loss of $k$, the energy that the eddies turn into heat.
+\eref{eq:sstw} has the same structure for $\omega$: transport and diffusion, then the production $\gamma S^2$ and the loss
+$\beta\omega^2$. The cross-diffusion term $(1-F_1)\,CD_{k\omega}$ is switched on away from the walls, where the model
+behaves like a k-$\epsilon$ model. In \eref{eq:sstnut}, the viscosity is about $k/\omega$. The maximum in the denominator
+limits it where the strain rate is large.
+
+The symbols are: $S$ the magnitude of the mean strain rate, $F_1$ and $F_2$ blending functions, and $CD_{k\omega}$ the
+cross-diffusion term. The coefficients $\alpha_k$, $\alpha_\omega$, $\beta$ and $\gamma$ are blended by $F_1$ between a
+k-$\omega$ model close to the walls and a k-$\epsilon$ model away from them. The values $\beta^{*}$ and $a_1$ are
+constants \citep{menter1994}.
 
 \section{Troubleshooting}
 \label{sec:mantrouble}
@@ -707,7 +729,7 @@ core.
   \item After every change of the code, run the small tests \texttt{test\_\allowbreak fv\_\allowbreak cons.py},
         \texttt{test\_\allowbreak forecast.py} and \texttt{test\_\allowbreak sensors.py} first.
   \item All steps run on the lab computer of the university (Linux). The demo was tested there in a clean copy of the repository.
-        The commands of \texttt{pipeline.sh} for the steps 3 to 7 were tested there with the real data files. Step 2 calls the
+        The commands of \texttt{pipeline.sh} for the steps 3 to 7 were tested there with the data files of the thesis. Step 2 calls the
         unchanged script \texttt{run\_full\_case.sh}. The OpenFOAM part also ran on a Mac and, in the Docker image, on a DGX Spark
         (the 20~s test of all 28 scenarios of scenario set 2).
 \end{itemize}
