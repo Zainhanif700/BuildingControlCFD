@@ -1,0 +1,76 @@
+#!/usr/bin/env bash
+# Test of the warning on real sensor data, in one command.
+# Usage: bash runs/real_replay.sh <dump csv> <first date> <last date> [model name, default st_real6g]
+#        (or from the project folder: bash pipeline.sh realdata <dump csv> <first date> <last date> [model name])
+# Example: bash runs/real_replay.sh ~/sensor_dump.csv 2026-12-10 2026-12-12
+#
+# What it does, for every day from the first to the last date:
+#  1. The model gets the last 6 minutes of the six wall stations and forecasts the next 3 minutes (every 30 s, 06:00-18:00 UTC).
+#     The offsets between the stations are removed with the quiet hours 02:00-05:00 UTC of the same day. The number of people
+#     and the state of the doors are chosen from the past (the forecasts of 3 and 6 minutes earlier are compared with the stations).
+#  2. The warning is checked at the mean of the six stations, with margin 0 (nothing is tuned), for 700, 800 and 1000 ppm.
+# It prints one short table. The files stay in ~/real_layout/correct_auto_<model>_replay_<first>_<last>/ (one .npz and one .txt per day).
+# The model is made once with: bash pipeline.sh realmodel
+set -u
+CSV="${1:-}"; FIRST="${2:-}"; LAST="${3:-}"; TAG="${4:-st_real6g}"
+USAGE="usage: bash runs/real_replay.sh <dump csv> <first date> <last date> [model name]   (dates like 2026-12-10)"
+[ -n "$CSV" ] && [ -n "$FIRST" ] && [ -n "$LAST" ] || { echo "$USAGE"; exit 1; }
+[ -f "$CSV" ] || { echo "real_replay.sh: file not found: $CSV"; exit 1; }
+for d in "$FIRST" "$LAST"; do
+    [[ "$d" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}$ ]] || { echo "real_replay.sh: '$d' is not a date like 2026-12-10"; exit 1; }
+done
+HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+[ -f "$HERE/checkpoints/$TAG/member0.pth" ] || {
+    echo "real_replay.sh: no model '$TAG' in $HERE/checkpoints. Make it once with: bash pipeline.sh realmodel $TAG"; exit 1; }
+command -v python > /dev/null 2>&1 || { echo "real_replay.sh: python not found. Activate your Python environment first."; exit 1; }
+
+# all days from the first to the last date (a single day is allowed)
+DATES="$(python - "$FIRST" "$LAST" <<'PY'
+import sys, datetime as dt
+a, b = (dt.date.fromisoformat(x) for x in sys.argv[1:3])
+if b < a:
+    sys.exit(1)
+print(" ".join(str(a + dt.timedelta(days=i)) for i in range((b - a).days + 1)))
+PY
+)" || { echo "real_replay.sh: the last date is before the first date"; exit 1; }
+set -- $DATES
+[ $# -ge 2 ] || set -- "$1" "$1"          # run_real_correct.sh wants two dates; the same day twice gives one result
+
+CSV="$(cd "$(dirname "$CSV")" && pwd)/$(basename "$CSV")"
+SUFFIX="_replay_${FIRST}_${LAST}"
+case "$HOME" in */real_layout) RL="$HOME" ;; *) RL="$HOME/real_layout" ;; esac
+OUT="$RL/correct_auto_${TAG}${SUFFIX}"
+mkdir -p "$RL"
+
+echo "Replay of the days $FIRST to $LAST with the model $TAG"
+cd "$HERE" || exit 1
+SUFFIX="$SUFFIX" TAG="$TAG" AUTO=1 bash runs/run_real_correct.sh "$CSV" "$@" > "$OUT.log" 2>&1
+PATTERN="^===|forecast times|no forecast|no data|not found|Error|Traceback"
+if [ "$FIRST" = "$LAST" ]; then      # a single day was run twice (see above): show it once
+    grep -E "$PATTERN" "$OUT.log" | awk '!seen[$0]++'
+else
+    grep -E "$PATTERN" "$OUT.log"
+fi
+FILES="$(ls "$OUT"/20??-??-??.npz 2>/dev/null)"
+[ -n "$FILES" ] || { echo "real_replay.sh: no day gave forecasts. See $OUT.log and the .txt files in $OUT"; exit 1; }
+
+echo
+python real_warn.py $FILES --fixed-margin 0 > "$OUT/warnings.txt" 2>&1
+awk '
+/^limit [0-9]+ ppm/            { lim = $2; sec = "limit"; next }
+/^sum over/                    { sec = "sum"; next }
+/^  (trend|model|average) +[0-9]/ {
+    rule = ($1 == "average") ? "average of both" : $1
+    if (sec == "limit") {
+        printf "%-10s %6d  %-16s %6d  %12d  %12s\n", lim " ppm", $3, rule, $4, $5, ($9 == "nan" ? "-" : $9)
+    } else if (sec == "sum") {
+        printf "%-10s %6d  %-16s %6d  %12d  %12s\n", "all limits", $2, rule, $3, $4, ($5 == "nan" ? "-" : $5)
+    }
+}' "$OUT/warnings.txt" | {
+    printf "%-10s %6s  %-16s %6s  %12s  %12s\n" "limit" "events" "rule" "found" "false alarms" "warning [s]"
+    cat
+}
+echo
+echo "events: the mean of the six stations is below the limit now and reaches it within 3 minutes. A rise that reaches several"
+echo "limits counts once for each limit. warning [s]: mean time between the first warning and the limit (at most 180 s)."
+echo "Details: $OUT/warnings.txt"

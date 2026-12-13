@@ -31,6 +31,9 @@ pipeline.sh: one command for each step. Start it from any folder, for example fr
   bash pipeline.sh train <model name>              step 5: train the forecast model (GPU)
   bash pipeline.sh test <model name>               step 6: test the model and the code
   bash pipeline.sh sensor <model name>             step 7: sensor model and warning test (GPU)
+  bash pipeline.sh realmodel [model name]          extra: sensor model for the six real wall stations (GPU, once; default name st_real6g)
+  bash pipeline.sh realdata <csv> <from> <to> [model name]
+                                                   extra: warning test on real sensor data, days <from> to <to> (like 2026-12-10)
 
 <name> is a scenario name such as N01 (see: bash pipeline.sh list); all means every scenario, one after the other.
 Extra options for the Python program of a step can be added at the end, for example --device cpu or --iters 2000.
@@ -224,6 +227,30 @@ cmd_sensor() {
     echo "=== [$(date '+%F %T')] sensor model finished: $SENS/checkpoints/$tag"
 }
 
+cmd_realmodel() {
+    local tag="${1:-st_real6g}"
+    need_tag "$tag" realmodel
+    [ $# -eq 0 ] || shift
+    need_python; gpu_hint
+    need_files "$TRANS" "bash pipeline.sh transitions all"
+    ls "$SENS/checkpoints/$tag"/member*.pth > /dev/null 2>&1 \
+        && die "a sensor model named '$tag' already exists in $SENS/checkpoints. Choose another name."
+    cd "$SENS"
+    echo "=== [$(date '+%F %T')] training the model $tag for the six wall stations (20000 steps, 5 networks)"
+    SENSOR_NO_DOORS=1 "$PY" train_sensor.py --data-dir "$TRANS" --scenarios "$SCEN" --transitions --iters 20000 --members 5 \
+        --log-every 5000 --noise 10 --direction-blind --gain-sd 0.10 --offset-sd 15 --seed 0 --tag "$tag" ${@+"$@"} \
+        || die "train_sensor.py failed (message above)"
+    echo "=== [$(date '+%F %T')] model finished: $SENS/checkpoints/$tag. Next: bash pipeline.sh realdata <csv> <from> <to>"
+}
+
+cmd_realdata() {
+    local csv="${1:-}" first="${2:-}" last="${3:-}" tag="${4:-st_real6g}"
+    [ -n "$csv" ] && [ -n "$first" ] && [ -n "$last" ] \
+        || die "usage: bash pipeline.sh realdata <csv file> <first date> <last date> [model name]   (dates like 2026-12-10)"
+    need_python
+    bash "$SENS/runs/real_replay.sh" "$csv" "$first" "$last" "$tag" || exit 1
+}
+
 CMD="${1:-help}"
 [ $# -eq 0 ] || shift
 case "$CMD" in
@@ -237,5 +264,7 @@ case "$CMD" in
     train)       cmd_train "$@" ;;
     test)        cmd_test "$@" ;;
     sensor)      cmd_sensor "$@" ;;
+    realmodel)   cmd_realmodel "$@" ;;
+    realdata)    cmd_realdata "$@" ;;
     *) echo "pipeline.sh: unknown command '$CMD'" >&2; usage >&2; exit 2 ;;
 esac

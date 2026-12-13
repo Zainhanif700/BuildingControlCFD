@@ -1,7 +1,8 @@
 # Sensor code (classroom 1-130)
 
 Code for the forecast with the real sensor stations (CO2 at 8 stations: the windows W2 to W7 and both doors; W1 and W8
-have no station). Everything here runs on simulated sensor data in the format of the sensor server.
+have no station). Most of it runs on simulated sensor data in the format of the sensor server. The test on real readings is
+described at the end.
 
 ## Files
 | File | What it does |
@@ -31,6 +32,19 @@ python diagnose_sensor.py --data-dir <data_transitions dir> --transitions --scen
 The data files and the trained models are not in the repository (they are large). The scenario file is
 `experiments/gnot_openfoam_rans/scenarios_v4.txt`. The dataset with the all-openings scenarios is made with
 `experiments/co2_sampling/run_full_case.sh` (OpenFOAM with a save every second, then my CO2 solver).
+
+## Test of the warning on real sensor data
+Two commands, started in the project folder. The first makes the model for the six real wall stations (once, on a GPU).
+The second takes a CSV export of the sensor server and tests the warning on the days you name:
+
+```
+bash pipeline.sh realmodel
+bash pipeline.sh realdata <csv file> <first date> <last date>
+```
+
+For example `bash pipeline.sh realdata sensor_data.csv 2026-12-10 2026-12-12`. It prints one table with the events, the
+found ones and the false alarms for 700, 800 and 1000 ppm. The files of each run are in `~/real_layout/`. Details are in the
+first lines of `runs/real_replay.sh`.
 
 ## Results so far (simulation only)
 See the thesis chapter on the sensors (chapter 9). The tests in `runs/run_*.sh` give the numbers.
