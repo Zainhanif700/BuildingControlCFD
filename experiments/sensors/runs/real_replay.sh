@@ -57,7 +57,7 @@ mkdir -p "$RL"
 echo "Replay of the days $FIRST to $LAST with the model $TAG"
 cd "$HERE" || exit 1
 SUFFIX="$SUFFIX" TAG="$TAG" AUTO=1 bash runs/run_real_correct.sh "$CSV" "$@" > "$OUT.log" 2>&1
-PATTERN="^===|forecast times|no forecast|no data|not found|Error|Traceback"
+PATTERN="^===|forecast times between|no forecast|no data|not found|Error|Traceback"
 if [ "$FIRST" = "$LAST" ]; then      # a single day was run twice (see above): show it once
     grep -E "$PATTERN" "$OUT.log" | awk '!seen[$0]++'
 else
