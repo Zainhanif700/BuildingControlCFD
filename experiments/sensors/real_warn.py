@@ -188,7 +188,10 @@ def main():
                     help="instead of the best margin: for trend, model, average and both, every margin from -20 to 100 ppm (steps of 10) "
                          "with found events, false episodes and lead time (the trade-off)")
     ap.add_argument("--sweep-limits", type=float, nargs="+", default=[800.0])
+    ap.add_argument("--limits", type=float, nargs="+", default=None,
+                    help="check only these limits [ppm], for example --limits 700 800 (default: 700 800 1000)")
     a = ap.parse_args()
+    limits = tuple(a.limits) if a.limits else LIMITS
     days = [load(f) for f in a.files]
     hs = {d["hmin"] for d in days}
     assert len(hs) == 1, f"the files have different forecast horizons (minutes): {sorted(hs)}"
@@ -235,7 +238,7 @@ def main():
           else f"fixed margin {a.fixed_margin:g} ppm for every rule.")
     print(f"lead time = time from the first warning of a found event to the moment the mean reaches the limit (at most {hmin * 60:g} s).")
     sums = {name: {"ev": 0, "found": 0, "fae": 0, "leads": []} for name, _ in rules}
-    for limit in LIMITS:
+    for limit in limits:
         print(f"\nlimit {limit:g} ppm")
         print(f"  {'rule':26s} {'margin':>7s} {'events':>7s} {'found':>6s} {'false episodes':>15s} {'longest [min]':>14s} "
               f"{'right share':>12s} {'false checks':>13s} {'mean lead [s]':>14s} {'lead >= 60 s':>13s}")
@@ -265,7 +268,10 @@ def main():
             s["found"] += best["found"]
             s["fae"] += best["fae"]
             s["leads"] += ld
-    print("\nsum over the three limits (the same rise counts once per limit it reaches)")
+    if limits == LIMITS:
+        print("\nsum over the three limits (the same rise counts once per limit it reaches)")
+    else:
+        print(f"\nsum over the limits {', '.join(f'{x:g}' for x in limits)} ppm (the same rise counts once per limit it reaches)")
     print(f"  {'rule':26s} {'events':>7s} {'found':>6s} {'false episodes':>15s} {'mean lead [s]':>14s}")
     for name, _ in rules:
         s = sums[name]

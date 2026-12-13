@@ -1,8 +1,10 @@
 #!/usr/bin/env bash
 # Test of the warning on real sensor data, in one command.
-# Usage: bash runs/real_replay.sh <dump csv> <first date> <last date> [model name, default st_real6g]
-#        (or from the project folder: bash pipeline.sh realdata <dump csv> <first date> <last date> [model name])
+# Usage: bash runs/real_replay.sh <dump csv> <first date> <last date> [--limits 700 800 ...] [--model name]
+#        (or from the project folder: bash pipeline.sh realdata <dump csv> <first date> <last date> [--limits ...] [--model name])
 # Example: bash runs/real_replay.sh ~/sensor_dump.csv 2026-12-10 2026-12-12
+#          bash runs/real_replay.sh ~/sensor_dump.csv 2026-12-10 2026-12-12 --limits 700 800   (only these limits)
+# Without --limits the limits 700, 800 and 1000 ppm are checked. The model is st_real6g unless --model gives another name.
 #
 # What it does, for every day from the first to the last date:
 #  1. The model gets the last 6 minutes of the six wall stations and forecasts the next 3 minutes (every 30 s, 06:00-18:00 UTC).
@@ -12,9 +14,19 @@
 # It prints one short table. The files stay in ~/real_layout/correct_auto_<model>_replay_<first>_<last>/ (one .npz and one .txt per day).
 # The model is made once with: bash pipeline.sh realmodel
 set -u
-CSV="${1:-}"; FIRST="${2:-}"; LAST="${3:-}"; TAG="${4:-st_real6g}"
-USAGE="usage: bash runs/real_replay.sh <dump csv> <first date> <last date> [model name]   (dates like 2026-12-10)"
-[ -n "$CSV" ] && [ -n "$FIRST" ] && [ -n "$LAST" ] || { echo "$USAGE"; exit 1; }
+USAGE="usage: bash runs/real_replay.sh <dump csv> <first date> <last date> [--limits 700 800 ...] [--model name]   (dates like 2026-12-10)"
+[ $# -ge 3 ] || { echo "$USAGE"; exit 1; }
+CSV="$1"; FIRST="$2"; LAST="$3"; TAG="st_real6g"; LIMITS=""
+shift 3
+while [ $# -gt 0 ]; do
+    case "$1" in
+        --model)  [ $# -ge 2 ] || { echo "real_replay.sh: --model needs a name"; exit 1; }; TAG="$2"; shift 2 ;;
+        --limits) shift
+                  while [ $# -gt 0 ] && [[ "$1" =~ ^[0-9]+(\.[0-9]+)?$ ]]; do LIMITS="$LIMITS $1"; shift; done
+                  [ -n "$LIMITS" ] || { echo "real_replay.sh: --limits needs numbers, for example --limits 700 800"; exit 1; } ;;
+        *) echo "real_replay.sh: unknown option '$1'"; echo "$USAGE"; exit 1 ;;
+    esac
+done
 [ -f "$CSV" ] || { echo "real_replay.sh: file not found: $CSV"; exit 1; }
 for d in "$FIRST" "$LAST"; do
     [[ "$d" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}$ ]] || { echo "real_replay.sh: '$d' is not a date like 2026-12-10"; exit 1; }
@@ -55,15 +67,16 @@ FILES="$(ls "$OUT"/20??-??-??.npz 2>/dev/null)"
 [ -n "$FILES" ] || { echo "real_replay.sh: no day gave forecasts. See $OUT.log and the .txt files in $OUT"; exit 1; }
 
 echo
-python real_warn.py $FILES --fixed-margin 0 > "$OUT/warnings.txt" 2>&1
-awk '
+if [ -n "$LIMITS" ]; then LIMARG="--limits $LIMITS"; NL=$(echo $LIMITS | wc -w); else LIMARG=""; NL=3; fi
+python real_warn.py $FILES --fixed-margin 0 $LIMARG > "$OUT/warnings.txt" 2>&1
+awk -v nl="$NL" '
 /^limit [0-9]+ ppm/            { lim = $2; sec = "limit"; next }
 /^sum over/                    { sec = "sum"; next }
 /^  (trend|model|average) +[0-9]/ {
     rule = ($1 == "average") ? "average of both" : $1
     if (sec == "limit") {
         printf "%-10s %6d  %-16s %6d  %12d  %12s\n", lim " ppm", $3, rule, $4, $5, ($9 == "nan" ? "-" : $9)
-    } else if (sec == "sum") {
+    } else if (sec == "sum" && nl > 1) {
         printf "%-10s %6d  %-16s %6d  %12d  %12s\n", "all limits", $2, rule, $3, $4, ($5 == "nan" ? "-" : $5)
     }
 }' "$OUT/warnings.txt" | {

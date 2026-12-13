@@ -43,8 +43,8 @@ bash pipeline.sh realdata <csv file> <first date> <last date>
 ```
 
 For example `bash pipeline.sh realdata sensor_data.csv 2026-12-10 2026-12-12`. It prints one table with the events, the
-found ones and the false alarms for 700, 800 and 1000 ppm. The files of each run are in `~/real_layout/`. Details are in the
-first lines of `runs/real_replay.sh`.
+found ones and the false alarms for 700, 800 and 1000 ppm. To check only some limits, add them at the end, for example
+`--limits 700 800`. The files of each run are in `~/real_layout/`. Details are in the first lines of `runs/real_replay.sh`.
 
 ## Results so far (simulation only)
 See the thesis chapter on the sensors (chapter 9). The tests in `runs/run_*.sh` give the numbers.

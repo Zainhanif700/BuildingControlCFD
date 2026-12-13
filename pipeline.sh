@@ -32,8 +32,9 @@ pipeline.sh: one command for each step. Start it from any folder, for example fr
   bash pipeline.sh test <model name>               step 6: test the model and the code
   bash pipeline.sh sensor <model name>             step 7: sensor model and warning test (GPU)
   bash pipeline.sh realmodel [model name]          extra: sensor model for the six real wall stations (GPU, once; default name st_real6g)
-  bash pipeline.sh realdata <csv> <from> <to> [model name]
-                                                   extra: warning test on real sensor data, days <from> to <to> (like 2026-12-10)
+  bash pipeline.sh realdata <csv> <from> <to> [--limits 700 800]
+                                                   extra: warning test on real sensor data, days <from> to <to> (like 2026-12-10);
+                                                   without --limits it checks 700, 800 and 1000 ppm
 
 <name> is a scenario name such as N01 (see: bash pipeline.sh list); all means every scenario, one after the other.
 Extra options for the Python program of a step can be added at the end, for example --device cpu or --iters 2000.
@@ -244,11 +245,10 @@ cmd_realmodel() {
 }
 
 cmd_realdata() {
-    local csv="${1:-}" first="${2:-}" last="${3:-}" tag="${4:-st_real6g}"
-    [ -n "$csv" ] && [ -n "$first" ] && [ -n "$last" ] \
-        || die "usage: bash pipeline.sh realdata <csv file> <first date> <last date> [model name]   (dates like 2026-12-10)"
+    [ $# -ge 3 ] \
+        || die "usage: bash pipeline.sh realdata <csv file> <first date> <last date> [--limits 700 800 ...] [--model name]   (dates like 2026-12-10)"
     need_python
-    bash "$SENS/runs/real_replay.sh" "$csv" "$first" "$last" "$tag" || exit 1
+    bash "$SENS/runs/real_replay.sh" "$@" || exit 1
 }
 
 CMD="${1:-help}"
