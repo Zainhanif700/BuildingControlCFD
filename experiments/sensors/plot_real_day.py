@@ -7,7 +7,8 @@ One panel per day file (.npz files of real_check.py --save-rows, see plot_real_e
   green bar      a warning that came in time: it starts when the model first warned and ends when the limit was reached
   red cross      the limit was reached and the model gave no warning before
   orange bar     false alarm (the model warned, the limit was not reached within 3 min)
-  grey block     a lecture of the M.Sc. High Integrity Systems in room 1-130 (timetable WS 2026/27, status 20.11.2026)
+  grey block     a lecture of the M.Sc. High Integrity Systems in room 1-130 (timetable WS 2026/27, status 20.11.2026);
+                 other courses may use the room too, so a rise of the CO2 outside the blocks is not an error
 The times are local time (Frankfurt). The data files hold absolute times, so the conversion is exact (winter time = UTC + 1 h).
 The timetable has only the lectures of this one study programme. Other courses may also use the room.
 The model warns when its forecast for the next 3 min reaches the limit (margin 0 unless --margin is given, nothing tuned).
@@ -99,7 +100,7 @@ def main():
             for s, e, lab in TIMETABLE.get(day.weekday(), []):
                 b0, b1 = at(day, s), at(day, e)
                 ax.axvspan(b0, b1, color="0.55", alpha=0.20, lw=0,
-                           label="lecture in room 1-130 (timetable)" if not blocks else None)
+                           label="lecture of M.Sc. High Integrity Systems in room 1-130 (timetable)" if not blocks else None)
                 ax.annotate(lab, (b0 + (b1 - b0) / 2, 0.0), xycoords=("data", "axes fraction"), xytext=(0, 5),
                             textcoords="offset points", ha="center", fontsize=8, color="0.25", zorder=6)
                 blocks += 1
