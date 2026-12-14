@@ -9,6 +9,8 @@ One panel per day file (.npz files of real_check.py --save-rows, see plot_real_e
   orange bar     false alarm (the model warned, the limit was not reached within 3 min)
   grey block     a lecture of the M.Sc. High Integrity Systems in room 1-130 (timetable WS 2026/27, status 20.11.2026);
                  other courses may use the room too, so a rise of the CO2 outside the blocks is not an error
+  purple block   a teaching period of the timetable (Monday to Friday) in which the programme has no lecture in room 1-130
+                 (timing only; --no-periods switches it off). The six periods are 08:15, 10:00, 11:45, 14:15, 16:00 and 17:45.
 The times are local time (Frankfurt). The data files hold absolute times, so the conversion is exact (winter time = UTC + 1 h).
 The timetable has only the lectures of this one study programme. Other courses may also use the room.
 The model warns when its forecast for the next 3 min reaches the limit (margin 0 unless --margin is given, nothing tuned).
@@ -43,6 +45,8 @@ TIMETABLE = {
     3: [("10:00", "11:30", "Mathe Upd. L"), ("11:45", "13:15", "SCS L")],
     4: [("08:15", "09:45", "POS L")],
 }
+# teaching periods of the timetable (the hours of the first column), the same on every weekday
+PERIODS = [("08:15", "09:45"), ("10:00", "11:30"), ("11:45", "13:15"), ("14:15", "15:45"), ("16:00", "17:30"), ("17:45", "19:15")]
 WEEKDAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"]
 
 
@@ -69,6 +73,7 @@ def main():
     ap.add_argument("--from", dest="t_from", default="08:00", help="start of the picture, local time (default 08:00)")
     ap.add_argument("--to", dest="t_to", default="19:15", help="end of the picture, local time (default 19:15)")
     ap.add_argument("--no-blocks", action="store_true", help="do not draw the lectures")
+    ap.add_argument("--no-periods", action="store_true", help="do not draw the teaching periods without a lecture in room 1-130")
     ap.add_argument("--out", default="real_day.png")
     ap.add_argument("--dpi", type=int, default=140)
     a = ap.parse_args()
@@ -96,6 +101,15 @@ def main():
         ax.axhline(a.limit, color="k", lw=1, ls=":")
 
         blocks = 0
+        if not a.no_blocks and not a.no_periods and day.weekday() < 5:
+            used = [(s, e) for s, e, _ in TIMETABLE.get(day.weekday(), [])]
+            first = True
+            for s, e in PERIODS:
+                if (s, e) in used:
+                    continue
+                ax.axvspan(at(day, s), at(day, e), color="tab:purple", alpha=0.22, lw=0,
+                           label="teaching period without a lecture in room 1-130 (timetable)" if first else None)
+                first = False
         if not a.no_blocks:
             for s, e, lab in TIMETABLE.get(day.weekday(), []):
                 b0, b1 = at(day, s), at(day, e)
