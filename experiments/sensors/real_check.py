@@ -131,7 +131,7 @@ def main():
     def map_inputs(t, stations_used):
         flat = [r for s in stations_used for r in window(s.id, t)]
         return mapper.model_inputs(flat, t, 1.0, max_gap=180.0, open_below=a.open_below, interp_gap=900.0,
-                                   stations=stations_used)
+                                   stations=stations_used, n_hist=hist_len)
 
     def ratio_of(s, avail, t):
         """median of (CO2 of station s above outdoor) / (mean of the available stations above outdoor) over the 8 hours before t"""

@@ -11,20 +11,22 @@ STEP = 30.0     # s
 N_HIST = 12
 
 
-def model_inputs(records, t_end, people, max_gap=3 * STEP, open_below=None, interp_gap=None, stations=None):
+def model_inputs(records, t_end, people, max_gap=3 * STEP, open_below=None, interp_gap=None, stations=None, n_hist=None):
     """records: list from readers.py. t_end: time of the newest value to use (unix seconds).
     max_gap: oldest a value may be for a grid time [s]. open_below: if given, a window or door counts as open when its
     distance is SMALLER than this [mm]; if None, OPEN_BELOW_MM of stations.py is used.
     interp_gap: if given, a grid time inside a gap of the readings (not longer than this [s]) gets the linear interpolation
     of the two readings around it (both not newer than t_end); if None, the newest older value is used.
-    stations: list of stations to use (default: all stations of stations.py)."""
+    stations: list of stations to use (default: all stations of stations.py).
+    n_hist: number of 30 s steps of history (default N_HIST = 12 = 6 min; a model trained with --hist 30 needs 30 = 15 min)."""
     stations = st.STATIONS if stations is None else stations
-    grid = t_end - STEP * np.arange(N_HIST - 1, -1, -1)
+    n_hist = N_HIST if n_hist is None else int(n_hist)
+    grid = t_end - STEP * np.arange(n_hist - 1, -1, -1)
     by_station = {}
     for r in records:
         by_station.setdefault(r["station"], []).append(r)
 
-    hist = np.zeros((len(stations), N_HIST), np.float32)
+    hist = np.zeros((len(stations), n_hist), np.float32)
     opened = np.zeros(8, np.float32)
     V = np.zeros(8, np.float32)
     doors = np.zeros(2, np.float32)

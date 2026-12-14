@@ -45,6 +45,7 @@ if b < a:
 print(" ".join(str(a + dt.timedelta(days=i)) for i in range((b - a).days + 1)))
 PY
 )" || { echo "real_replay.sh: the last date is before the first date"; exit 1; }
+[ -z "${DAYS:-}" ] || DATES="$DAYS"          # DAYS="d1 d2 ..." runs exactly these days (first/last date only name the folder)
 set -- $DATES
 [ $# -ge 2 ] || set -- "$1" "$1"          # run_real_correct.sh wants two dates; the same day twice gives one result
 

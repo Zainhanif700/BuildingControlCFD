@@ -6,6 +6,7 @@
 # AUTO=1 bash runs/run_real_correct.sh ...: people and doors are not fixed but chosen at every forecast time from the past
 # (--auto of real_check.py); the fixed settings with 45, 20 and 0 people are run for comparison, and the table of
 # real_correct.py is for the automatic setting. Result folder ~/real_layout/correct_auto.
+# T_FROM=HH:MM and T_TO=HH:MM (UTC) change the time window of every day (default 06:00 and 18:00); T_TO=18:15 reaches 19:15 local time.
 # Usage: bash runs/run_real_correct.sh <dump csv> <date> [<date> ...]
 # Result: ~/real_layout/correct/<date>.npz and .txt, and the table on the screen (also ~/real_layout/correct/summary.txt)
 set -u
@@ -33,7 +34,7 @@ mkdir -p "$OUT"
 rm -f "$OUT"/*.npz
 FILES=""
 for D in "$@"; do
-    python real_check.py --csv "$CSV" --tag "$TAG" --t-from "$D 06:00" --t-to "$D 18:00" --doors $DOORS --open-speed 0 \
+    python real_check.py --csv "$CSV" --tag "$TAG" --t-from "$D ${T_FROM:-06:00}" --t-to "$D ${T_TO:-18:00}" --doors $DOORS --open-speed 0 \
         --calibrate-from "$D 02:00" --calibrate-to "$D 05:00" --save-rows "$OUT/$D.npz" $EXTRA --out "$OUT/$D.png" > "$OUT/$D.txt" 2>&1
     echo "=== $D"
     grep -E "calibration window|forecast times|^saved|no forecast|^auto:|^  drop" "$OUT/$D.txt"
