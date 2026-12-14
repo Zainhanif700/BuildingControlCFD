@@ -474,7 +474,7 @@ Each of the three forecasts is used in \eref{eq:warn} in place of the forecast o
   \includegraphics[width=0.72\textwidth]{real_warning_800.png}
   \caption{Test of the model on real data, limit of 800~ppm, 8 and 9~December 2026. Black: mean of the six wall stations
   (measured). Blue: forecast of the model, made 3~minutes earlier. Green: time between the warning and the moment the limit is
-  reached. Orange: false alarm. In the four panels the model warned before 5 of 5 events and gave 2 false alarms.}
+  reached. Orange: false alarm. Times are UTC. In the four panels the model warned before 5 of 5 events and gave 2 false alarms.}
   \label{fig:realwarn}
 \end{figure}
 
@@ -524,3 +524,35 @@ forecast.
 rises again, and the warning comes 60~s before the limit. In the bottom right panel it comes 180~s before. The two orange bars
 are warnings that came more than 3~minutes before the limit. The \cotwo{} reached the limit a few minutes later, but not within
 the 3~minutes of the forecast. So they count as false alarms.
+
+\medskip\noindent\textbf{One week.}
+\fref{fig:realweek1} and \fref{fig:realweek2} show the week from Monday 7 to Sunday 13~December 2026. Each day runs from 08:00
+to 19:15 local time. The warning uses the model forecast, the limit of 800~ppm and no margin.
+
+The grey blocks are the lectures of the study programme in room 1-130. The timetable lists only the lectures of this programme.
+The purple blocks are the other teaching periods of the timetable, from Monday to Friday. They show only the times.
+
+In this week the model warned before 13 of 15 events. It gave 6 false alarms. On Saturday and Sunday there is no lecture. The
+\cotwo{} at the six wall stations stayed between 414 and 500~ppm, and the model gave no warning.
+
+The four events of \fref{fig:realwarn} are also in \fref{fig:realweek1}. \fref{fig:realwarn} uses UTC, and \fref{fig:realweek1}
+uses local time, which is one hour later. The events are on Tuesday 8~December at about 13:50 and on Wednesday 9~December at about
+10:30, 12:10 and 14:40.
+
+\begin{figure}[p]
+  \centering
+  \includegraphics[width=\textwidth]{real_week_mon_thu_800.png}
+  \caption{Test of the model on real data, Monday 7 to Thursday 10~December 2026, limit of 800~ppm, local time. Black: mean of
+  the six wall stations (measured). Blue: forecast of the model, made 3~minutes earlier. Green: warning before the limit is
+  reached. Orange: false alarm. Red cross: limit reached without a warning. Grey: lecture of the study programme in room 1-130.
+  Purple: other teaching period of the timetable. Gaps in the lines are times without data.}
+  \label{fig:realweek1}
+\end{figure}
+
+\begin{figure}[p]
+  \centering
+  \includegraphics[width=\textwidth]{real_week_fri_sun_800.png}
+  \caption{Test of the model on real data, Friday 11 to Sunday 13~December 2026, limit of 800~ppm, local time. The colours are the same as
+  in \fref{fig:realweek1}.}
+  \label{fig:realweek2}
+\end{figure}
