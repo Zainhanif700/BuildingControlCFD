@@ -556,3 +556,105 @@ uses local time, which is one hour later. The events are on Tuesday 8~December a
   in \fref{fig:realweek1}.}
   \label{fig:realweek2}
 \end{figure}
+
+\FloatBarrier
+\section{Forecast error and confusion matrix on real data}
+\label{sec:realmetrics}
+
+This section uses the same real data as \sref{sec:realreplay}: the thirteen days of \tref{tab:realwarn} and the week from 7 to
+13~December.
+
+The forecast error is given as the root mean square error (RMSE) and the mean absolute error (MAE) of the mean of the six
+wall stations:
+\begin{equation}
+  \mathrm{RMSE}=\sqrt{\frac{1}{n}\sum_{i=1}^{n}e_i^{2}},\qquad
+  \mathrm{MAE}=\frac{1}{n}\sum_{i=1}^{n}\lvert e_i\rvert,\qquad
+  e_i=\hat{c}_i-\bar{c}_{\mathrm{w},i}.
+  \label{eq:rmse}
+\end{equation}
+Here $\hat{c}_i$ is one forecast value and $\bar{c}_{\mathrm{w},i}$ is the measured mean of the six wall stations at the moment
+the forecast is meant for. $e_i$ is the error of this value in ppm, and $n$ is the number of forecast values. Persistence is
+added as a reference. It says that the \cotwo{} stays as it is now.
+
+\tref{tab:realerror} gives the error over all six steps of 30~s and at the last step, 3~minutes ahead. Over the thirteen days,
+the average of both forecasts has the smallest RMSE: 13.97~ppm, against 17.19~ppm for persistence, 15.35~ppm for the trend and
+15.21~ppm for the model. At 3~minutes it is 17.92~ppm, against 22.38, 20.14 and 18.78~ppm. In the week from 7 to
+13~December the RMSE of the average is 10.62~ppm and the RMSE of the trend is 10.52~ppm. Both are lower than persistence
+(14.88~ppm) and the model (12.32~ppm).
+
+\begin{table}[H]
+  \centering
+  \caption[Forecast error on real data.]{Forecast error of the mean of the six wall stations on real data, in ppm. All: the six
+  steps of 30~s together. 3~min: the last step, 3~minutes ahead. The thirteen days are those of \tref{tab:realwarn}. The week is the
+  one of \fref{fig:realweek1} and \fref{fig:realweek2}.}
+  \label{tab:realerror}
+  \small
+  \begin{tabular}{lrrrr}
+    \toprule
+    Forecast & RMSE all & RMSE 3~min & MAE all & MAE 3~min\\
+    \midrule
+    \multicolumn{5}{l}{\emph{Thirteen days, 20 November to 12 December}}\\
+    Persistence & 17.19 & 22.38 & 7.08 & 9.55\\
+    Trend & 15.35 & 20.14 & 5.62 & 7.41\\
+    Model & 15.21 & 18.78 & 6.64 & 8.14\\
+    Average of both & 13.97 & 17.92 & 5.63 & 7.22\\
+    \midrule
+    \multicolumn{5}{l}{\emph{One week, 7 to 13 December}}\\
+    Persistence & 14.88 & 19.85 & 6.72 & 9.20\\
+    Trend & 10.52 & 13.38 & 5.10 & 6.73\\
+    Model & 12.32 & 15.37 & 6.08 & 7.47\\
+    Average of both & 10.62 & 13.55 & 5.13 & 6.60\\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+The warning test of \sref{sec:realreplay} counts events. The confusion matrix counts forecast times, one every 30~s. Only the times at which the
+mean of the six wall stations is below the limit are counted. A time is a true positive (TP) if the rule warns and the measured
+mean reaches the limit within the next 3~minutes. It is a false negative (FN) if the rule does not warn, but the limit is
+reached. It is a false positive (FP) if the rule warns, but the limit is not reached. It is a true negative (TN) if the rule
+does not warn and the limit is not reached. Two shares are calculated from the four counts:
+\begin{equation}
+  \mathrm{precision}=\frac{\mathrm{TP}}{\mathrm{TP}+\mathrm{FP}},\qquad
+  \mathrm{recall}=\frac{\mathrm{TP}}{\mathrm{TP}+\mathrm{FN}}.
+  \label{eq:precrec}
+\end{equation}
+Precision is the share of the warnings that were followed by the limit. Recall is the share of the times from which the
+limit is reached within 3~minutes that got a warning.
+
+\tref{tab:realconf} shows the counts for the thirteen days. For the average of both forecasts, 89, 80 and 72~\% of the warnings
+at 700, 800 and 1000~ppm were followed by the limit within 3~minutes. Recall is lower than the share of found events in
+\tref{tab:realwarn}. An event counts as found when one warning comes in time, and the other times of the same rise do not
+need one. At 800~ppm, for example, the average of both found 17 of 21 events. Its recall per forecast time is 0.65.
+
+\begin{table}[H]
+  \centering
+  \caption[Confusion matrix on real data.]{Confusion matrix of the warning on real data, thirteen days, six wall stations, no
+  margin. The counts are forecast times, one every 30~s, at which the mean is below the limit.}
+  \label{tab:realconf}
+  \small
+  \begin{tabular}{rlrrrrrr}
+    \toprule
+    Limit [ppm] & Forecast & TP & FN & FP & TN & Precision & Recall\\
+    \midrule
+    700 & Trend & 89 & 46 & 16 & 10,634 & 0.85 & 0.66\\
+    & Model & 76 & 59 & 21 & 10,629 & 0.78 & 0.56\\
+    & Average of both & 85 & 50 & 10 & 10,640 & 0.89 & 0.63\\
+    \addlinespace
+    800 & Trend & 70 & 43 & 23 & 13,006 & 0.75 & 0.62\\
+    & Model & 73 & 40 & 28 & 13,001 & 0.72 & 0.65\\
+    & Average of both & 74 & 39 & 19 & 13,010 & 0.80 & 0.65\\
+    \addlinespace
+    1000 & Trend & 27 & 45 & 8 & 14,785 & 0.77 & 0.38\\
+    & Model & 34 & 38 & 22 & 14,771 & 0.61 & 0.47\\
+    & Average of both & 34 & 38 & 13 & 14,780 & 0.72 & 0.47\\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\medskip\noindent\textbf{Check of the result.}
+The model was trained with simulation data only. It has never seen a real reading, so it cannot have learned from the real
+days. At each forecast time, only the readings up to this time are used.
+
+The model also does better than persistence, which repeats the present value: in every column of \tref{tab:realerror} its error
+is lower, for the thirteen days and for the week. On the five days from 8 to 12~December, no setting was chosen. On these days
+the average of both forecasts found 25 of 27 events (\tref{tab:realwarn}). On all thirteen days it found 41 of 50 events.
