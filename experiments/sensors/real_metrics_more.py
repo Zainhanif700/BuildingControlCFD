@@ -186,7 +186,13 @@ def part4(rdays, limits):
 def part5(rdays, limits, pr_out, title):
     print("\nPart 5: precision and recall for margins from -50 to 100 ppm (steps of 5); a larger margin warns earlier and more often")
     cols = {"tab:brown": "trend", "tab:blue": "model", "teal": "mixed"}
-    fig, axes = (plt.subplots(1, len(limits), figsize=(5.2 * len(limits), 4.0), squeeze=False) if pr_out else (None, None))
+    n = len(limits)
+    ncol = n if n <= 2 else 2                      # three limits: 2 x 2 panels, the fourth holds the legend (readable in a thesis)
+    nrow = -(-(n + (1 if n == 3 else 0)) // ncol)
+    fig, axes = (plt.subplots(nrow, ncol, figsize=(4.6 * ncol, 3.8 * nrow), squeeze=False) if pr_out else (None, None))
+    flat = axes.ravel() if pr_out else None
+    if pr_out and n == 3:
+        flat[3].axis("off")
     for li, lim in enumerate(limits):
         print(f"  limit {lim:g} ppm")
         print(f"    {'forecast':8s} {'margin':>7s} {'precision':>10s} {'recall':>7s} {'F1':>6s}")
@@ -199,21 +205,25 @@ def part5(rdays, limits, pr_out, title):
                 if m in (-50.0, -25.0, 0.0, 25.0, 50.0, 100.0):
                     print(f"    {name:8s} {m:7.0f} {pr:10.2f} {rc:7.2f} {pts[-1][3]:6.2f}")
             if pr_out:
-                ax = axes[0, li]
+                ax = flat[li]
                 ok = [(p[2], p[1]) for p in pts if not np.isnan(p[1])]
                 ax.plot([x for x, _ in ok], [y for _, y in ok], color=col, label={"mixed": "model and trend mixed"}.get(name, name))
                 m0 = [p for p in pts if p[0] == 0.0][0]
                 if not np.isnan(m0[1]):
                     ax.plot([m0[2]], [m0[1]], "o", color=col, mec="k")
         if pr_out:
-            ax = axes[0, li]
+            ax = flat[li]
             ax.set_xlabel("recall")
             ax.set_ylabel("precision")
             ax.set_xlim(0, 1.02)
             ax.set_ylim(0, 1.02)
             ax.set_title(f"limit {lim:g} ppm", fontsize=10)
             ax.grid(alpha=0.25)
-            ax.legend(fontsize=8, loc="lower left")
+            if n == 3 and li == 0:
+                h, lab = ax.get_legend_handles_labels()
+                flat[3].legend(h, lab, fontsize=9, loc="center", title="dot: margin 0")
+            elif n != 3:
+                ax.legend(fontsize=8, loc="lower left")
     if pr_out:
         fig.suptitle(title + "  (dot: margin 0)", fontsize=10)
         fig.tight_layout()
