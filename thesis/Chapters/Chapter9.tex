@@ -585,8 +585,9 @@ warn at 10:29:00, 150~s before. The trend warns at 10:29:30, 120~s before.
 \end{figure}
 
 \fref{fig:realday} shows the same day from 08:00 to 19:15. The three forecasts stay close to the measured line all day. In the
-lower panel, the bars stand before the three rises through 800~ppm, at about 10:30, 12:10 and 14:40. All three forecasts warn
-before each of them. Gaps in the lines are times without data.
+lower panel, each bar is a forecast time with a warning. The red lines are the moments when the measured mean reaches
+800~ppm. The bars stand before the three red lines. All three forecasts warn before each of them.
+Gaps in the lines are times without data.
 
 \begin{figure}[htbp]
   \centering
@@ -596,12 +597,40 @@ before each of them. Gaps in the lines are times without data.
 \end{figure}
 
 \FloatBarrier
-\section{Forecast error and confusion matrix on real data}
+\section{Forecast error and warning measures on real data}
 \label{sec:realmetrics}
 
-This section uses the same real data as \sref{sec:realreplay}: the thirteen days of \tref{tab:realwarn} and the week from 7 to
-13~December.
+This section looks at the forecast and the warning of \sref{sec:realreplay} in more detail. It uses the same real data: the
+thirteen days of \tref{tab:realwarn} and the week from 7 to 13~December. Two questions are asked. How close is the forecast to
+the measurement? This is answered by the error measures. How good is the warning that is based on the forecast? This is
+answered by the warning measures. \tref{tab:measures} lists all measures. Each one is explained with an example where it is
+first used.
 
+\begin{table}[htbp]
+  \centering
+  \caption[Measures used in this section.]{Measures used in this section.}
+  \label{tab:measures}
+  \small
+  \begin{tabular}{l p{8.6cm} l}
+    \toprule
+    Measure & What it tells & Better\\
+    \midrule
+    \multicolumn{3}{l}{\emph{Error of the forecast}}\\
+    RMSE [ppm] & Typical distance between the forecast and the measurement. Large errors count more. & lower\\
+    MAE [ppm] & Average distance between the forecast and the measurement. & lower\\
+    Bias [ppm] & Average error with its sign. It is positive if the forecast is too high. & closer to 0\\
+    Skill & How much lower the RMSE is than the RMSE of persistence. 0 is the same, 1 is no error. & higher\\
+    \addlinespace
+    \multicolumn{3}{l}{\emph{Quality of the warning}}\\
+    Precision & Share of the warnings that were followed by the limit. & higher\\
+    Recall & Share of the times with a coming limit that got a warning. & higher\\
+    $F_1$ & Precision and recall in one number. & higher\\
+    CSI & Share of the hits among all warnings and all missed rises. & higher\\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\medskip\noindent\textbf{Forecast error.}
 The forecast error is given as the root mean square error (RMSE) and the mean absolute error (MAE) of the mean of the six
 wall stations:
 \begin{equation}
@@ -693,9 +722,11 @@ replacement (bootstrap). The skill was calculated for every draw. The range in \
 \end{table}
 
 The mixed forecast has the highest skill: 0.19 for all steps and 0.20 at 3~minutes. The range is for the skill at 3~minutes.
-For the model it is 0.10 to 0.22, and for the mixed forecast 0.08 to 0.31. Both stay above 0. The bias is small. At
+For the model it is 0.10 to 0.22: in 95 of 100 draws the skill was in this range. For the mixed forecast it is 0.08 to 0.31.
+Both stay above 0. The bias is small. At
 3~minutes it is 0.85~ppm for the model and 0.51~ppm for the mixed forecast. The forecasts are on average a little too high.
 
+\medskip\noindent\textbf{Error of each step.}
 \fref{fig:rmsestep} shows the RMSE of each of the six steps. The error of persistence grows from 11.06~ppm at 30~s to
 22.38~ppm at 3~minutes. The mixed forecast has the lowest error at every step, from 9.63 to 17.92~ppm. The model is below
 persistence from 60~s on and below the trend from 120~s on. So the further ahead the forecast looks, the more the model gains.
@@ -707,6 +738,7 @@ persistence from 60~s on and below the trend from 120~s on. So the further ahead
   \label{fig:rmsestep}
 \end{figure}
 
+\medskip\noindent\textbf{Warning measures.}
 The warning test of \sref{sec:realreplay} counts events. The confusion matrix counts forecast times, one every 30~s. Only the times at which the
 mean of the six wall stations is below the limit are counted. A time is a true positive (TP) if the rule warns and the measured
 mean reaches the limit within the next 3~minutes. It is a false negative (FN) if the rule does not warn, but the limit is
@@ -726,6 +758,9 @@ limit is reached within 3~minutes that got a warning. Two more numbers join both
 \end{equation}
 $F_1$ is high only if precision and recall are both high. The critical success index (CSI) is the share of the hits among all
 times with a warning or a limit that was reached. Both are 1 for a perfect rule and 0 if it never hits.
+
+Example: at 800~ppm the mixed forecast has TP${}=74$, FN${}=39$ and FP${}=19$ (\tref{tab:realconf}). Then the precision is
+$74/(74+19)=0.80$ and the recall is $74/(74+39)=0.65$. The $F_1$ is $148/206=0.72$ and the CSI is $74/132=0.56$.
 
 \tref{tab:realconf} shows the counts for the thirteen days. For the mixed forecast, 89, 80 and 72~\% of the warnings
 at 700, 800 and 1000~ppm were followed by the limit within 3~minutes. Recall is lower than the share of found events in
@@ -758,10 +793,15 @@ The mixed forecast has the highest $F_1$ and CSI at 800 and 1000~ppm. At 700~ppm
   \end{tabular}
 \end{table}
 
+\medskip\noindent\textbf{Other margins.}
 The margin of the rule (\eref{eq:warn}) sets the balance between precision and recall. A larger margin warns earlier and
-more often. It gives a higher recall and a lower precision. \fref{fig:prcurve} shows both for margins from $-50$ to 100~ppm.
-The dots are the margin 0 of the tables. At 800~ppm the curve of the mixed forecast lies above the other two over most of the
-range. At 700 and 1000~ppm it is close to the better one of the other two.
+more often. The recall then rises, and the precision falls. For the mixed forecast at 800~ppm, the margin 0 gives a precision of
+0.80 and a recall of 0.65. With a margin of 25~ppm the recall is 0.96 and the precision is 0.20.
+
+\fref{fig:prcurve} shows this for margins from $-50$ to 100~ppm. Each line is one forecast, and each point on it is one margin.
+A line closer to the upper right corner is better, because it has a high precision and a high recall. The dots are the margin 0
+of the tables. At 800~ppm the line of the mixed forecast lies above the other two over most of the range. At 700 and 1000~ppm it
+is close to the better one of the other two.
 
 \begin{figure}[htbp]
   \centering
