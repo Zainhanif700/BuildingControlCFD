@@ -122,7 +122,7 @@ def main():
     ax.set_ylabel("CO2 [ppm]")
     ax.set_title(f"{day:%A %d %B %Y}, limit {a.limit:g} ppm", fontsize=11)
     ax.grid(alpha=0.25)
-    ax.legend(fontsize=8, loc="upper left", frameon=True)
+    ax.legend(fontsize=8, loc="upper right" if (hi - lo).total_seconds() > 7200 else "upper left", frameon=True)   # a whole day: legend on the quiet right side
     fig.tight_layout()
     fig.savefig(a.out, dpi=a.dpi, bbox_inches="tight", facecolor="white")
     print(f"saved {a.out}")
