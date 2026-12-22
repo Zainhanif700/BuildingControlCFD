@@ -221,11 +221,11 @@ def part5(rdays, limits, pr_out, title):
             ax.grid(alpha=0.25)
             if n == 3 and li == 0:
                 h, lab = ax.get_legend_handles_labels()
-                flat[3].legend(h, lab, fontsize=9, loc="center", title="dot: margin 0")
+                flat[3].legend(h, lab, fontsize=9, loc="center", title="dot = margin 0 (used in the tables)")
             elif n != 3:
                 ax.legend(fontsize=8, loc="lower left")
     if pr_out:
-        fig.suptitle(title + "  (dot: margin 0)", fontsize=10)
+        fig.suptitle(title, fontsize=10)
         fig.tight_layout()
         fig.savefig(pr_out, dpi=160, facecolor="white")
         print(f"  saved {pr_out}")
@@ -258,11 +258,11 @@ def report(files, label, a):
         rdays = [rw.load(f) for f in files]
         rm = part1(days)
         part2(days, a.steps_out and a.steps_out.replace(".png", f"_{label.replace(' ', '')}.png") if a.b else a.steps_out,
-              f"RMSE per forecast step, {label}")
+              f"RMSE of each forecast step ({label} of history)" if a.b else "RMSE of each forecast step")
         part3(days)
         part4(rdays, a.limits)
         part5(rdays, a.pr_limits, a.pr_out and a.pr_out.replace(".png", f"_{label.replace(' ', '')}.png") if a.b else a.pr_out,
-              f"precision and recall, {label}")
+              f"precision and recall ({label} of history)" if a.b else "precision and recall for different margins")
         ev = part6(rdays, a.limits)
     return rm, ev
 

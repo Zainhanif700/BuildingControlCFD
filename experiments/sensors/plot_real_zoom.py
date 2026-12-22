@@ -93,10 +93,22 @@ def main():
     # the moment the measured mean reaches the limit (first time in the window)
     hit = np.where((pm >= a.limit) & (xs >= lo) & (xs <= hi) & d["valid"])[0]
     t_hit = t[hit[0]] if len(hit) else None
-    if t_hit is not None:
+    whole_day = (hi - lo).total_seconds() > 7200
+    if t_hit is not None and not whole_day:
         for axx in (ax, bx):
             axx.axvline(local(t_hit), color="tab:red", lw=1.3, ls="--")
         ax.plot([], [], color="tab:red", lw=1.3, ls="--", label=f"limit reached ({local(t_hit):%H:%M:%S})")
+    if whole_day:
+        # every rise through the limit: the measured mean goes from below to above the limit between two rows (30 s apart)
+        v = d["valid"]
+        up = [i for i in range(1, len(t)) if v[i] and v[i - 1] and pm[i - 1] < a.limit <= pm[i] and t[i] - t[i - 1] <= 90.0
+              and lo <= xs[i] <= hi]
+        for n_up, i in enumerate(up):
+            for axx in (ax, bx):
+                axx.axvline(xs[i], color="tab:red", lw=1.0, ls="--")
+        if up:
+            ax.plot([], [], color="tab:red", lw=1.0, ls="--", label="measured mean reaches the limit")
+        print("rises through the limit at: " + ", ".join(f"{xs[i]:%H:%M:%S}" for i in up))
 
     for yi, (key, k2, col) in enumerate(ROWS[::-1]):
         use = d["valid"] & (d["now"] < a.limit) & (xs >= lo) & (xs <= hi)
