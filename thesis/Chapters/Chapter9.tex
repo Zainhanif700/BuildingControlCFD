@@ -478,6 +478,12 @@ model. It shows what a simple rule reaches on the same data.
   \label{fig:realwarn}
 \end{figure}
 
+\fref{fig:realwarn} shows four examples at 800~ppm from 8 and 9~December. In the two top panels the people arrive and the
+\cotwo{} rises. The model warns 180~s and 150~s before the limit. In the bottom left panel the \cotwo{} first falls and then
+rises again, and the warning comes 60~s before the limit. In the bottom right panel it comes 180~s before. The two orange bars
+are warnings that came more than 3~minutes before the limit. The \cotwo{} reached the limit a few minutes later, but not within
+the 3~minutes of the forecast. So they count as false alarms.
+
 \medskip\noindent\textbf{Result.}
 \tref{tab:realwarn} and \tref{tab:realwarn5} show the result for each limit. Found is the number of events with a warning
 before the limit was reached. A rise that reaches several limits counts once for each limit, so the
@@ -532,12 +538,6 @@ forecast.
     \bottomrule
   \end{tabular}
 \end{table}
-
-\fref{fig:realwarn} shows four examples at 800~ppm from 8 and 9~December. In the two top panels the people arrive and the
-\cotwo{} rises. The model warns 180~s and 150~s before the limit. In the bottom left panel the \cotwo{} first falls and then
-rises again, and the warning comes 60~s before the limit. In the bottom right panel it comes 180~s before. The two orange bars
-are warnings that came more than 3~minutes before the limit. The \cotwo{} reached the limit a few minutes later, but not within
-the 3~minutes of the forecast. So they count as false alarms.
 
 \medskip\noindent\textbf{One week.}
 \fref{fig:realweek1} and \fref{fig:realweek2} show the week from Monday 7 to Sunday 13~December 2026. Each day runs from 08:00
@@ -610,7 +610,7 @@ answer this. \tref{tab:measures} lists all measures, and each one is explained w
   \caption[Measures used in this section.]{Measures used in this section.}
   \label{tab:measures}
   \small
-  \begin{tabular}{l p{8.6cm} l}
+  \begin{tabular}{l p{9.6cm} l}
     \toprule
     Measure & What it tells & Better\\
     \midrule
@@ -643,11 +643,11 @@ the forecast is meant for. $e_i$ is the error of this value in ppm, and $n$ is t
 the reference. It simply says that the \cotwo{} stays as it is now.
 
 The forecast has six steps of 30~s, up to 3~minutes ahead. \tref{tab:realerror} (thirteen days) and \tref{tab:realerrorweek} (week)
-give the error of all six steps together (all steps) and of the last step alone (3~min). Over the thirteen days,
-the mixed forecast has the smallest RMSE: 13.97~ppm, against 17.19~ppm for persistence, 15.35~ppm for the trend and
-15.21~ppm for the model. At 3~minutes it is 17.92~ppm, against 22.38, 20.14 and 18.78~ppm. In the week from 7 to
-13~December the RMSE of the mixed forecast is 10.62~ppm and the RMSE of the trend is 10.52~ppm. Both are lower than persistence
-(14.88~ppm) and the model (12.32~ppm).
+give two errors for each forecast: the error over all six steps together (all steps) and the error of the last step alone
+(3~min). Over the thirteen days the mixed forecast has the smallest RMSE. It is 13.97~ppm over all steps. Persistence has
+17.19~ppm, the trend 15.35~ppm and the model 15.21~ppm. At 3~minutes the mixed forecast has 17.92~ppm. Persistence has
+22.38~ppm, the trend 20.14~ppm and the model 18.78~ppm. In the week from 7 to 13~December the mixed forecast (10.62~ppm) and
+the trend (10.52~ppm) are about equal. Both are better than persistence (14.88~ppm) and the model (12.32~ppm).
 
 \begin{table}[htbp]
   \centering
@@ -722,10 +722,10 @@ replacement. This is called the bootstrap \citep{efron1993}. The skill was calcu
   \end{tabular}
 \end{table}
 
-The mixed forecast has the highest skill: 0.19 for all steps and 0.20 at 3~minutes. The range is for the skill at 3~minutes.
-For the model it is 0.10 to 0.22: in 95 of 100 draws the skill was in this range. For the mixed forecast it is 0.08 to 0.31.
-Both stay above 0. The bias is small. At
-3~minutes it is 0.85~ppm for the model and 0.51~ppm for the mixed forecast. The forecasts are on average a little too high.
+The mixed forecast has the highest skill: 0.19 for all steps and 0.20 at 3~minutes. The range belongs to the skill at
+3~minutes. For the model it is 0.10 to 0.22. This means that in 95 of 100 draws the skill was between these two values. For the
+mixed forecast it is 0.08 to 0.31. Both ranges stay above 0. The bias is small. At 3~minutes it is 0.85~ppm for the model and
+0.51~ppm for the mixed forecast. So the forecasts are on average a little too high.
 
 \medskip\noindent\textbf{Error of each step.}
 \fref{fig:rmsestep} shows the RMSE of each of the six steps. The error of persistence grows from 11.06~ppm at 30~s to
@@ -744,7 +744,9 @@ The warning test of \sref{sec:realreplay} counts events. The confusion matrix co
 mean of the six wall stations is below the limit are counted. A time is a true positive (TP) if the rule warns and the measured
 mean reaches the limit within the next 3~minutes. It is a false negative (FN) if the rule does not warn, but the limit is
 reached. It is a false positive (FP) if the rule warns, but the limit is not reached. It is a true negative (TN) if the rule
-does not warn and the limit is not reached. Precision and recall \citep{manning2008} are calculated from the four counts:
+does not warn and the limit is not reached.
+
+Precision and recall \citep{manning2008} are calculated from the four counts:
 \begin{equation}
   \mathrm{precision}=\frac{\mathrm{TP}}{\mathrm{TP}+\mathrm{FP}},\qquad
   \mathrm{recall}=\frac{\mathrm{TP}}{\mathrm{TP}+\mathrm{FN}}.
@@ -817,8 +819,8 @@ is close to the better one of the other two.
 The model was trained with simulation data only. It has never seen a real reading, so it cannot have learned from the real
 days. At each forecast time, only the readings up to this time are used.
 
-The model also does better than persistence, which repeats the present value: in every column of \tref{tab:realerror} and \tref{tab:realerrorweek} its error
-is lower, for the thirteen days and for the week. On the five days from 8 to 12~December, no setting was chosen. On these days
+The model is also better than persistence. Persistence repeats the present value. In every column of \tref{tab:realerror} and
+\tref{tab:realerrorweek}, the error of the model is lower, for the thirteen days and for the week. On the five days from 8 to 12~December, no setting was chosen. On these days
 the mixed forecast found 25 of 27 events (\tref{tab:realwarn5}). On all thirteen days it found 41 of 50 events.
 
 
@@ -858,4 +860,4 @@ in both columns.
 \tref{tab:realwarn}. With 15~minutes of history the RMSE at 3~minutes is lower by 0.25~ppm for the model and by 0.26~ppm for the mixed
 forecast. The mixed forecast finds the same 34 of 39 events with 14 false alarms instead of 17. The warning comes on average
 92~s before the limit instead of 110~s. The model with 6~minutes of history needs less past data. It can forecast at more times, for
-example after a gap in the data or at the start of a day, and it is used in the rest of this thesis.
+example after a gap in the data or at the start of a day. So it is used in the rest of this thesis.
