@@ -601,10 +601,9 @@ Gaps in the lines are times without data.
 \label{sec:realmetrics}
 
 This section looks at the forecast and the warning of \sref{sec:realreplay} in more detail. It uses the same real data: the
-thirteen days of \tref{tab:realwarn} and the week from 7 to 13~December. Two questions are asked. How close is the forecast to
-the measurement? This is answered by the error measures. How good is the warning that is based on the forecast? This is
-answered by the warning measures. \tref{tab:measures} lists all measures. Each one is explained with an example where it is
-first used.
+thirteen days of \tref{tab:realwarn} and the week from 7 to 13~December. It asks two questions. How close is the forecast to
+the measurement? The error measures answer this. How good is the warning that is based on the forecast? The warning measures
+answer this. \tref{tab:measures} lists all measures, and each one is explained where it is first used.
 
 \begin{table}[htbp]
   \centering
@@ -631,8 +630,8 @@ first used.
 \end{table}
 
 \medskip\noindent\textbf{Forecast error.}
-The forecast error is given as the root mean square error (RMSE) and the mean absolute error (MAE) of the mean of the six
-wall stations:
+The forecast error is given as the root mean square error (RMSE) and the mean absolute error (MAE)
+\citep{chai2014,willmott2005}. Both are calculated for the mean of the six wall stations:
 \begin{equation}
   \mathrm{RMSE}=\sqrt{\frac{1}{n}\sum_{i=1}^{n}e_i^{2}},\qquad
   \mathrm{MAE}=\frac{1}{n}\sum_{i=1}^{n}\lvert e_i\rvert,\qquad
@@ -641,7 +640,7 @@ wall stations:
 \end{equation}
 Here $\hat{c}_i$ is one forecast value and $\bar{c}_{\mathrm{w},i}$ is the measured mean of the six wall stations at the moment
 the forecast is meant for. $e_i$ is the error of this value in ppm, and $n$ is the number of forecast values. Persistence is
-added as a reference. It says that the \cotwo{} stays as it is now.
+the reference. It simply says that the \cotwo{} stays as it is now.
 
 The forecast has six steps of 30~s, up to 3~minutes ahead. \tref{tab:realerror} (thirteen days) and \tref{tab:realerrorweek} (week)
 give the error of all six steps together (all steps) and of the last step alone (3~min). Over the thirteen days,
@@ -690,7 +689,8 @@ the mixed forecast has the smallest RMSE: 13.97~ppm, against 17.19~ppm for persi
 
 \medskip\noindent\textbf{Skill and bias.}
 Two more numbers come from the same errors. The bias is the mean error. It is positive if a forecast is on average too high.
-The skill score compares a forecast with persistence:
+The skill score compares a forecast with a reference forecast \citep{murphy1988}. Here the reference is persistence, and the
+comparison uses the RMSE:
 \begin{equation}
   \mathrm{bias}=\frac{1}{n}\sum_{i=1}^{n}e_i,\qquad
   \mathrm{skill}=1-\frac{\mathrm{RMSE}}{\mathrm{RMSE}_\mathrm{pers}}.
@@ -700,8 +700,9 @@ Here $e_i$ and $n$ are as in \eref{eq:rmse}, and $\mathrm{RMSE}_\mathrm{pers}$ i
 as good as persistence, and a skill of 1 means no error. For example, the model at 3~minutes has an RMSE of 18.78~ppm and
 persistence has 22.38~ppm. The skill is $1-18.78/22.38=0.16$.
 
-The result depends on which days were measured. To show this, the thirteen days were drawn again 2000 times, with
-replacement (bootstrap). The skill was calculated for every draw. The range in \tref{tab:realskill} holds 95~\% of these values.
+Other days would give a slightly different skill. To see how much, the thirteen days were drawn again 2000 times, with
+replacement. This is called the bootstrap \citep{efron1993}. The skill was calculated for every draw. The range in
+\tref{tab:realskill} contains the middle 95~\% of these values.
 
 \begin{table}[htbp]
   \centering
@@ -743,21 +744,22 @@ The warning test of \sref{sec:realreplay} counts events. The confusion matrix co
 mean of the six wall stations is below the limit are counted. A time is a true positive (TP) if the rule warns and the measured
 mean reaches the limit within the next 3~minutes. It is a false negative (FN) if the rule does not warn, but the limit is
 reached. It is a false positive (FP) if the rule warns, but the limit is not reached. It is a true negative (TN) if the rule
-does not warn and the limit is not reached. Precision and recall are calculated from the four counts:
+does not warn and the limit is not reached. Precision and recall \citep{manning2008} are calculated from the four counts:
 \begin{equation}
   \mathrm{precision}=\frac{\mathrm{TP}}{\mathrm{TP}+\mathrm{FP}},\qquad
   \mathrm{recall}=\frac{\mathrm{TP}}{\mathrm{TP}+\mathrm{FN}}.
   \label{eq:precrec}
 \end{equation}
 Precision is the share of the warnings that were followed by the limit. Recall is the share of the times from which the
-limit is reached within 3~minutes that got a warning. Two more numbers join both in one:
+limit is reached within 3~minutes that got a warning. Two more numbers combine them:
 \begin{equation}
   F_1=\frac{2\,\mathrm{TP}}{2\,\mathrm{TP}+\mathrm{FP}+\mathrm{FN}},\qquad
   \mathrm{CSI}=\frac{\mathrm{TP}}{\mathrm{TP}+\mathrm{FP}+\mathrm{FN}}.
   \label{eq:f1csi}
 \end{equation}
-$F_1$ is high only if precision and recall are both high. The critical success index (CSI) is the share of the hits among all
-times with a warning or a limit that was reached. Both are 1 for a perfect rule and 0 if it never hits.
+$F_1$ is high only if precision and recall are both high. The critical success index (CSI) \citep{schaefer1990} is the share of the hits among all
+times with a warning or a limit that was reached. Both are 1 for a perfect rule and 0 for a rule that never hits. All forecasts
+are counted on the same forecast times, so their values can be compared.
 
 Example: at 800~ppm the mixed forecast has TP${}=74$, FN${}=39$ and FP${}=19$ (\tref{tab:realconf}). Then the precision is
 $74/(74+19)=0.80$ and the recall is $74/(74+39)=0.65$. The $F_1$ is $148/206=0.72$ and the CSI is $74/132=0.56$.
@@ -794,11 +796,12 @@ The mixed forecast has the highest $F_1$ and CSI at 800 and 1000~ppm. At 700~ppm
 \end{table}
 
 \medskip\noindent\textbf{Other margins.}
-The margin of the rule (\eref{eq:warn}) sets the balance between precision and recall. A larger margin warns earlier and
+The margin of the rule (\eref{eq:warn}) moves the balance between precision and recall. A larger margin warns earlier and
 more often. The recall then rises, and the precision falls. For the mixed forecast at 800~ppm, the margin 0 gives a precision of
 0.80 and a recall of 0.65. With a margin of 25~ppm the recall is 0.96 and the precision is 0.20.
 
-\fref{fig:prcurve} shows this for margins from $-50$ to 100~ppm. Each line is one forecast, and each point on it is one margin.
+\fref{fig:prcurve} shows this for margins from $-50$ to 100~ppm. Such lines are called precision-recall curves \citep{davis2006}. Each line is
+one forecast, and each point on it is one margin.
 A line closer to the upper right corner is better, because it has a high precision and a high recall. The dots are the margin 0
 of the tables. At 800~ppm the line of the mixed forecast lies above the other two over most of the range. At 700 and 1000~ppm it
 is close to the better one of the other two.
