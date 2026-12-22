@@ -99,16 +99,23 @@ def main():
             axx.axvline(local(t_hit), color="tab:red", lw=1.3, ls="--")
         ax.plot([], [], color="tab:red", lw=1.3, ls="--", label=f"limit reached ({local(t_hit):%H:%M:%S})")
     if whole_day:
-        # every rise through the limit: the measured mean goes from below to above the limit between two rows (30 s apart)
-        v = ~np.isnan(pm)          # also the last rows before a gap (their 3 min target is missing, but the reading is there)
-        up = [i for i in range(1, len(t)) if v[i] and v[i - 1] and pm[i - 1] < a.limit <= pm[i] and t[i] - t[i - 1] <= 90.0
-              and lo <= xs[i] <= hi]
-        for n_up, i in enumerate(up):
+        # every event of the warning test (as in real_warn.py): a run of forecast times with the mean below the limit that reach it
+        # within the horizon. The line is at the moment the limit is reached (the first row of the run, plus its first hit step).
+        hitm = d["tm"] >= a.limit
+        first = np.where(hitm.any(1), hitm.argmax(1), 0)
+        is_ev = d["valid"] & (d["now"] < a.limit) & (d["real_max"] >= a.limit)
+        up, prev_t = [], None
+        for i in range(len(t)):
+            if is_ev[i] and (prev_t is None or t[i] - prev_t > 1.5 * 30.0):
+                up.append((i, t[i] + rw.FC_STEP * (first[i] + 1)))
+            prev_t = t[i] if is_ev[i] else None
+        up = [(i, tt) for i, tt in up if lo <= local(tt) <= hi]
+        for i, tt in up:
             for axx in (ax, bx):
-                axx.axvline(xs[i], color="tab:red", lw=1.0, ls="--")
+                axx.axvline(local(tt), color="tab:red", lw=1.0, ls="--")
         if up:
             ax.plot([], [], color="tab:red", lw=1.0, ls="--", label="measured mean reaches the limit")
-        print("rises through the limit at: " + ", ".join(f"{xs[i]:%H:%M:%S}" for i in up))
+        print("rises through the limit at: " + ", ".join(f"{local(tt):%H:%M:%S}" for _, tt in up))
 
     for yi, (key, k2, col) in enumerate(ROWS[::-1]):
         use = d["valid"] & (d["now"] < a.limit) & (xs >= lo) & (xs <= hi)
