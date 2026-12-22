@@ -17,8 +17,8 @@ windows and doors. A neural operator, trained on CFD simulation data, forecasts 
   \item A second model uses only the \cotwo{} at nine sensor stations. In the simulation it has an error of 4.1\,\%. A
         warning for the limits of 700 and 800~ppm finds 93\,\% and 88\,\% of the events (\cref{ch:sensors}).
   \item The sensor model was trained with CFD simulation data only. On real readings of the six wall stations on thirteen
-        days, its warning came before the limit was reached in 16 of 20 events at 700~ppm, 17 of 21 at 800~ppm and 8 of 9 at
-        1000~ppm, with 2, 8 and 7 false alarms (\sref{sec:realreplay}).
+        days, its warning, mixed with a trend forecast, came before the limit was reached in 16 of 20 events at 700~ppm,
+        17 of 21 at 800~ppm and 8 of 9 at 1000~ppm, with 2, 8 and 7 false alarms (\sref{sec:realreplay}).
   \item A GPU solver for the airflow and a network trained without simulation data were tested. They were not used, because
         they were not faster or not accurate enough (Appendix~\ref{app:alternatives}).
 \end{itemize}
@@ -48,12 +48,12 @@ windows and doors. A neural operator, trained on CFD simulation data, forecasts 
   \item \emph{How many events does a warning for the limits of 700 and 800~ppm find in the simulation, and how many false alarms does it give?} Without a safety margin, the warning finds 93\,\% of the events at 700~ppm
         and 88\,\% at 800~ppm, with 6 and 0 false alarms. With a margin of 25~ppm it finds 97\,\% and 91\,\% of the events, with
         16 and 2 false alarms (\cref{ch:sensors}).
-  \item \emph{Does the warning also work on real readings of the classroom, when the sensor model has only been trained with CFD simulation data?} The sensor model was trained with CFD simulation data only.
-        It was tested on real readings of the six wall stations on thirteen days. The warning uses the model forecast and a trend forecast, mixed by their mean at every step. It found 16 of 20 events at 700~ppm, 17 of 21 at 800~ppm and 8 of 9 at 1000~ppm, with
+  \item \emph{Does the warning also work on real readings of the classroom, when the sensor model has only been trained with CFD simulation data?} The sensor model was tested on real readings of the six wall stations on thirteen days.
+        The warning uses the model forecast and a trend forecast, mixed by their mean at every step. It found 16 of 20 events at 700~ppm, 17 of 21 at 800~ppm and 8 of 9 at 1000~ppm, with
         2, 8 and 7 false alarms. The trend forecast alone found 16, 16 and 6 events, with 6, 10 and 5 false alarms. On 8 to
         12~December no setting was chosen on the data. There the mixed forecast found 9 of 10, 10 of 11 and all 6 events, with 1, 4
         and 4 false alarms (\sref{sec:realreplay}).
-        At 3~minutes ahead the RMSE of the mixed forecast is 17.92~ppm, against 22.38~ppm for persistence (\sref{sec:realmetrics}). A history of 15~minutes changes it little (\sref{sec:realhist15}).
+        At 3~minutes ahead the RMSE of the mixed forecast is 17.92~ppm, against 22.38~ppm for persistence. This is a skill of 0.20 (\sref{sec:realmetrics}). A history of 15~minutes lowers the RMSE by 0.26~ppm (\sref{sec:realhist15}).
 \end{enumerate}
 
 \section{Limitations}
