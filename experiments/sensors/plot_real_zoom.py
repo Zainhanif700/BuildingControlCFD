@@ -100,7 +100,7 @@ def main():
         ax.plot([], [], color="tab:red", lw=1.3, ls="--", label=f"limit reached ({local(t_hit):%H:%M:%S})")
     if whole_day:
         # every rise through the limit: the measured mean goes from below to above the limit between two rows (30 s apart)
-        v = d["valid"]
+        v = ~np.isnan(pm)          # also the last rows before a gap (their 3 min target is missing, but the reading is there)
         up = [i for i in range(1, len(t)) if v[i] and v[i - 1] and pm[i - 1] < a.limit <= pm[i] and t[i] - t[i - 1] <= 90.0
               and lo <= xs[i] <= hi]
         for n_up, i in enumerate(up):
