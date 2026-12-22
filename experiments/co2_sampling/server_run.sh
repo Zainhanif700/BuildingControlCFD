@@ -27,7 +27,20 @@ if [ "$MODE" = setup ]; then
     exit 0
 fi
 NP="${2:?cores}"; shift 2
+TOTAL=$#; OK=0; FAILED=""
 for n in "$@"; do
-    CFD_PY=$HOME/cfdpy nice -n 10 bash "$HERE/run_full_case.sh" "$n" "$NP" || echo "[$(date '+%F %T')] $n FAILED"
+    if CFD_PY=$HOME/cfdpy nice -n 10 bash "$HERE/run_full_case.sh" "$n" "$NP"; then
+        OK=$((OK + 1))
+    else
+        echo "[$(date '+%F %T')] $n FAILED -- see ${SAMPLING_CASES:-$HERE/cases}/${n}ws1_dx0.08.log"
+        FAILED="$FAILED $n"
+    fi
 done
-echo "[$(date '+%F %T')] ALL DONE"
+# A finished case (also one that was already done before) counts as ok. The last line says whether everything worked.
+if [ -z "$FAILED" ]; then
+    echo "[$(date '+%F %T')] ALL DONE: $OK of $TOTAL cases finished"
+else
+    echo "[$(date '+%F %T')] NOT ALL DONE: $OK of $TOTAL cases finished, failed:$FAILED"
+    echo "Start the same command again: finished cases are skipped and the failed ones continue."
+    exit 1
+fi

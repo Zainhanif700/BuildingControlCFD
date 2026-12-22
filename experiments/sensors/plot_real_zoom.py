@@ -6,7 +6,7 @@ Top panel (like plot_real_day.py):
   black line      CO2 in the room (mean of the six wall stations, measured)
   brown line      trend forecast made 3 min earlier (the current mean continued with the slope of the last 3 min)
   blue line       model forecast made 3 min earlier
-  teal line       average of the two forecasts
+  teal line       model and trend mixed (the mean of the two forecasts)
   dotted line     the limit; red dashed line: the moment the measured mean reaches the limit
 Bottom panel, one row per forecast: the forecast times at which the rule warns (its forecast for the next 3 min reaches the limit,
 margin 0, only times at which the measured mean is below the limit). The first bar of a row before the red line is the warning.
@@ -84,7 +84,7 @@ def main():
     nat = np.datetime64("NaT")
     tm_, ym_ = broken(ts, ys)
     ax.plot([local(v) if v == v else nat for v in tm_], ym_, color="k", lw=1.8, label="CO2 in the room (measured)")
-    names = {"trend": "trend forecast", "model": "model forecast", "average": "average of both"}
+    names = {"trend": "trend forecast", "model": "model forecast", "average": "model and trend mixed"}
     for key, _, col in ROWS:
         _, fy = broken(ts, series[key])
         ax.plot([local(v + h) if v == v else nat for v in tm_], fy, color=col, lw=1.2, label=f"{names[key]}, made 3 min earlier")
@@ -112,7 +112,7 @@ def main():
                 lead = "no warning in the 3 min before the limit"
         print(f"{key:8s}: {int(warn.sum())} warning times in the window; {lead}")
     bx.set_yticks(range(len(ROWS)))
-    bx.set_yticklabels([r[0] for r in ROWS[::-1]])
+    bx.set_yticklabels([("mixed" if r[0] == "average" else r[0]) for r in ROWS[::-1]])
     bx.set_ylim(-0.7, len(ROWS) - 0.3)
     bx.set_xlabel("time of day [local time]")
     bx.xaxis.set_major_formatter(mdates.DateFormatter("%H:%M"))
