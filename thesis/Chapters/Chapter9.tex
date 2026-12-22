@@ -461,13 +461,13 @@ forecasts at the six stations. The trend forecast continues the current mean wit
   s(t)=\frac{\bar{c}_\mathrm{w}(t)-\bar{c}_\mathrm{w}(t-6\Delta t)}{6}.
   \label{eq:trendfc}
 \end{equation}
-Here $s(t)$ is the slope in ppm per 30~s step, and $k$ counts the steps into the future. The third forecast is the average
-of the two:
+Here $s(t)$ is the slope in ppm per 30~s step, and $k$ counts the steps into the future. The third forecast mixes the two. At every step it is their mean, and it is called \emph{model and trend mixed}:
 \begin{equation}
-  \hat{c}_\mathrm{avg}(t+k\Delta t)=\tfrac{1}{2}\Big(\hat{c}_\mathrm{model}(t+k\Delta t)+\hat{c}_\mathrm{trend}(t+k\Delta t)\Big).
+  \hat{c}_\mathrm{mix}(t+k\Delta t)=\tfrac{1}{2}\Big(\hat{c}_\mathrm{model}(t+k\Delta t)+\hat{c}_\mathrm{trend}(t+k\Delta t)\Big).
   \label{eq:avgfc}
 \end{equation}
-Each of the three forecasts is used in \eref{eq:warn} in place of the forecast of the seating area.
+Each of the three forecasts is used in \eref{eq:warn} in place of the forecast of the seating area. The trend forecast uses no
+model. It shows what a simple rule reaches on the same data.
 
 \begin{figure}[t]
   \centering
@@ -479,38 +479,52 @@ Each of the three forecasts is used in \eref{eq:warn} in place of the forecast o
 \end{figure}
 
 \medskip\noindent\textbf{Result.}
-\tref{tab:realwarn} shows the result for each limit. A rise that reaches several limits counts once for each limit, so the
+\tref{tab:realwarn} and \tref{tab:realwarn5} show the result for each limit. Found is the number of events with a warning
+before the limit was reached. A rise that reaches several limits counts once for each limit, so the
 row All is the sum of the three limits.
 
-Over all limits, the average of both forecasts found the most events with the fewest false alarms: 41 of 50 events and 17
+Over all limits, the mixed forecast found the most events with the fewest false alarms: 41 of 50 events and 17
 false alarms. At 700~ppm it found 16 of 20 events, at 800~ppm 17 of 21 and at 1000~ppm 8 of 9. The false alarms were 2, 8 and
 7. The trend forecast alone found 16, 16 and 6 events, with 6, 10 and 5 false alarms. The model alone found 15, 17 and 8
 events, with 10, 8 and 10 false alarms.
 
-On the five days from 8 to 12~December, no setting was chosen. Here the average of both found 9 of 10 events at 700~ppm,
+On the five days from 8 to 12~December, no setting was chosen. Here the mixed forecast found 9 of 10 events at 700~ppm,
 10 of 11 at 800~ppm and all 6 at 1000~ppm. It gave 1, 4 and 4 false alarms. On average the warning came 113~s, 132~s and
 75~s before the limit, and 112~s over the three limits. The longest possible warning is 180~s. This is the horizon of the
 forecast.
 
 \begin{table}[htbp]
   \centering
-  \caption[Warning test on real data.]{Warning test on real data from the classroom, six wall stations, no margin. Found is the
-  number of events with a warning before the limit was reached. False alarms are stretches of warnings in a row.}
+  \caption[Warning test on real data, thirteen days.]{Warning test on real data, 20 November to 12 December.}
   \label{tab:realwarn}
   \small
+  \setlength{\tabcolsep}{4pt}
   \begin{tabular}{rrrrrrrr}
     \toprule
-    & & \multicolumn{2}{c}{Trend} & \multicolumn{2}{c}{Model} & \multicolumn{2}{c}{Average of both}\\
+    & & \multicolumn{2}{c}{Trend} & \multicolumn{2}{c}{Model} & \multicolumn{2}{c}{\shortstack{Model and\\trend mixed}}\\
     \cmidrule(lr){3-4}\cmidrule(lr){5-6}\cmidrule(lr){7-8}
     Limit [ppm] & Events & Found & False alarms & Found & False alarms & Found & False alarms\\
     \midrule
-    \multicolumn{8}{l}{\emph{Thirteen days, 20 November to 12 December}}\\
     700 & 20 & 16 & 6 & 15 & 10 & 16 & 2\\
     800 & 21 & 16 & 10 & 17 & 8 & 17 & 8\\
     1000 & 9 & 6 & 5 & 8 & 10 & 8 & 7\\
     All & 50 & 38 & 21 & 40 & 28 & 41 & 17\\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\begin{table}[htbp]
+  \centering
+  \caption[Warning test on real data, five days.]{Warning test on real data, 8 to 12 December, without any chosen setting.}
+  \label{tab:realwarn5}
+  \small
+  \setlength{\tabcolsep}{4pt}
+  \begin{tabular}{rrrrrrrr}
+    \toprule
+    & & \multicolumn{2}{c}{Trend} & \multicolumn{2}{c}{Model} & \multicolumn{2}{c}{\shortstack{Model and\\trend mixed}}\\
+    \cmidrule(lr){3-4}\cmidrule(lr){5-6}\cmidrule(lr){7-8}
+    Limit [ppm] & Events & Found & False alarms & Found & False alarms & Found & False alarms\\
     \midrule
-    \multicolumn{8}{l}{\emph{Five days without any chosen setting, 8 to 12 December}}\\
     700 & 10 & 9 & 4 & 9 & 4 & 9 & 1\\
     800 & 11 & 9 & 5 & 10 & 4 & 10 & 4\\
     1000 & 6 & 4 & 0 & 6 & 5 & 6 & 4\\
@@ -557,6 +571,30 @@ uses local time, which is one hour later. The events are on Tuesday 8~December a
   \label{fig:realweek2}
 \end{figure}
 
+\medskip\noindent\textbf{One rise.}
+\fref{fig:realzoom} shows the first of these events, on Wednesday 9 December, with the three forecasts: trend, model and mixed.
+In the lower panel, each forecast has a row, and a bar is a forecast time at which it warns. The three lines stay close to the
+measured line, because the \cotwo{} rises slowly. The limit of 800~ppm is reached at 10:31:30. The model and the mixed forecast
+warn at 10:29:00, 150~s before. The trend warns at 10:29:30, 120~s before.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.92\textwidth]{zoom_0912.png}
+  \caption{Three forecasts in one rise, Wednesday 9 December 2026, limit of 800~ppm, local time.}
+  \label{fig:realzoom}
+\end{figure}
+
+\fref{fig:realday} shows the same day from 08:00 to 19:15. The three forecasts stay close to the measured line all day. In the
+lower panel, the bars stand before the three rises through 800~ppm, at about 10:30, 12:10 and 14:40. All three forecasts warn
+before each of them. Gaps in the lines are times without data.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.92\textwidth]{day_0912.png}
+  \caption{Three forecasts on a whole day, Wednesday 9 December 2026, limit of 800~ppm, local time.}
+  \label{fig:realday}
+\end{figure}
+
 \FloatBarrier
 \section{Forecast error and confusion matrix on real data}
 \label{sec:realmetrics}
@@ -576,85 +614,205 @@ Here $\hat{c}_i$ is one forecast value and $\bar{c}_{\mathrm{w},i}$ is the measu
 the forecast is meant for. $e_i$ is the error of this value in ppm, and $n$ is the number of forecast values. Persistence is
 added as a reference. It says that the \cotwo{} stays as it is now.
 
-\tref{tab:realerror} gives the error over all six steps of 30~s and at the last step, 3~minutes ahead. Over the thirteen days,
-the average of both forecasts has the smallest RMSE: 13.97~ppm, against 17.19~ppm for persistence, 15.35~ppm for the trend and
+The forecast has six steps of 30~s, up to 3~minutes ahead. \tref{tab:realerror} (thirteen days) and \tref{tab:realerrorweek} (week)
+give the error of all six steps together (all steps) and of the last step alone (3~min). Over the thirteen days,
+the mixed forecast has the smallest RMSE: 13.97~ppm, against 17.19~ppm for persistence, 15.35~ppm for the trend and
 15.21~ppm for the model. At 3~minutes it is 17.92~ppm, against 22.38, 20.14 and 18.78~ppm. In the week from 7 to
-13~December the RMSE of the average is 10.62~ppm and the RMSE of the trend is 10.52~ppm. Both are lower than persistence
+13~December the RMSE of the mixed forecast is 10.62~ppm and the RMSE of the trend is 10.52~ppm. Both are lower than persistence
 (14.88~ppm) and the model (12.32~ppm).
 
-\begin{table}[H]
+\begin{table}[htbp]
   \centering
-  \caption[Forecast error on real data.]{Forecast error of the mean of the six wall stations on real data, in ppm. All: the six
-  steps of 30~s together. 3~min: the last step, 3~minutes ahead. The thirteen days are those of \tref{tab:realwarn}. The week is the
-  one of \fref{fig:realweek1} and \fref{fig:realweek2}.}
+  \caption[Forecast error on real data, thirteen days.]{Forecast error on real data, 20 November to 12 December.}
   \label{tab:realerror}
   \small
-  \begin{tabular}{lrrrr}
+  \begin{tabular}{lcccc}
     \toprule
-    Forecast & RMSE all & RMSE 3~min & MAE all & MAE 3~min\\
+    & \multicolumn{2}{c}{RMSE [ppm]} & \multicolumn{2}{c}{MAE [ppm]}\\
+    \cmidrule(lr){2-3}\cmidrule(lr){4-5}
+    Forecast & all steps & 3~min & all steps & 3~min\\
     \midrule
-    \multicolumn{5}{l}{\emph{Thirteen days, 20 November to 12 December}}\\
     Persistence & 17.19 & 22.38 & 7.08 & 9.55\\
     Trend & 15.35 & 20.14 & 5.62 & 7.41\\
     Model & 15.21 & 18.78 & 6.64 & 8.14\\
-    Average of both & 13.97 & 17.92 & 5.63 & 7.22\\
-    \midrule
-    \multicolumn{5}{l}{\emph{One week, 7 to 13 December}}\\
-    Persistence & 14.88 & 19.85 & 6.72 & 9.20\\
-    Trend & 10.52 & 13.38 & 5.10 & 6.73\\
-    Model & 12.32 & 15.37 & 6.08 & 7.47\\
-    Average of both & 10.62 & 13.55 & 5.13 & 6.60\\
+    Model and trend mixed & 13.97 & 17.92 & 5.63 & 7.22\\
     \bottomrule
   \end{tabular}
 \end{table}
+
+\begin{table}[htbp]
+  \centering
+  \caption[Forecast error on real data, one week.]{Forecast error on real data, 7 to 13 December.}
+  \label{tab:realerrorweek}
+  \small
+  \begin{tabular}{lcccc}
+    \toprule
+    & \multicolumn{2}{c}{RMSE [ppm]} & \multicolumn{2}{c}{MAE [ppm]}\\
+    \cmidrule(lr){2-3}\cmidrule(lr){4-5}
+    Forecast & all steps & 3~min & all steps & 3~min\\
+    \midrule
+    Persistence & 14.88 & 19.85 & 6.72 & 9.20\\
+    Trend & 10.52 & 13.38 & 5.10 & 6.73\\
+    Model & 12.32 & 15.37 & 6.08 & 7.47\\
+    Model and trend mixed & 10.62 & 13.55 & 5.13 & 6.60\\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\medskip\noindent\textbf{Skill and bias.}
+Two more numbers come from the same errors. The bias is the mean error. It is positive if a forecast is on average too high.
+The skill score compares a forecast with persistence:
+\begin{equation}
+  \mathrm{bias}=\frac{1}{n}\sum_{i=1}^{n}e_i,\qquad
+  \mathrm{skill}=1-\frac{\mathrm{RMSE}}{\mathrm{RMSE}_\mathrm{pers}}.
+  \label{eq:skill}
+\end{equation}
+Here $e_i$ and $n$ are as in \eref{eq:rmse}, and $\mathrm{RMSE}_\mathrm{pers}$ is the RMSE of persistence. A skill of 0 means
+as good as persistence, and a skill of 1 means no error. For example, the model at 3~minutes has an RMSE of 18.78~ppm and
+persistence has 22.38~ppm. The skill is $1-18.78/22.38=0.16$.
+
+The result depends on which days were measured. To show this, the thirteen days were drawn again 2000 times, with
+replacement (bootstrap). The skill was calculated for every draw. The range in \tref{tab:realskill} holds 95~\% of these values.
+
+\begin{table}[htbp]
+  \centering
+  \caption[Skill score and bias on real data.]{Skill score and bias on real data, 20 November to 12 December.}
+  \label{tab:realskill}
+  \small
+  \begin{tabular}{lcccccc}
+    \toprule
+    & \multicolumn{2}{c}{Skill} & \multicolumn{2}{c}{Range of the skill} & \multicolumn{2}{c}{Bias [ppm]}\\
+    \cmidrule(lr){2-3}\cmidrule(lr){4-5}\cmidrule(lr){6-7}
+    Forecast & all steps & 3~min & from & to & all steps & 3~min\\
+    \midrule
+    Trend & 0.11 & 0.10 & $-0.22$ & 0.31 & 0.21 & 0.17\\
+    Model & 0.11 & 0.16 & 0.10 & 0.22 & 0.13 & 0.85\\
+    Model and trend mixed & 0.19 & 0.20 & 0.08 & 0.31 & 0.17 & 0.51\\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+The mixed forecast has the highest skill: 0.19 for all steps and 0.20 at 3~minutes. The range is for the skill at 3~minutes.
+For the model it is 0.10 to 0.22, and for the mixed forecast 0.08 to 0.31. Both stay above 0. The bias is small. At
+3~minutes it is 0.85~ppm for the model and 0.51~ppm for the mixed forecast. The forecasts are on average a little too high.
+
+\fref{fig:rmsestep} shows the RMSE of each of the six steps. The error of persistence grows from 11.06~ppm at 30~s to
+22.38~ppm at 3~minutes. The mixed forecast has the lowest error at every step, from 9.63 to 17.92~ppm. The model is below
+persistence from 60~s on and below the trend from 120~s on. So the further ahead the forecast looks, the more the model gains.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.78\textwidth]{rmse_steps.png}
+  \caption{RMSE of each forecast step on real data, 20 November to 12 December, station history of 6~minutes.}
+  \label{fig:rmsestep}
+\end{figure}
 
 The warning test of \sref{sec:realreplay} counts events. The confusion matrix counts forecast times, one every 30~s. Only the times at which the
 mean of the six wall stations is below the limit are counted. A time is a true positive (TP) if the rule warns and the measured
 mean reaches the limit within the next 3~minutes. It is a false negative (FN) if the rule does not warn, but the limit is
 reached. It is a false positive (FP) if the rule warns, but the limit is not reached. It is a true negative (TN) if the rule
-does not warn and the limit is not reached. Two shares are calculated from the four counts:
+does not warn and the limit is not reached. Precision and recall are calculated from the four counts:
 \begin{equation}
   \mathrm{precision}=\frac{\mathrm{TP}}{\mathrm{TP}+\mathrm{FP}},\qquad
   \mathrm{recall}=\frac{\mathrm{TP}}{\mathrm{TP}+\mathrm{FN}}.
   \label{eq:precrec}
 \end{equation}
 Precision is the share of the warnings that were followed by the limit. Recall is the share of the times from which the
-limit is reached within 3~minutes that got a warning.
+limit is reached within 3~minutes that got a warning. Two more numbers join both in one:
+\begin{equation}
+  F_1=\frac{2\,\mathrm{TP}}{2\,\mathrm{TP}+\mathrm{FP}+\mathrm{FN}},\qquad
+  \mathrm{CSI}=\frac{\mathrm{TP}}{\mathrm{TP}+\mathrm{FP}+\mathrm{FN}}.
+  \label{eq:f1csi}
+\end{equation}
+$F_1$ is high only if precision and recall are both high. The critical success index (CSI) is the share of the hits among all
+times with a warning or a limit that was reached. Both are 1 for a perfect rule and 0 if it never hits.
 
-\tref{tab:realconf} shows the counts for the thirteen days. For the average of both forecasts, 89, 80 and 72~\% of the warnings
+\tref{tab:realconf} shows the counts for the thirteen days. For the mixed forecast, 89, 80 and 72~\% of the warnings
 at 700, 800 and 1000~ppm were followed by the limit within 3~minutes. Recall is lower than the share of found events in
 \tref{tab:realwarn}. An event counts as found when one warning comes in time, and the other times of the same rise do not
-need one. At 800~ppm, for example, the average of both found 17 of 21 events. Its recall per forecast time is 0.65.
+need one. At 800~ppm, for example, the mixed forecast found 17 of 21 events. Its recall per forecast time is 0.65.
+The mixed forecast has the highest $F_1$ and CSI at 800 and 1000~ppm. At 700~ppm it equals the trend.
 
 \begin{table}[H]
   \centering
-  \caption[Confusion matrix on real data.]{Confusion matrix of the warning on real data, thirteen days, six wall stations, no
-  margin. The counts are forecast times, one every 30~s, at which the mean is below the limit.}
+  \caption[Confusion matrix on real data.]{Confusion matrix of the warning on real data, thirteen days.}
   \label{tab:realconf}
   \small
-  \begin{tabular}{rlrrrrrr}
+  \setlength{\tabcolsep}{4pt}
+  \begin{tabular}{rlrrrrrrrr}
     \toprule
-    Limit [ppm] & Forecast & TP & FN & FP & TN & Precision & Recall\\
+    Limit [ppm] & Forecast & TP & FN & FP & TN & Precision & Recall & $F_1$ & CSI\\
     \midrule
-    700 & Trend & 89 & 46 & 16 & 10,634 & 0.85 & 0.66\\
-    & Model & 76 & 59 & 21 & 10,629 & 0.78 & 0.56\\
-    & Average of both & 85 & 50 & 10 & 10,640 & 0.89 & 0.63\\
+    700 & Trend & 89 & 46 & 16 & 10,634 & 0.85 & 0.66 & 0.74 & 0.59\\
+    & Model & 76 & 59 & 21 & 10,629 & 0.78 & 0.56 & 0.66 & 0.49\\
+    & Model and trend mixed & 85 & 50 & 10 & 10,640 & 0.89 & 0.63 & 0.74 & 0.59\\
     \addlinespace
-    800 & Trend & 70 & 43 & 23 & 13,006 & 0.75 & 0.62\\
-    & Model & 73 & 40 & 28 & 13,001 & 0.72 & 0.65\\
-    & Average of both & 74 & 39 & 19 & 13,010 & 0.80 & 0.65\\
+    800 & Trend & 70 & 43 & 23 & 13,006 & 0.75 & 0.62 & 0.68 & 0.51\\
+    & Model & 73 & 40 & 28 & 13,001 & 0.72 & 0.65 & 0.68 & 0.52\\
+    & Model and trend mixed & 74 & 39 & 19 & 13,010 & 0.80 & 0.65 & 0.72 & 0.56\\
     \addlinespace
-    1000 & Trend & 27 & 45 & 8 & 14,785 & 0.77 & 0.38\\
-    & Model & 34 & 38 & 22 & 14,771 & 0.61 & 0.47\\
-    & Average of both & 34 & 38 & 13 & 14,780 & 0.72 & 0.47\\
+    1000 & Trend & 27 & 45 & 8 & 14,785 & 0.77 & 0.38 & 0.50 & 0.34\\
+    & Model & 34 & 38 & 22 & 14,771 & 0.61 & 0.47 & 0.53 & 0.36\\
+    & Model and trend mixed & 34 & 38 & 13 & 14,780 & 0.72 & 0.47 & 0.57 & 0.40\\
     \bottomrule
   \end{tabular}
 \end{table}
+
+The margin of the rule (\eref{eq:warn}) sets the balance between precision and recall. A larger margin warns earlier and
+more often. It gives a higher recall and a lower precision. \fref{fig:prcurve} shows both for margins from $-50$ to 100~ppm.
+The dots are the margin 0 of the tables. At 800~ppm the curve of the mixed forecast lies above the other two over most of the
+range. At 700 and 1000~ppm it is close to the better one of the other two.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\textwidth]{pr_curves.png}
+  \caption{Precision and recall for margins from $-50$ to 100~ppm, thirteen days, station history of 6~minutes. Dot: margin 0.}
+  \label{fig:prcurve}
+\end{figure}
 
 \medskip\noindent\textbf{Check of the result.}
 The model was trained with simulation data only. It has never seen a real reading, so it cannot have learned from the real
 days. At each forecast time, only the readings up to this time are used.
 
-The model also does better than persistence, which repeats the present value: in every column of \tref{tab:realerror} its error
+The model also does better than persistence, which repeats the present value: in every column of \tref{tab:realerror} and \tref{tab:realerrorweek} its error
 is lower, for the thirteen days and for the week. On the five days from 8 to 12~December, no setting was chosen. On these days
-the average of both forecasts found 25 of 27 events (\tref{tab:realwarn}). On all thirteen days it found 41 of 50 events.
+the mixed forecast found 25 of 27 events (\tref{tab:realwarn5}). On all thirteen days it found 41 of 50 events.
+
+
+\FloatBarrier
+\section{Longer history of the stations on real data}
+\label{sec:realhist15}
+
+The sensor model of \sref{sec:sensormodel} gets the last 6~minutes of the stations. Here a second model was trained, which gets the
+last 15~minutes (30 steps of 30~s). It was trained in the same way, with simulation data only, and it forecasts the same 3~minutes.
+Both models were run on the thirteen days of \sref{sec:realreplay}, with the limits 700, 800 and 1000~ppm and the margin 0.
+
+With 15~minutes of history, a station needs more past data. So at some forecast times the two models use different stations. For a
+fair comparison, only the forecast times are kept that both models have, with the same stations. This leaves 15,378 forecast times. The
+number of events is 39, and it is the same for both models. The trend forecast does not use the history, so its row is the same
+in both columns.
+
+\begin{table}[htbp]
+  \centering
+  \caption[Station history of 6 and 15 minutes on real data.]{Station history of 6 and 15 minutes, 20 November to 12 December.}
+  \label{tab:realhist}
+  \small
+  \setlength{\tabcolsep}{4pt}
+  \begin{tabular}{lcccccccc}
+    \toprule
+    & \multicolumn{2}{c}{\shortstack{RMSE at\\3~min [ppm]}} & \multicolumn{2}{c}{\shortstack{Found\\of 39}} & \multicolumn{2}{c}{\shortstack{False\\alarms}} & \multicolumn{2}{c}{\shortstack{Warning\\time [s]}}\\
+    \cmidrule(lr){2-3}\cmidrule(lr){4-5}\cmidrule(lr){6-7}\cmidrule(lr){8-9}
+    Forecast & 6~min & 15~min & 6~min & 15~min & 6~min & 15~min & 6~min & 15~min\\
+    \midrule
+    Trend & 15.51 & 15.51 & 32 & 32 & 18 & 18 & 122 & 122\\
+    Model & 16.87 & 16.62 & 34 & 33 & 23 & 19 & 107 & 83\\
+    Model and trend mixed & 15.19 & 14.93 & 34 & 34 & 17 & 14 & 110 & 92\\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\tref{tab:realhist} gives the result. Found, false alarms and warning time are the sum over the three limits, as in
+\tref{tab:realwarn}. With 15~minutes of history the RMSE at 3~minutes is lower by 0.25~ppm for the model and by 0.26~ppm for the mixed
+forecast. The mixed forecast finds the same 34 of 39 events with 14 false alarms instead of 17. The warning comes on average
+92~s before the limit instead of 110~s. The model with 6~minutes of history needs less past data. It can forecast at more times, for
+example after a gap in the data or at the start of a day, and it is used in the rest of this thesis.
