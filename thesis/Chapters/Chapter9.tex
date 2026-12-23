@@ -164,8 +164,9 @@ A real lecture has a changing number of people, so the \cotwo{} is built for a c
 \cotwo{} along, and the flow of a scenario stays the same. So the \cotwo{} for a changing number of people is the sum of the
 simulated responses to a constant number of people, each shifted in time to the moment of the change. For the lecture below,
 5 people at the start, 25 after 5~minutes, 45 after 10~minutes and 25 after 25~minutes were assumed, with a starting level of
-420~ppm. The sensor model of the lecture does not get the number of people and does not use the direction of the air, because
-the stations do not measure them.
+420~ppm. The sensor model of the lecture is a variant. It does not get the number of people and does not use the direction of the
+air, because the stations do not measure them. In \sref{sec:sensorchecks}, each of the two changes moves the strict error by
+less than 1 percentage point.
 
 \section{Test setup and error measures}
 The sensor models of the tests in this chapter are ensembles of 3 networks that were trained for 5,000 steps, the same as
@@ -246,10 +247,10 @@ of the paper and in the strict definition (\sref{sec:metrics}). The third is the
 in the seating area, in ppm. The fourth is the same for the whole plane: the error of the forecast of the average \cotwo{} over
 all points of the plane, in ppm.
 
-The warning also gets better (\sref{sec:warning}). At 700~ppm with no margin, the nine stations find 54 of the 58 events with
+The warning is better in most cases (\sref{sec:warning}). At 700~ppm with no margin, the nine stations find 54 of the 58 events with
 6 false alarms. The eight stations find 49 events with 9 false alarms. With a margin of 50~ppm, the nine stations find 56
-events with 31 false alarms, and the eight stations find 55 with 36. The events and the false alarms are counted over the three
-splits together. Persistence gives no warning, so it is not in \tref{tab:gainwarn}.
+events with 31 false alarms, and the eight stations find 55 with 36. At 800~ppm with a margin of 50~ppm, the nine stations find 32 of the 33 events with 9 false alarms, and the eight stations
+find 30 with 4. The events and the false alarms are counted over the three splits together. Persistence gives no warning, so it is not in \tref{tab:gainwarn}.
 
 In the tests, the station in the seating area gets the simulated \cotwo{} plus noise, like all other stations.
 
@@ -868,8 +869,8 @@ in both columns.
   \end{tabular}
 \end{table}
 
-\tref{tab:realhist} gives the result. Found, false alarms and warning time are the sum over the three limits, as in
-\tref{tab:realwarn}. With 15~minutes of history the RMSE at 3~minutes is lower by 0.25~ppm for the model and by 0.26~ppm for the mixed
+\tref{tab:realhist} gives the result. Found and false alarms are the sums over the three limits, as in
+\tref{tab:realwarn}. The warning time is the average over the found events. With 15~minutes of history the RMSE at 3~minutes is lower by 0.25~ppm for the model and by 0.26~ppm for the mixed
 forecast. The mixed forecast finds the same 34 of 39 events with 14 false alarms instead of 17. The warning comes on average
 92~s before the limit instead of 110~s. The model with 6~minutes of history needs less past data. It can forecast at more times, for
 example after a gap in the data or at the start of a day. So it is used in the rest of this thesis.

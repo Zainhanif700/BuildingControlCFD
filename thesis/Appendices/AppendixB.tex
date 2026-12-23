@@ -138,7 +138,7 @@ opening and the whole chain from the sensor file to the forecast. The checks use
 
 \medskip\noindent\textbf{Direction of the air.} A speed sensor measures how fast the air moves, but not whether it flows into the room
         or out of it. So a model that gets only the speed was tested. An outlet window then looks like an inlet window. The strict error is 22.9, 21.8
-        and 21.8\,\%, as before.
+        and 21.8\,\%, against 23.0, 22.3 and 21.6\,\% with the direction.
 
 \medskip\noindent\textbf{Wrong window speeds.} The window speeds were multiplied by 0.5, 0.75, 1.5 and 2, and the model was not trained
         again. With the true speeds, the strict error is 22.2 to 23.5\,\%. With the changed speeds it moves by at most 1.0
@@ -147,5 +147,5 @@ opening and the whole chain from the sensor file to the forecast. The checks use
 
 \medskip\noindent\textbf{The whole chain.} The path that the sensor data takes was tested with a synthetic sensor file made from a simulation file: a sensor file in the
         format of the server, then the reader, the mapper, the model and the forecast. The strict error is within one percentage point of the error when the
-        model gets the history directly. The mapper converted the window speeds correctly in all cases. One mistake was found
-        and fixed: outlet windows were treated as closed.
+        model gets the history directly. After one fix, the mapper converted the window speeds correctly in all cases. The mistake was that outlet windows
+        were treated as closed.

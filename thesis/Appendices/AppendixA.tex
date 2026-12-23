@@ -75,7 +75,7 @@ trained on scenario sets 2 and 3 and one test scenario.
     \texttt{learning/} & Training and evaluation of the neural operator; also the evaluation scripts and the five networks that were trained for this thesis (\sref{sec:benchmarkrun})\\
     \texttt{simulation/} & Transient simulation of the case study\\
     \texttt{control/} & Controller and its optimization (notebook)\\
-    \texttt{local/} & Data of the ANSYS Fluent simulations of the authors and their trained networks\\
+    \texttt{local/} & The trained networks of the authors (\texttt{local/models}); their simulation data is not in the repository\\
     \texttt{scripts/} & \texttt{run\_evaluation.sh} evaluates the five networks; \texttt{run\_overnight\_sweep.sh} runs a parameter sweep\\
     \texttt{images/} & Figures of the published code\\
     \bottomrule
@@ -280,7 +280,7 @@ script has three parts.
         cut out of the room, the windows and doors become boundary patches, and the seating zone is marked. The script then splits
         the mesh over the cores, runs the solver \texttt{pimpleFoam} for the first 150~s and joins the result again. These 150~s are
         saved every second, because the flow starts up in this time. The file \texttt{done150} marks the end of this part.
-  \item \texttt{continue\_case.sh} continues the same run from 150~s to 600~s and saves every 10~s. At the end it checks that
+  \item \texttt{continue\_case.sh} continues the same run from 150~s to 600~s and saves every 10~s. Then \texttt{run\_full\_case.sh} checks that
         enough saves exist and writes the file \texttt{done}.
 \end{enumerate}
 
@@ -424,7 +424,8 @@ simulated CO$_2$ at the station positions takes the place of the sensor values. 
   \item \texttt{sensor\_forecast.py}: the whole chain in one program. A sensor file goes through the reader, the mapper and the
         sensor model. The result is the forecast of the whole room and the CO$_2$ at a chosen point. The program draws one overview
         picture. When the real stations deliver data, only the first part changes: the reader of the file.
-  \item \texttt{warning\_rules.py} and \texttt{lecture\_demo.py}: the warning at 700 and 800~ppm, and a synthetic lecture through the whole chain.
+  \item \texttt{warning\_rules.py} compares rules for the warning (margin, spread of the networks, next 30~s) and trains nothing.
+        \texttt{lecture\_demo.py} runs a synthetic lecture through the whole chain, with forecasts and warnings.
 \end{itemize}
 
 The command \texttt{bash pipeline.sh sensor <name>} trains the sensor model on the transition files. It uses 10~ppm of noise and
@@ -551,6 +552,7 @@ a figure or an experiment. The scripts of step 4 are in \tref{tab:scriptsco2}, a
   \texttt{mapper.py} & Turns the sensor records into the inputs of the model (\cotwo{} of the last 6 minutes, window speeds, doors) & \\
   \texttt{synthetic.py} & Makes sensor data from one simulation file, in the columns of the sensor server & \\
   \texttt{sensor\_overview.py} & Overview figure of the forecast of the sensor model for one test scenario & \\
+  \texttt{plot\_stations.py} & Plan of the room with the sensor stations (figure of the sensor chapter) & \\
   \texttt{lecture\_demo.py} & Synthetic lecture through the whole chain: people come and leave, forecast and warnings & \\
   \texttt{demo\_chain.py} & Test of the whole chain, from the sensor file to the forecast, against the simulated truth & \\
   \texttt{warning\_rules.py} & Compares rules for the warning (margin, spread of the networks, next 30~s); no training & \\

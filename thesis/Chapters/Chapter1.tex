@@ -93,7 +93,7 @@ simulations.
 The room was simulated in three scenario sets. In scenario set 1, the windows W1--W3, W4--W6 and W7--W8 were opened as
 three groups and both doors were open (39 scenarios). In scenario set 2, only the windows W1, W3 and W6 can be opened,
 door~1 is open and door~2 is closed (28 scenarios). In scenario set 3, all 8 windows and both doors can be open or closed (40 scenarios).
-The forecast model is trained on the 28 scenarios of set 2 and the 40 of set 3 together.
+The forecast model is trained on 52 of the 68 scenarios of sets 2 and 3 and tested on the other 16.
 \fref{fig:room} in \cref{ch:room} shows where the windows and doors are.
 
 \section{Main results}
@@ -117,9 +117,9 @@ thesis are:
         warning for the limits of 700 and 800~ppm finds 93\,\% and 88\,\% of the events, with 6 and 0 false alarms
         (\cref{ch:sensors}).
   \item The sensor model was trained with CFD simulation data only. It was tested on real readings of the six wall stations
-        on thirteen days. The warning, which mixes the model forecast with a trend forecast, came before the limit was
-        reached in 16 of 20 events at 700~ppm, 17 of 21 at 800~ppm and 8 of 9 at 1000~ppm. There were 2, 8 and 7 false
-        alarms (\sref{sec:realreplay}).
+        on thirteen days. The warning, which mixes the model forecast with a trend forecast, came before the mean of the six stations
+        reached the limit in 16 of 20 events at 700~ppm, 17 of 21 at 800~ppm and 8 of 9 at 1000~ppm. There were 2, 8 and 7 false
+        alarms, each stretch of warnings counted once (\sref{sec:realreplay}).
 \end{itemize}
 
 \section{Structure of the thesis}
