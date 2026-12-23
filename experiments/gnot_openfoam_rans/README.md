@@ -78,7 +78,7 @@ From the room to the forecast: steps 1 to 7. Each step can be started alone.
 
 If you already have the folder `data_transitions_v4`, put it into `experiments/gnot_openfoam_rans/` and start at step 5.
 
-> **Long steps** (all scenarios of step 2, and the training): start them inside tmux, so they keep running when you close the terminal or the connection drops.
+> **Long steps** (all scenarios of steps 2 and 3, and the training): start them inside tmux, so they keep running when you close the terminal or the connection drops.
 >
 > ```bash
 > tmux new -s cfd
@@ -224,6 +224,14 @@ bash pipeline.sh dataset all
 ```
 
 Writes `experiments/gnot_openfoam_rans/data_v4/<name>.npz`. One scenario: `bash pipeline.sh dataset N01`
+
+A scenario whose dataset file exists is skipped. If the run stops, start the same command again.
+
+**Check this run.** Open a second terminal in the project folder, so the run keeps going in the first one. How many dataset files exist? The run is finished when the number is 68:
+
+```bash
+ls experiments/gnot_openfoam_rans/data_v4/*.npz 2>/dev/null | wc -l
+```
 
 ---
 
