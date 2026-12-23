@@ -466,8 +466,12 @@ Here $s(t)$ is the slope in ppm per 30~s step, and $k$ counts the steps into the
   \hat{c}_\mathrm{mix}(t+k\Delta t)=\tfrac{1}{2}\Big(\hat{c}_\mathrm{model}(t+k\Delta t)+\hat{c}_\mathrm{trend}(t+k\Delta t)\Big).
   \label{eq:avgfc}
 \end{equation}
-Each of the three forecasts is used in \eref{eq:warn} in place of the forecast of the seating area. The trend forecast uses no
-model. It shows what a simple rule reaches on the same data.
+Each of the three forecasts is used in \eref{eq:warn} in place of the forecast of the seating area.
+
+Each forecast has a reason. The trend forecast uses no model. It shows what a simple rule reaches on the same data. If the
+model were not better than this rule, it would not be worth using. The mixed forecast uses both. \fref{fig:rmsestep} shows that
+the trend has the smaller error in the first steps and the model has the smaller error in the later steps. So the mean of the
+two can be better than each one alone. The mean has no weight to set, so no number was fitted to the real data.
 
 \begin{figure}[t]
   \centering
@@ -639,8 +643,15 @@ The forecast error is given as the root mean square error (RMSE) and the mean ab
   \label{eq:rmse}
 \end{equation}
 Here $\hat{c}_i$ is one forecast value and $\bar{c}_{\mathrm{w},i}$ is the measured mean of the six wall stations at the moment
-the forecast is meant for. $e_i$ is the error of this value in ppm, and $n$ is the number of forecast values. Persistence is
-the reference. It simply says that the \cotwo{} stays as it is now.
+the forecast is meant for. $e_i$ is the error of this value in ppm, and $n$ is the number of forecast values.
+
+The RMSE is the root of the mean squared error (MSE). The root gives ppm again. Squaring makes a large error count more than a
+small one. Example with three errors of 0, 0 and 30~ppm: the MAE is 10~ppm and the RMSE is 17.3~ppm. So the RMSE is never
+smaller than the MAE, and it is larger when a few errors are big. The two can rank forecasts differently. Over all steps
+(\tref{tab:realerror}), the model has a larger MAE than the trend (6.64 against 5.62~ppm) but a smaller RMSE (15.21 against
+15.35~ppm). That is why both are given.
+
+Persistence is the reference. It simply says that the \cotwo{} stays as it is now.
 
 The forecast has six steps of 30~s, up to 3~minutes ahead. \tref{tab:realerror} (thirteen days) and \tref{tab:realerrorweek} (week)
 give two errors for each forecast: the error over all six steps together (all steps) and the error of the last step alone
@@ -728,7 +739,8 @@ mixed forecast it is 0.08 to 0.31. Both ranges stay above 0. The bias is small. 
 0.51~ppm for the mixed forecast. So the forecasts are on average a little too high.
 
 \medskip\noindent\textbf{Error of each step.}
-\fref{fig:rmsestep} shows the RMSE of each of the six steps. The error of persistence grows from 11.06~ppm at 30~s to
+\fref{fig:rmsestep} shows the RMSE of each of the six steps. A forecast is harder the further ahead it looks, so the error rises for every forecast.
+The error of persistence grows from 11.06~ppm at 30~s to
 22.38~ppm at 3~minutes. The mixed forecast has the lowest error at every step, from 9.63 to 17.92~ppm. The model is below
 persistence from 60~s on and below the trend from 120~s on. So the further ahead the forecast looks, the more the model gains.
 
@@ -811,7 +823,7 @@ is close to the better one of the other two.
 \begin{figure}[htbp]
   \centering
   \includegraphics[width=\textwidth]{pr_curves.png}
-  \caption{Precision and recall for margins from $-50$ to 100~ppm, thirteen days, station history of 6~minutes. Dot: margin 0.}
+  \caption{Precision and recall for margins from $-50$ to 100~ppm, thirteen days, station history of 6~minutes. Precision is the share of the warnings that were right. Recall is the share of the times with a coming limit that got a warning. Dot: margin 0.}
   \label{fig:prcurve}
 \end{figure}
 
