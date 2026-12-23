@@ -106,7 +106,7 @@ thesis are:
         documented (Appendix~\ref{app:workflow}).
   \item The \cotwo{} solver on the GPU computes the \cotwo{} for 30~minutes from 10~minutes of airflow in 1.25 to 4~hours.
         OpenFOAM needs 15 to 90~hours on one core for the 10~minutes of airflow (\sref{sec:mantimes}). The solver matches
-        OpenFOAM within about 2\,\% when the airflow is saved every second. With a save every 10~s the difference was up to
+        OpenFOAM within about 2 to 3\,\% when the airflow is saved every second. With a save every 10~s the difference was up to
         45\,\% in scenarios with fast air (\cref{ch:dataset}).
   \item On 16 scenarios that the main model had not seen in training, its error is 0.14\,\%. A forecast that keeps the
         current \cotwo{} value, called persistence, has 0.44\,\%. From 39 of the 52 training scenarios on, the error does

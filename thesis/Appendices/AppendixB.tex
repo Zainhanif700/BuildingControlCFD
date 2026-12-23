@@ -131,7 +131,7 @@ For comparison, the benchmark case study has 11.5\,\% and 29.8\,\% on the test s
 \section{Checks of the assumptions about the sensor data}
 \label{sec:sensorchecks}
 Four assumptions about the sensor data were checked: the number of people, the direction of the air, the size of the window
-opening and the whole chain from the sensor file to the forecast. The checks used the nine stations on the three random splits. The strict error is given for each split.
+opening and the whole chain from the sensor file to the forecast. The checks used the nine stations on the three random splits. The strict error is given for each split. The checks of the people and of the direction count every sample of the test scenarios. The check of the window speeds counts every fourth sample, like the numbers of \cref{ch:sensors}, so its values for the true speeds are a little different.
 
 \medskip\noindent\textbf{People.} The stations do not count people, so a model without the number of people was tested. On the three random splits, its strict error is 23.3, 22.1 and 22.0\,\%. With the number of people it is 23.0, 22.3 and 21.6\,\%.
         The model works without it.

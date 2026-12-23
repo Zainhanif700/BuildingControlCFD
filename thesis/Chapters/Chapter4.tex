@@ -8,7 +8,7 @@ The forecast model needs the \cotwo{} of 30~minutes for every scenario. With wea
 and 3~minutes of forecast, and a new sample starts every 30~s. A run of 30~minutes has 61 \cotwo{} maps, one every 30~s. One
 sample needs 12 maps of history and 6 maps of forecast, which are 18 maps, so a run gives $61-18+1=44$ samples.
 
-A 30-minute OpenFOAM run would take at least two days per scenario on one core of the computers that were available. The
+A 30-minute OpenFOAM run would take about two days or more per scenario on one core of the computers that were available. The
 work is therefore split into two steps:
 \begin{enumerate}
   \item OpenFOAM computes the airflow for 600~s and saves the velocity and the turbulent viscosity.
@@ -122,7 +122,7 @@ to 1--4\,\%. For one scenario, OpenFOAM was also run for the full 30~minutes. Th
 about 3\,\% of OpenFOAM during the whole time.
 
 The value 0.3 was chosen with three scenarios of scenario set 1. \tref{tab:sct} (Appendix~\ref{app:solvertests}) shows the
-difference to OpenFOAM after 10~minutes, at 1.1~m and at 1.6~m. The values 0.25 and 0.35 are both clearly better than 0.7, so
+difference to OpenFOAM after 10~minutes, at 1.1~m and at 1.6~m. The values 0.25 and 0.35 are both better than 0.7 in every column, so
 the value in the middle, 0.3, was taken.
 
 \section{Repeated simulation and shorter simulated time}
@@ -193,11 +193,11 @@ every 1st, 2nd, 5th and 10th save (\tref{tab:saves} and \tref{tab:savesratio}).
   \end{tabular}
 \end{table}
 
-With saves every second, the solver matches OpenFOAM within about 2\,\%. N14 gives the same picture: 1.9--3.7\,\% with 1~s
+With saves every second, the solver matches OpenFOAM within about 2 to 3\,\%. N14 gives the same picture: 1.9--3.7\,\% with 1~s
 saves and 24--45\,\% with 10~s saves. For the calm scenario N01 (one window at 0.5~m/s), the save interval hardly matters
 (25.8\,\% with 10~s and 25.6\,\% with 1~s saves at 150~s, both with $\mathrm{Sc}_t=0.3$). The large value in N01 comes from
 the different Schmidt number: the solver uses 0.3 and OpenFOAM uses 0.7 (next section). So the solver itself matches
-OpenFOAM within about 2\,\% when the flow is saved every second. Only its input was too coarse in fast scenarios.
+OpenFOAM within about 2 to 3\,\% when the flow is saved every second. Only its input was too coarse in fast scenarios.
 
 \section{Airflow after 150~s: mean flow compared with the OpenFOAM flow}
 From 160~s on, the \cotwo{} solver does not use the OpenFOAM flow but the mean flow of \eref{eq:meanflow}
