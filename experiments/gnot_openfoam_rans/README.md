@@ -74,7 +74,7 @@ Prints the error of this one scenario and saves `demo_forecast.png`.
 
 ### Full chain
 
-From the room to the forecast: steps 1 to 7. Each step can be started alone.
+From the room to the forecast: steps 1 to 7. Each step can be started alone. Step 8 is optional: it tests the sensor model on real sensor data.
 
 If you already have the folder `data_transitions_v4`, put it into `experiments/gnot_openfoam_rans/` and start at step 5.
 
@@ -199,6 +199,34 @@ bash pipeline.sh sensor my_sensor
 ```
 
 Writes `experiments/sensors/checkpoints/my_sensor/`, then prints the errors and the warning test.
+
+---
+
+## Step 8: Test on real sensor data (optional, GPU)
+
+Tests the model on real measurements of the sensor stations. The data of the 13 days of the thesis is in `experiments/sensors/real_data/sensor_thesis_days.csv`. For another export of the sensor server, put the CSV file anywhere outside the project folder and use its path.
+
+Make the sensor model once (needs step 4):
+
+```bash
+bash pipeline.sh realmodel
+```
+
+Forecast the days and check the warning:
+
+```bash
+bash pipeline.sh realdata experiments/sensors/real_data/sensor_thesis_days.csv 2026-11-20 2026-12-12
+```
+
+The two dates are the first and the last day to test (here 20 Nov to 12 Dec 2026). Days that are not in the file are skipped.
+
+It prints a table with the events, the found ones and the false alarms for the limits 700, 800 and 1000 ppm (CO2). To test only some limits, add them at the end, for one limit or more, for example:
+
+```bash
+bash pipeline.sh realdata experiments/sensors/real_data/sensor_thesis_days.csv 2026-11-20 2026-12-12 --limits 800
+```
+
+Pictures of the days and error measures are explained in [the sensors README](../sensors/README.md).
 
 ---
 

@@ -34,17 +34,53 @@ The data files and the trained models are not in the repository (they are large)
 `experiments/co2_sampling/run_full_case.sh` (OpenFOAM with a save every second, then my CO2 solver).
 
 ## Test of the warning on real sensor data
-Two commands, started in the project folder. The first makes the model for the six real wall stations (once, on a GPU).
-The second takes a CSV export of the sensor server and tests the warning on the days you name:
+Step 8 of the guide `experiments/gnot_openfoam_rans/README.md` has the short version (the model and the warning table). Here
+are all the options, the pictures and the error measures. Commands 1 to 3 start in the project folder, command 4 starts here.
 
-```
-bash pipeline.sh realmodel
-bash pipeline.sh realdata <csv file> <first date> <last date>
-```
+**The data file.** It is a CSV export of the sensor server, with the columns `time` (UTC), `room_id`, `station_id`,
+`scd41_co2_ppm`, `scd41_temperature_c`, `scd41_humidity_pct`, `pav1015v_velocity_m_s`, `vl53l1x_distance_mm` and
+`battery_voltage_mv`. The 13 days of the thesis (20 and 21 Nov, 2 to 12 Dec 2026) are in the repository:
+`real_data/sensor_thesis_days.csv` (from the project folder: `experiments/sensors/real_data/sensor_thesis_days.csv`). For another
+export, put it anywhere outside the project folder and give its path in the commands. Days that are not in the file are
+skipped. All times are UTC (local time is UTC + 1 in winter).
 
-For example `bash pipeline.sh realdata sensor_data.csv 2026-12-10 2026-12-12`. It prints one table with the events, the
-found ones and the false alarms for 700, 800 and 1000 ppm. To check only some limits, add them at the end, for example
-`--limits 700 800`. The files of each run are in `~/real_layout/`. Details are in the first lines of `runs/real_replay.sh`.
+**1. Model for the six wall stations, once (GPU).** It needs the files of step 4 of the guide.
+```
+bash pipeline.sh realmodel [name]
+```
+The default name is `st_real6g`. A name that exists is refused. For another name, add `--model <name>` to the commands below.
+
+**2. Warning table.** For every day, the model gets the last 6 minutes of the six wall stations and forecasts the next
+3 minutes, every 30 s between 06:00 and 18:00 UTC.
+```
+bash pipeline.sh realdata <csv file> <first date> <last date> [--limits 700 800] [--model name]
+```
+It prints the events, the found ones, the false alarms and the warning time for 700, 800 and 1000 ppm (or the limits you
+give), for the trend, the model and the average of both. The day files (one `.npz` and one `.txt` per day, and `warnings.txt`)
+are in `~/real_layout/correct_auto_<model>_replay_<first>_<last>/`. Details are in the first lines of `runs/real_replay.sh`.
+
+**3. One picture per day.** The same forecasts, until 18:15 UTC (19:15 local time).
+```
+bash experiments/sensors/runs/real_day_pictures.sh <csv file> --days "<dates>" --limits 700 800 --folder <name> [--model name] [--plot-only]
+```
+Black is the measured CO2, blue is the forecast made 3 minutes earlier. Green is a warning in time, orange a false alarm,
+a red cross a limit reached without a warning. The grey and purple blocks are the lectures and teaching periods of the
+timetable of winter semester 2026/27 (status 20 Nov 2026), written in `plot_real_day.py`.
+- `--days`: the dates in quotes. Without it, the 13 days of the thesis.
+- `--folder`: the name of the run. The forecasts go to `~/real_layout/correct_auto_<model>_<name>/` and the pictures to
+  `~/real_layout/day_pictures_<model>_<name>/` (`day_<date>_<limit>.png`, and `all_days_<limit>.png` for up to 8 days). A run
+  with another name does not delete an earlier one.
+- `--plot-only`: draws the pictures again from the forecasts of an earlier run. No GPU, a few seconds.
+
+**4. Error of the forecast.** It makes no new forecast. It reads the day files of step 2 or 3.
+```
+python real_metrics_more.py <day files> --limits 700 800 1000
+```
+For example `~/real_layout/correct_auto_st_real6g_replay_2026-11-20_2026-12-12/20*.npz`. It compares persistence (the CO2
+stays as it is), the trend, the model and the average of model and trend, for the mean CO2 of the wall stations. It prints
+six parts: (1) RMSE, MAE, bias and skill against persistence, for all 6 steps and for 3 minutes ahead; (2) the RMSE of each
+step; (3) the RMSE with a range from 2000 draws of the days (95 % of the draws); (4) the warning per forecast time
+(precision, recall, F1); (5) the same for margins from -50 to 100 ppm; (6) the events, as in the table of step 2.
 
 ## Results so far (simulation only)
 See the thesis chapter on the sensors (chapter 9). The tests in `runs/run_*.sh` give the numbers.
