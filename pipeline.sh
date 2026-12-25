@@ -18,6 +18,36 @@ die() { echo "pipeline.sh: $*" >&2; exit 1; }
 warn() { echo "pipeline.sh: $*" >&2; }
 trap 'echo "pipeline.sh: stopped because a command failed (line $LINENO). See the message above." >&2' ERR
 
+# ---- progress of a loop over scenarios (airflow, dataset, transitions) ----------------------------------------------------
+# loop_begin <number of scenarios to run>; then for each scenario: loop_item "<text>" ... loop_item_end <how many are still to do>
+# It prints "(k of N)", the measured time of each scenario and an estimate of the time left (average of the scenarios that took
+# at least 30 s, times the number still to do).
+fmt_time() {
+    local s="$1"
+    if [ "$s" -ge 3600 ]; then echo "$((s / 3600)) h $((s % 3600 / 60)) min"; else echo "$((s / 60)) min $((s % 60)) s"; fi
+}
+LOOP_TOTAL=0; LOOP_K=0; LOOP_T0=0; LOOP_RUN_SUM=0; LOOP_RUN_N=0
+loop_begin() { LOOP_TOTAL="$1"; LOOP_K=0; LOOP_RUN_SUM=0; LOOP_RUN_N=0; }
+loop_item() { LOOP_K=$((LOOP_K + 1)); LOOP_T0=$(date +%s); echo "=== [$(date '+%F %T')] ($LOOP_K of $LOOP_TOTAL) $1"; }
+loop_item_end() {
+    local todo="$1" el avg msg
+    el=$(($(date +%s) - LOOP_T0))
+    msg="    finished in $(fmt_time "$el")"
+    if [ "$el" -ge 30 ]; then LOOP_RUN_SUM=$((LOOP_RUN_SUM + el)); LOOP_RUN_N=$((LOOP_RUN_N + 1)); fi
+    if [ "$todo" -gt 0 ] && [ "$LOOP_RUN_N" -gt 0 ]; then
+        avg=$((LOOP_RUN_SUM / LOOP_RUN_N))
+        msg="$msg. Estimated time left: $(fmt_time $((avg * todo))) for $todo more (average of the $LOOP_RUN_N that ran so far)"
+    fi
+    echo "$msg"
+}
+# how many of the names have no file; the template has % where the name goes, e.g. "$DATA/%.npz"
+count_missing() {
+    local tpl="$1" c=0 x
+    shift
+    for x in "$@"; do [ -f "${tpl//%/$x}" ] || c=$((c + 1)); done
+    echo "$c"
+}
+
 usage() {
     cat <<'EOF'
 pipeline.sh: one command for each step. Start it from any folder, for example from the project folder.
@@ -121,12 +151,22 @@ cmd_airflow() {
     fi
     list="$(targets "$target")" || exit 1
     ( source "$RANS/foam_env.sh" ) || die "OpenFOAM v2412 was not found. Install it first (see the install step of the guide), then check with: bash experiments/gnot_openfoam_rans/setup_env.sh"
-    for n in $list; do
-        echo "=== [$(date '+%F %T')] airflow $n with $cores cores"
+    local arr=($list) i
+    echo "Airflow for ${#arr[@]} scenario(s). A scenario that is already finished is skipped. For every other one, a line shows when it starts and one when it is finished, with the time it took."
+    loop_begin "$(count_missing "$CASES/%ws1_dx0.08/done" "${arr[@]}")"
+    for i in "${!arr[@]}"; do
+        n="${arr[$i]}"
+        if [ -f "$CASES/${n}ws1_dx0.08/done" ]; then
+            SAMPLING_SCEN="$SCEN" SAMPLING_CASES="$CASES" bash "$SAMP/run_full_case.sh" "$n" "$cores"
+            continue
+        fi
+        loop_item "airflow $n with $cores cores"
         SAMPLING_SCEN="$SCEN" SAMPLING_CASES="$CASES" bash "$SAMP/run_full_case.sh" "$n" "$cores" \
             || die "OpenFOAM stopped for scenario $n. See the message above and $CASES/${n}ws1_dx0.08.log. Starting the same command again continues where it stopped."
+        loop_item_end "$(count_missing "$CASES/%ws1_dx0.08/done" "${arr[@]:$((i + 1))}")"
     done
-    echo "=== [$(date '+%F %T')] airflow finished"
+    echo "=== [$(date '+%F %T')] airflow finished (total time $(fmt_time "$SECONDS"))"
+    echo "Next step: bash pipeline.sh dataset all   (when the airflow of all scenarios is finished)"
 }
 
 cmd_dataset() {
@@ -138,14 +178,20 @@ cmd_dataset() {
         [ -f "$DATA/$n.npz" ] || [ -f "$CASES/${n}ws1_dx0.08/done" ] || missing="$missing $n"
     done
     [ -z "$missing" ] || die "OpenFOAM is not finished for:$missing (no file 'done' in $CASES/<name>ws1_dx0.08). Run first: bash pipeline.sh airflow <name> --cores <number>"
-    for n in $list; do
+    local arr=($list) i
+    echo "Dataset for ${#arr[@]} scenario(s). A scenario whose dataset file exists is skipped. For every other one, a line shows when it starts and one when it is finished, with the time it took."
+    loop_begin "$(count_missing "$DATA/%.npz" "${arr[@]}")"
+    for i in "${!arr[@]}"; do
+        n="${arr[$i]}"
         if [ -f "$DATA/$n.npz" ]; then echo "$n: dataset file exists, skipped"; continue; fi
-        echo "=== [$(date '+%F %T')] dataset $n"
+        loop_item "dataset $n"
         ( cd "$SAMP" && "$PY" build_v4.py --name "$n" --case "$CASES/${n}ws1_dx0.08" --out "$DATA" \
             --scen "$SCEN" --trans-out "$TRANS" --no-transition ${@+"$@"} ) \
             || die "the dataset for scenario $n failed (message above)"
+        loop_item_end "$(count_missing "$DATA/%.npz" "${arr[@]:$((i + 1))}")"
     done
-    echo "=== [$(date '+%F %T')] datasets finished: $DATA"
+    echo "=== [$(date '+%F %T')] datasets finished: $DATA (total time $(fmt_time "$SECONDS"))"
+    echo "Next step: bash pipeline.sh transitions all   (when the datasets of all scenarios are finished)"
 }
 
 cmd_transitions() {
@@ -167,14 +213,20 @@ print('\n'.join(n + ' ' + partner(n, names) for n in names))
     done
     missing="$(echo $missing | tr ' ' '\n' | sort -u | tr '\n' ' ')"
     [ -z "${missing// /}" ] || die "dataset files are missing for: $missing. Make them first with: bash pipeline.sh dataset all"
-    for n in $list; do
+    local arr=($list) i
+    echo "Transition files for ${#arr[@]} scenario(s). A scenario whose file exists is skipped. For every other one, a line shows when it starts and one when it is finished, with the time it took."
+    loop_begin "$(count_missing "$TRANS/%.npz" "${arr[@]}")"
+    for i in "${!arr[@]}"; do
+        n="${arr[$i]}"
         if [ -f "$TRANS/$n.npz" ]; then echo "$n: transition file exists, skipped"; continue; fi
-        echo "=== [$(date '+%F %T')] transition $n"
+        loop_item "transition $n"
         ( cd "$SAMP" && "$PY" build_v4.py --name "$n" --out "$DATA" --scen "$SCEN" --trans-out "$TRANS" \
             --only-transition ${@+"$@"} ) \
             || die "the transition file for scenario $n failed (message above)"
+        loop_item_end "$(count_missing "$TRANS/%.npz" "${arr[@]:$((i + 1))}")"
     done
-    echo "=== [$(date '+%F %T')] transition files finished: $TRANS"
+    echo "=== [$(date '+%F %T')] transition files finished: $TRANS (total time $(fmt_time "$SECONDS"))"
+    echo "Next step: bash pipeline.sh train my_model   (my_model is the name you give your model)"
 }
 
 cmd_train() {
@@ -185,11 +237,16 @@ cmd_train() {
     need_files "$TRANS" "bash pipeline.sh transitions all"
     ls "$RANS/checkpoints/$tag"/member*.pth > /dev/null 2>&1 \
         && die "a model named '$tag' already exists in $RANS/checkpoints. Choose another name."
-    echo "=== [$(date '+%F %T')] training $tag (5 networks)"
+    echo "=== [$(date '+%F %T')] training $tag (5 networks, one after the other, 40000 steps each)"
+    echo "How to read the lines: 'm0 it 5000' is network 0 at step 5000. NLL is the training loss (smaller is better). The last number"
+    echo "before '|' is the seconds since this network started. At some steps the line also shows the error of the forecast on the"
+    echo "train and test scenarios (l2, in %) next to 'persistence' (the CO2 stays as it is). The model is useful when its error is"
+    echo "below persistence. At the end, a FINAL block gives the error of the 5 networks together (ensemble) and of each test scenario."
     ( cd "$RANS" && "$PY" train_forecast.py --data-dir data_transitions_v4 --transitions --scenarios "$SCEN" \
         --tag "$tag" --z 1.6 --c-offset 400 --open-flags --pad-prob 0.9 --tau --iters 40000 ${@+"$@"} ) \
         || die "the training failed (message above)"
-    echo "=== [$(date '+%F %T')] training finished: $RANS/checkpoints/$tag"
+    echo "=== [$(date '+%F %T')] training finished: $RANS/checkpoints/$tag (total time $(fmt_time "$SECONDS"))"
+    echo "Next step: bash pipeline.sh test $tag"
 }
 
 cmd_test() {
@@ -200,6 +257,8 @@ cmd_test() {
         || die "no model named '$tag' in $RANS/checkpoints. Train it first: bash pipeline.sh train $tag"
     need_files "$TRANS" "bash pipeline.sh transitions all"
     cd "$RANS"
+    echo "Three tests run one after the other: the error of the model when the history of the CO2 changes, the CO2 solver, and the"
+    echo "forecast code. Each one prints its numbers. The solver test ends with ALL PASSED."
     echo "=== [$(date '+%F %T')] test: history change"
     "$PY" eval_history_change.py --ckpt "checkpoints/$tag" --data-dir data_transitions_v4 --scenarios "$SCEN" \
         || die "eval_history_change.py failed (message above)"
@@ -207,7 +266,8 @@ cmd_test() {
     "$PY" test_fv_cons.py || die "test_fv_cons.py failed (message above)"
     echo "=== [$(date '+%F %T')] test: forecast code"
     "$PY" test_forecast.py || die "test_forecast.py failed (message above)"
-    echo "=== [$(date '+%F %T')] tests finished"
+    echo "=== [$(date '+%F %T')] tests finished (total time $(fmt_time "$SECONDS"))"
+    echo "Next step (optional): bash pipeline.sh sensor my_sensor"
 }
 
 cmd_sensor() {
@@ -220,12 +280,17 @@ cmd_sensor() {
         && die "a sensor model named '$tag' already exists in $SENS/checkpoints. Choose another name."
     cd "$SENS"
     echo "=== [$(date '+%F %T')] training sensor model $tag"
+    echo "First the sensor model is trained, 5 networks one after the other. A line like 'm0 it 5000' is network 0 at step 5000: the"
+    echo "training loss (smaller is better), the error on the test scenarios in % next to 'persistence' (the CO2 stays as it is) and"
+    echo "the seconds since the network started. Then a diagnosis prints the error per scenario, the error in ppm and the warning test:"
+    echo "how many rises of the CO2 got a warning in time and how many warnings were false alarms."
     "$PY" train_sensor.py --data-dir "$TRANS" --transitions --scenarios "$SCEN" --tag "$tag" --noise 10 --virtual 1 ${@+"$@"} \
         || die "train_sensor.py failed (message above)"
     echo "=== [$(date '+%F %T')] diagnosis and warning test"
     "$PY" diagnose_sensor.py --data-dir "$TRANS" --transitions --scenarios "$SCEN" --tag "$tag" \
         || die "diagnose_sensor.py failed (message above)"
-    echo "=== [$(date '+%F %T')] sensor model finished: $SENS/checkpoints/$tag"
+    echo "=== [$(date '+%F %T')] sensor model finished: $SENS/checkpoints/$tag (total time $(fmt_time "$SECONDS"))"
+    echo "Next step (optional): test on real sensor data, see step 8 of the guide: bash pipeline.sh realmodel"
 }
 
 cmd_realmodel() {
@@ -238,10 +303,13 @@ cmd_realmodel() {
         && die "a sensor model named '$tag' already exists in $SENS/checkpoints. Choose another name."
     cd "$SENS"
     echo "=== [$(date '+%F %T')] training the model $tag for the six wall stations (20000 steps, 5 networks)"
+    echo "A line like 'm0 it 5000' is network 0 at step 5000 (of 20000): the training loss (smaller is better), the error on the test"
+    echo "scenarios in % next to 'persistence' (the CO2 stays as it is) and the seconds since the network started."
     SENSOR_NO_DOORS=1 "$PY" train_sensor.py --data-dir "$TRANS" --scenarios "$SCEN" --transitions --iters 20000 --members 5 \
         --log-every 5000 --noise 10 --direction-blind --gain-sd 0.10 --offset-sd 15 --seed 0 --tag "$tag" ${@+"$@"} \
         || die "train_sensor.py failed (message above)"
-    echo "=== [$(date '+%F %T')] model finished: $SENS/checkpoints/$tag. Next: bash pipeline.sh realdata <csv> <from> <to>"
+    echo "=== [$(date '+%F %T')] model finished: $SENS/checkpoints/$tag (total time $(fmt_time "$SECONDS"))"
+    echo "Next step: bash pipeline.sh realdata experiments/sensors/real_data/sensor_thesis_days.csv 2026-11-20 2026-12-12"
 }
 
 cmd_realdata() {
