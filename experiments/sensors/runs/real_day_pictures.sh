@@ -53,7 +53,10 @@ if [ "$PLOT_ONLY" = 0 ]; then
     set -- $DAYS_LIST
     [ $# -ge 2 ] || set -- "$1" "$1"          # run_real_correct.sh wants two dates
     SUFFIX="_${FOLDER}" TAG="$TAG" AUTO=1 T_TO="18:15" bash runs/run_real_correct.sh "$CSV" "$@" 2>&1 | tee "$OUT.log" \
-        | grep --line-buffered -E "^===|forecast times between|no forecast|no data|not found|Error|Traceback"
+        | grep --line-buffered -E "^===|forecast times between|no forecast|no data|not found|Error|Traceback" \
+        | awk '/^=== / { print "Day " $2 ": forecasting ..."; fflush(); next }
+               /forecast times between/ { printf "  finished: %d forecasts, one every 30 s from %s to %s UTC; %d times skipped (not enough sensor data)\n", $1, $6, $9, substr($11, 2); fflush(); next }
+               { print; fflush() }'
 else
     echo "=== [$(date '+%F %T')] plot only: the forecasts of $OUT are used"
 fi

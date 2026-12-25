@@ -57,16 +57,19 @@ OUT="$RL/correct_auto_${TAG}${SUFFIX}"
 mkdir -p "$RL"
 
 echo "Replay of the days $FIRST to $LAST with the model $TAG"
-echo "Every day takes a few minutes. Two lines appear when a day is finished; the table follows after the last day."
+echo "Every day takes a few minutes. A line appears when a day starts and one when it is finished. The table follows after the last day."
 cd "$HERE" || exit 1
-# the full output goes to the log file (tee); the important lines are shown while the days run
+# the full output goes to the log file (tee); the important lines are shown in plain words while the days run
 PATTERN="^===|forecast times between|no forecast|no data|not found|Error|Traceback"
+NICE='/^=== / { print "Day " $2 ": forecasting ..."; fflush(); next }
+/forecast times between/ { printf "  finished: %d forecasts, one every 30 s from %s to %s UTC; %d times skipped (not enough sensor data)\n", $1, $6, $9, substr($11, 2); fflush(); next }
+{ print; fflush() }'
 if [ "$FIRST" = "$LAST" ]; then      # a single day was run twice (see above): show it once
     SUFFIX="$SUFFIX" TAG="$TAG" AUTO=1 bash runs/run_real_correct.sh "$CSV" "$@" 2>&1 | tee "$OUT.log" \
-        | grep --line-buffered -E "$PATTERN" | awk '!seen[$0]++ { print; fflush() }'
+        | grep --line-buffered -E "$PATTERN" | awk "$NICE" | awk '!seen[$0]++ { print; fflush() }'
 else
     SUFFIX="$SUFFIX" TAG="$TAG" AUTO=1 bash runs/run_real_correct.sh "$CSV" "$@" 2>&1 | tee "$OUT.log" \
-        | grep --line-buffered -E "$PATTERN"
+        | grep --line-buffered -E "$PATTERN" | awk "$NICE"
 fi
 FILES="$(ls "$OUT"/20??-??-??.npz 2>/dev/null)"
 [ -n "$FILES" ] || { echo "real_replay.sh: no day gave forecasts. See $OUT.log and the .txt files in $OUT"; exit 1; }
