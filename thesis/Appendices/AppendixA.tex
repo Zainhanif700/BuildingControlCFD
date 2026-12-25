@@ -102,8 +102,8 @@ trained on scenario sets 2 and 3 and one test scenario.
 \end{table}
 
 The whole work is a chain. Each script reads files that an earlier step wrote, and it writes files for a later step. The steps
-are connected only by these files. So one step can run again alone, for example the training with other options, and the steps
-before it do not have to be repeated. Every result can also be traced back to the file with the scenarios. \fref{fig:codeflow}
+are connected only by these files. So one step can run again alone, for example the training with other options, without
+repeating the steps before it. Every result can be traced back to the file with the scenarios. \fref{fig:codeflow}
 shows the chain. Blue boxes are programs and green boxes are files or folders.
 
 \begin{figure}[h]
@@ -305,8 +305,8 @@ computed itself, at 150~s and at 600~s. The file also holds the window speeds an
 as input. \cref{ch:dataset} explains why the \cotwo{} is computed separately, why the flow is saved every second for the first
 150~s, and why the mean flow is used after that.
 
-The first 28 scenarios (N01 to N28) were made in two stages. The problem of the save interval was found only after the first
-dataset (\sref{sec:corrected}). First, OpenFOAM ran for 600~s with a save every 10~s (\texttt{run\_batch.sh}), and the first
+The first 28 scenarios (N01 to N28) were made in two stages, because the problem of the save interval was found only after
+the first dataset (\sref{sec:corrected}). First, OpenFOAM ran for 600~s with a save every 10~s (\texttt{run\_batch.sh}), and the first
 dataset was built from this run. Then OpenFOAM ran again for the first 150~s with a save every second, and \texttt{build\_v3.py}
 built the corrected dataset. It uses the OpenFOAM flow for 0 to 150~s and the mean flow of the first dataset after that. The method
 is the same as in \texttt{build\_v4.py}. The scenarios A01 to A40 were run in one go with \texttt{run\_full\_case.sh}, because the
