@@ -11,7 +11,8 @@
 #     The offsets between the stations are removed with the quiet hours 02:00-05:00 UTC of the same day. The number of people
 #     and the state of the doors are chosen from the past (the forecasts of 3 and 6 minutes earlier are compared with the stations).
 #  2. The warning is checked at the mean of the six stations, with margin 0 (nothing is tuned), for 700, 800 and 1000 ppm.
-# It prints one short table. The files stay in ~/real_layout/correct_auto_<model>_replay_<first>_<last>/ (one .npz and one .txt per day).
+#  3. One picture per day and limit is drawn from the same forecasts (700 and 800 ppm, or the limits of --limits).
+# It prints one short table, explains how to read it and the pictures. The pictures are in the folder 'pictures' of the result folder. The files stay in ~/real_layout/correct_auto_<model>_replay_<first>_<last>/ (one .npz and one .txt per day).
 # The model is made once with: bash pipeline.sh realmodel
 set -u
 USAGE="usage: bash runs/real_replay.sh <dump csv> <first date> <last date> [--limits 700 800 ...] [--model name]   (dates like 2026-12-10)"
@@ -84,7 +85,36 @@ awk -v nl="$NL" '
     printf "%-10s %6s  %-16s %6s  %12s  %12s\n" "limit" "events" "rule" "found" "false alarms" "warning [s]"
     cat
 }
+
+# One picture per day and limit, drawn from the same day files (no new forecast). Limits: those of --limits, else 700 and 800.
+PIC="$OUT/pictures"
+mkdir -p "$PIC"
+PLIM="${LIMITS:-700 800}"
+for f in $FILES; do
+    day="$(basename "$f" .npz)"
+    for L in $PLIM; do
+        python plot_real_day.py "$f" --limit "$L" --out "$PIC/day_${day}_${L}.png" 2>&1 | grep -E "Error|Traceback"
+    done
+done
+NF=$(echo $FILES | wc -w)
+if [ "$NF" -ge 2 ] && [ "$NF" -le 8 ]; then
+    for L in $PLIM; do
+        python plot_real_day.py $FILES --limit "$L" --out "$PIC/all_days_${L}.png" 2>&1 | grep -E "Error|Traceback"
+    done
+fi
+
 echo
-echo "events: the mean of the six stations is below the limit now and reaches it within 3 minutes. A rise that reaches several"
-echo "limits counts once for each limit. warning [s]: mean time between the first warning and the limit (at most 180 s)."
-echo "Details: $OUT/warnings.txt"
+echo "How to read the table (one row for each limit and rule):"
+echo "  events        how often the mean CO2 of the six stations was below the limit and reached it within 3 minutes"
+echo "  found         for how many of these events the rule warned before the limit was reached"
+echo "  false alarms  warnings after which the limit was not reached within 3 minutes (warnings in a row count once)"
+echo "  warning [s]   mean time between the first warning and the limit (at most 180 s)"
+echo "  rules         trend: the CO2 continued with the slope of the last 3 minutes. model: the sensor model."
+echo "                average of both: the mean of the two"
+echo "  A rise that reaches several limits counts once for each limit. The row 'all limits' is the sum of the rows above it."
+echo
+echo "Pictures (one for each day and limit): $PIC"
+echo "  Open the .png files. Black line: measured CO2. Blue line: the forecast made 3 minutes earlier."
+echo "  Green bar: warning in time. Orange bar: false alarm. Red cross: the limit was reached without a warning."
+echo "  The time of day is local time."
+echo "Details of the numbers: $OUT/warnings.txt"

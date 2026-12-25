@@ -220,7 +220,7 @@ bash pipeline.sh realdata experiments/sensors/real_data/sensor_thesis_days.csv 2
 
 The two dates are the first and the last day to test (here 20 Nov to 12 Dec 2026). Days that are not in the file are skipped.
 
-It prints a table with the events, the found ones and the false alarms for the limits 700, 800 and 1000 ppm (CO2). To test only some limits, add them at the end, for one limit or more, for example:
+It prints a table with the events, the found ones and the false alarms for the limits 700, 800 and 1000 ppm (CO2), explains how to read it, and draws one picture per day (the folder is printed at the end). To test only some limits, add them at the end, for one limit or more, for example:
 
 ```bash
 bash pipeline.sh realdata experiments/sensors/real_data/sensor_thesis_days.csv 2026-11-20 2026-12-12 --limits 800

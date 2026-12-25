@@ -57,7 +57,9 @@ bash pipeline.sh realdata <csv file> <first date> <last date> [--limits 700 800]
 ```
 It prints the events, the found ones, the false alarms and the warning time for 700, 800 and 1000 ppm (or the limits you
 give), for the trend, the model and the average of both. The day files (one `.npz` and one `.txt` per day, and `warnings.txt`)
-are in `~/real_layout/correct_auto_<model>_replay_<first>_<last>/`. Details are in the first lines of `runs/real_replay.sh`.
+are in `~/real_layout/correct_auto_<model>_replay_<first>_<last>/`. The same command also draws one picture per day and limit
+(700 and 800 ppm, or the limits you give) into the folder `pictures` there, and prints how to read the table and the pictures.
+Details are in the first lines of `runs/real_replay.sh`.
 
 **3. One picture per day.** The same forecasts, until 18:15 UTC (19:15 local time).
 ```
