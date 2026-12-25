@@ -50,13 +50,14 @@ mkdir -p "$RL" "$PIC"
 cd "$HERE" || exit 1
 if [ "$PLOT_ONLY" = 0 ]; then
     echo "=== [$(date '+%F %T')] forecasts of the model $TAG for the days: $DAYS_LIST (until 18:15 UTC = 19:15 local time)"
+    N_DAYS=$(echo $DAYS_LIST | wc -w)
     set -- $DAYS_LIST
     [ $# -ge 2 ] || set -- "$1" "$1"          # run_real_correct.sh wants two dates
+    . "$HERE/runs/progress_lines.sh"
+    ONCE=""; [ "$N_DAYS" -eq 1 ] && ONCE=once
     SUFFIX="_${FOLDER}" TAG="$TAG" AUTO=1 T_TO="18:15" bash runs/run_real_correct.sh "$CSV" "$@" 2>&1 | tee "$OUT.log" \
         | grep --line-buffered -E "^===|forecast times between|no forecast|no data|not found|Error|Traceback" \
-        | awk '/^=== / { print "Day " $2 ": forecasting ..."; fflush(); next }
-               /forecast times between/ { printf "  finished: %d forecasts, one every 30 s from %s to %s UTC; %d times skipped (not enough sensor data)\n", $1, $6, $9, substr($11, 2); fflush(); next }
-               { print; fflush() }'
+        | progress_lines "$N_DAYS" $ONCE
 else
     echo "=== [$(date '+%F %T')] plot only: the forecasts of $OUT are used"
 fi
