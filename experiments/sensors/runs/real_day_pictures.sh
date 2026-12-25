@@ -52,8 +52,8 @@ if [ "$PLOT_ONLY" = 0 ]; then
     echo "=== [$(date '+%F %T')] forecasts of the model $TAG for the days: $DAYS_LIST (until 18:15 UTC = 19:15 local time)"
     set -- $DAYS_LIST
     [ $# -ge 2 ] || set -- "$1" "$1"          # run_real_correct.sh wants two dates
-    SUFFIX="_${FOLDER}" TAG="$TAG" AUTO=1 T_TO="18:15" bash runs/run_real_correct.sh "$CSV" "$@" > "$OUT.log" 2>&1
-    grep -E "^===|forecast times between|no forecast|no data|not found|Error|Traceback" "$OUT.log"
+    SUFFIX="_${FOLDER}" TAG="$TAG" AUTO=1 T_TO="18:15" bash runs/run_real_correct.sh "$CSV" "$@" 2>&1 | tee "$OUT.log" \
+        | grep --line-buffered -E "^===|forecast times between|no forecast|no data|not found|Error|Traceback"
 else
     echo "=== [$(date '+%F %T')] plot only: the forecasts of $OUT are used"
 fi

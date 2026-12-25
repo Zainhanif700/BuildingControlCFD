@@ -57,13 +57,16 @@ OUT="$RL/correct_auto_${TAG}${SUFFIX}"
 mkdir -p "$RL"
 
 echo "Replay of the days $FIRST to $LAST with the model $TAG"
+echo "Every day takes a few minutes. Two lines appear when a day is finished; the table follows after the last day."
 cd "$HERE" || exit 1
-SUFFIX="$SUFFIX" TAG="$TAG" AUTO=1 bash runs/run_real_correct.sh "$CSV" "$@" > "$OUT.log" 2>&1
+# the full output goes to the log file (tee); the important lines are shown while the days run
 PATTERN="^===|forecast times between|no forecast|no data|not found|Error|Traceback"
 if [ "$FIRST" = "$LAST" ]; then      # a single day was run twice (see above): show it once
-    grep -E "$PATTERN" "$OUT.log" | awk '!seen[$0]++'
+    SUFFIX="$SUFFIX" TAG="$TAG" AUTO=1 bash runs/run_real_correct.sh "$CSV" "$@" 2>&1 | tee "$OUT.log" \
+        | grep --line-buffered -E "$PATTERN" | awk '!seen[$0]++ { print; fflush() }'
 else
-    grep -E "$PATTERN" "$OUT.log"
+    SUFFIX="$SUFFIX" TAG="$TAG" AUTO=1 bash runs/run_real_correct.sh "$CSV" "$@" 2>&1 | tee "$OUT.log" \
+        | grep --line-buffered -E "$PATTERN"
 fi
 FILES="$(ls "$OUT"/20??-??-??.npz 2>/dev/null)"
 [ -n "$FILES" ] || { echo "real_replay.sh: no day gave forecasts. See $OUT.log and the .txt files in $OUT"; exit 1; }
@@ -87,6 +90,7 @@ awk -v nl="$NL" '
 }
 
 # One picture per day and limit, drawn from the same day files (no new forecast). Limits: those of --limits, else 700 and 800.
+echo "Drawing the pictures ..."
 PIC="$OUT/pictures"
 mkdir -p "$PIC"
 PLIM="${LIMITS:-700 800}"
