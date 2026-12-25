@@ -193,11 +193,12 @@ every 1st, 2nd, 5th and 10th save (\tref{tab:saves} and \tref{tab:savesratio}).
   \end{tabular}
 \end{table}
 
-With saves every second, the solver matches OpenFOAM within about 2 to 3\,\%. N14 gives the same picture: 1.9--3.7\,\% with 1~s
-saves and 24--45\,\% with 10~s saves. For the calm scenario N01 (one window at 0.5~m/s), the save interval hardly matters
-(25.8\,\% with 10~s and 25.6\,\% with 1~s saves at 150~s, both with $\mathrm{Sc}_t=0.3$). The large value in N01 comes from
-the different Schmidt number: the solver uses 0.3 and OpenFOAM uses 0.7 (next section). So the solver itself matches
-OpenFOAM within about 2 to 3\,\% when the flow is saved every second. Only its input was too coarse in fast scenarios.
+With the airflow saved every second, the \cotwo{} of the solver differs from the \cotwo{} of OpenFOAM by about 2 to 3\,\%.
+N14 gives the same picture: 1.9--3.7\,\% with the airflow saved every second and 24--45\,\% with it saved every 10~s.
+For the calm scenario N01 (one window at 0.5~m/s), the save interval hardly matters (25.8\,\% with saves every 10~s and
+25.6\,\% with saves every second, at 150~s, both with $\mathrm{Sc}_t=0.3$). The large value in N01 comes from
+the different Schmidt number: the solver uses 0.3 and OpenFOAM uses 0.7 (next section). So the solver itself is within
+about 2 to 3\,\% of OpenFOAM when the airflow is saved every second. Only its input was too rough in fast scenarios: the airflow was saved too rarely to follow fast air.
 
 \section{Airflow after 150~s: mean flow compared with the OpenFOAM flow}
 From 160~s on, the \cotwo{} solver does not use the OpenFOAM flow but the mean flow of \eref{eq:meanflow}
