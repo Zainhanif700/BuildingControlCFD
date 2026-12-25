@@ -27,6 +27,23 @@ fmt_time() {
     if [ "$s" -ge 3600 ]; then echo "$((s / 3600)) h $((s % 3600 / 60)) min"; else echo "$((s / 60)) min $((s % 60)) s"; fi
 }
 LOOP_TOTAL=0; LOOP_K=0; LOOP_T0=0; LOOP_RUN_SUM=0; LOOP_RUN_N=0
+# opt_value <option> <default> <arguments...>: the value that the training will really use. It is the value after the LAST
+# <option> in the arguments (for example --iters 200 or --iters=200), or the default if the option is not given.
+opt_value() {
+    local name="$1" val="$2"
+    shift 2
+    while [ $# -gt 0 ]; do
+        case "$1" in
+            "$name") [ $# -ge 2 ] && { val="$2"; shift; } ;;
+            "$name="*) val="${1#*=}" ;;
+        esac
+        shift
+    done
+    echo "$val"
+}
+# networks_text <number>: "5 networks" or "1 network"; example_step <steps>: the step shown in the text 'm0 it <step>'
+networks_text() { if [ "$1" = 1 ]; then echo "1 network"; else echo "$1 networks"; fi; }
+example_step() { if [ "$1" -ge 5000 ] 2>/dev/null; then echo 5000; else echo "$1"; fi; }
 loop_begin() { LOOP_TOTAL="$1"; LOOP_K=0; LOOP_RUN_SUM=0; LOOP_RUN_N=0; }
 loop_item() { LOOP_K=$((LOOP_K + 1)); LOOP_T0=$(date +%s); echo "=== [$(date '+%F %T')] ($LOOP_K of $LOOP_TOTAL) $1"; }
 loop_item_end() {
@@ -237,11 +254,13 @@ cmd_train() {
     need_files "$TRANS" "bash pipeline.sh transitions all"
     ls "$RANS/checkpoints/$tag"/member*.pth > /dev/null 2>&1 \
         && die "a model named '$tag' already exists in $RANS/checkpoints. Choose another name."
-    echo "=== [$(date '+%F %T')] training $tag (5 networks, one after the other, 40000 steps each)"
-    echo "How to read the lines: 'm0 it 5000' is network 0 at step 5000. NLL is the training loss (smaller is better). The last number"
+    local iters members
+    iters=$(opt_value --iters 40000 ${@+"$@"}); members=$(opt_value --members 5 ${@+"$@"})
+    echo "=== [$(date '+%F %T')] training $tag ($(networks_text "$members")$([ "$members" = 1 ] || echo ", one after the other"), $iters steps each)"
+    echo "How to read the lines: 'm0 it $(example_step "$iters")' is network 0 at step $(example_step "$iters"). NLL is the training loss (smaller is better). The last number"
     echo "before '|' is the seconds since this network started. At some steps the line also shows the error of the forecast on the"
     echo "train and test scenarios (l2, in %) next to 'persistence' (the CO2 stays as it is). The model is useful when its error is"
-    echo "below persistence. At the end, a FINAL block gives the error of the 5 networks together (ensemble) and of each test scenario."
+    echo "below persistence. At the end, a FINAL block gives the error of the networks together (ensemble) and of each test scenario."
     ( cd "$RANS" && "$PY" train_forecast.py --data-dir data_transitions_v4 --transitions --scenarios "$SCEN" \
         --tag "$tag" --z 1.6 --c-offset 400 --open-flags --pad-prob 0.9 --tau --iters 40000 ${@+"$@"} ) \
         || die "the training failed (message above)"
@@ -280,7 +299,9 @@ cmd_sensor() {
         && die "a sensor model named '$tag' already exists in $SENS/checkpoints. Choose another name."
     cd "$SENS"
     echo "=== [$(date '+%F %T')] training sensor model $tag"
-    echo "First the sensor model is trained, 5 networks one after the other. A line like 'm0 it 5000' is network 0 at step 5000: the"
+    local members iters
+    members=$(opt_value --members 5 ${@+"$@"}); iters=$(opt_value --iters 20000 ${@+"$@"})
+    echo "First the sensor model is trained, $(networks_text "$members")$([ "$members" = 1 ] || echo " one after the other"). A line like 'm0 it $(example_step "$iters")' is network 0 at step $(example_step "$iters"): the"
     echo "training loss (smaller is better), the error on the test scenarios in % next to 'persistence' (the CO2 stays as it is) and"
     echo "the seconds since the network started. Then a diagnosis prints the error per scenario, the error in ppm and the warning test:"
     echo "how many rises of the CO2 got a warning in time and how many warnings were false alarms."
@@ -302,8 +323,10 @@ cmd_realmodel() {
     ls "$SENS/checkpoints/$tag"/member*.pth > /dev/null 2>&1 \
         && die "a sensor model named '$tag' already exists in $SENS/checkpoints. Choose another name."
     cd "$SENS"
-    echo "=== [$(date '+%F %T')] training the model $tag for the six wall stations (20000 steps, 5 networks)"
-    echo "A line like 'm0 it 5000' is network 0 at step 5000 (of 20000): the training loss (smaller is better), the error on the test"
+    local iters members
+    iters=$(opt_value --iters 20000 ${@+"$@"}); members=$(opt_value --members 5 ${@+"$@"})
+    echo "=== [$(date '+%F %T')] training the model $tag for the six wall stations ($iters steps, $(networks_text "$members"))"
+    echo "A line like 'm0 it $(example_step "$iters")' is network 0 at step $(example_step "$iters") (of $iters): the training loss (smaller is better), the error on the test"
     echo "scenarios in % next to 'persistence' (the CO2 stays as it is) and the seconds since the network started."
     SENSOR_NO_DOORS=1 "$PY" train_sensor.py --data-dir "$TRANS" --scenarios "$SCEN" --transitions --iters 20000 --members 5 \
         --log-every 5000 --noise 10 --direction-blind --gain-sd 0.10 --offset-sd 15 --seed 0 --tag "$tag" ${@+"$@"} \
