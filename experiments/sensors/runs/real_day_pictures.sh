@@ -57,7 +57,7 @@ if [ "$PLOT_ONLY" = 0 ]; then
     ONCE=""; [ "$N_DAYS" -eq 1 ] && ONCE=once
     SUFFIX="_${FOLDER}" TAG="$TAG" AUTO=1 T_TO="18:15" bash runs/run_real_correct.sh "$CSV" "$@" 2>&1 | tee "$OUT.log" \
         | grep --line-buffered -E "^===|forecast times between|no forecast|no data|not found|Error|Traceback" \
-        | progress_lines "$N_DAYS" $ONCE
+        | progress_lines "$N_DAYS" "${ONCE:--}" "$DAYS_LIST"
 else
     echo "=== [$(date '+%F %T')] plot only: the forecasts of $OUT are used"
 fi

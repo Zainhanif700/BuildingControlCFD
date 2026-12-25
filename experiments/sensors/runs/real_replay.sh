@@ -58,8 +58,8 @@ OUT="$RL/correct_auto_${TAG}${SUFFIX}"
 mkdir -p "$RL"
 
 echo "Replay of the days $FIRST to $LAST with the model $TAG"
-echo "Days to run: $N_DAYS. For every day, a line shows when it starts and one when it is finished, with the time it took."
-echo "After the first finished day, the estimated time left is shown. The table follows after the last day."
+echo "Days to run: $N_DAYS. The day that is running now is shown. When a day is finished, its line shows the time it took"
+echo "(measured) and the estimated time left. The table follows after the last day."
 cd "$HERE" || exit 1
 . "$HERE/runs/progress_lines.sh"
 # the full output goes to the log file (tee); the important lines are shown in plain words while the days run
@@ -67,7 +67,7 @@ PATTERN="^===|forecast times between|no forecast|no data|not found|Error|Traceba
 ONCE=""
 [ "$FIRST" = "$LAST" ] && ONCE=once      # a single day was run twice (see above): show it once
 SUFFIX="$SUFFIX" TAG="$TAG" AUTO=1 bash runs/run_real_correct.sh "$CSV" "$@" 2>&1 | tee "$OUT.log" \
-    | grep --line-buffered -E "$PATTERN" | progress_lines "$N_DAYS" $ONCE
+    | grep --line-buffered -E "$PATTERN" | progress_lines "$N_DAYS" "${ONCE:--}" "$DATES"
 FILES="$(ls "$OUT"/20??-??-??.npz 2>/dev/null)"
 [ -n "$FILES" ] || { echo "real_replay.sh: no day gave forecasts. See $OUT.log and the .txt files in $OUT"; exit 1; }
 
