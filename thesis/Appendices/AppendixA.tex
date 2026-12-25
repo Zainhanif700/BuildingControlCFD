@@ -424,7 +424,7 @@ simulated CO$_2$ at the station positions takes the place of the sensor values. 
   \item \texttt{sensor\_forecast.py}: the whole chain in one program. A sensor file goes through the reader, the mapper and the
         sensor model. The result is the forecast of the whole room and the CO$_2$ at a chosen point. The program draws one overview
         picture. When the real stations deliver data, only the first part changes: the reader of the file.
-  \item \texttt{warning\_rules.py} compares rules for the warning (margin, spread of the networks, next 30~s) and trains nothing.
+  \item \texttt{warning\_rules.py} compares rules for the warning (margin, spread of the networks, next 30~s). It trains nothing.
         \texttt{lecture\_demo.py} runs a synthetic lecture through the whole chain, with forecasts and warnings.
 \end{itemize}
 

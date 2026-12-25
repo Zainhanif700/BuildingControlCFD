@@ -131,7 +131,7 @@ For comparison, the benchmark case study has 11.5\,\% and 29.8\,\% on the test s
 \section{Checks of the assumptions about the sensor data}
 \label{sec:sensorchecks}
 Four assumptions about the sensor data were checked: the number of people, the direction of the air, the size of the window
-opening and the whole chain from the sensor file to the forecast. The checks used the nine stations on the three random splits. The strict error is given for each split. The checks of the people and of the direction count every sample of the test scenarios. The check of the window speeds counts every fourth sample, like the numbers of \cref{ch:sensors}, so its values for the true speeds are a little different.
+opening and the whole chain from the sensor file to the forecast. The checks used the nine stations on the three random splits. The strict error is given for each split. The checks of the people and of the direction count every sample of the test scenarios. The check of the window speeds counts every fourth sample, like the numbers of \cref{ch:sensors}. So its values for the true speeds are a little different.
 
 \medskip\noindent\textbf{People.} The stations do not count people, so a model without the number of people was tested. On the three random splits, its strict error is 23.3, 22.1 and 22.0\,\%. With the number of people it is 23.0, 22.3 and 21.6\,\%.
         The model works without it.
@@ -145,7 +145,7 @@ opening and the whole chain from the sensor file to the forecast. The checks use
         percentage point. With doubled speeds it is 24.5\,\% at most. In the definition of the paper it stays between 3.9
         and 4.3\,\%. So an unknown size of the window opening does not break the forecast.
 
-\medskip\noindent\textbf{The whole chain.} The path that the sensor data takes was tested with a synthetic sensor file made from a simulation file: a sensor file in the
-        format of the server, then the reader, the mapper, the model and the forecast. The strict error is within one percentage point of the error when the
-        model gets the history directly. After one fix, the mapper converted the window speeds correctly in all cases. The mistake was that outlet windows
-        were treated as closed.
+\medskip\noindent\textbf{The whole chain.} The whole path of the sensor data was tested with a synthetic sensor file. It was made from a simulation file, in the
+        format of the server. The file goes through the reader, the mapper and the model, and ends in the forecast. The strict error is
+        within one percentage point of the error when the model gets the history directly. At first, the mapper treated outlet windows
+        as closed. After this was fixed, it converted the window speeds correctly in all cases.
