@@ -622,17 +622,17 @@ answer this. \tref{tab:measures} lists all measures, and each one is explained w
     \midrule
     \multicolumn{3}{l}{\textbf{Error of the forecast}}\\
     \cmidrule(lr){1-3}
-    \hspace{1em}RMSE [ppm] & Typical size of the forecast error. Large errors count more. & lower\\
-    \hspace{1em}MAE [ppm] & Average size of the forecast error, without its sign. & lower\\
-    \hspace{1em}Bias [ppm] & Average error with its sign. Positive if the forecast is too high. & closer to 0\\
-    \hspace{1em}Skill & How much lower the RMSE is than the RMSE of persistence. 0 is the same, 1 is no error. & higher\\
+    \hspace{1em}RMSE [ppm] & How many ppm the forecast is off, typically. Big misses count extra. & lower\\
+    \hspace{1em}MAE [ppm] & How many ppm the forecast is off on average. & lower\\
+    \hspace{1em}Bias [ppm] & Is the forecast too high or too low on average? 0 is best. & closer to 0\\
+    \hspace{1em}Skill & Is the forecast better than ``nothing will change''? 0 means not better, 1 means perfect. & higher\\
     \addlinespace[6pt]
     \multicolumn{3}{l}{\textbf{Quality of the warning}}\\
     \cmidrule(lr){1-3}
-    \hspace{1em}Precision & Share of the warnings that were followed by the limit. & higher\\
-    \hspace{1em}Recall & Share of the times with a coming limit that got a warning. & higher\\
-    \hspace{1em}$F_1$ & Precision and recall in one number. & higher\\
-    \hspace{1em}CSI & Share of the hits among all warnings and all missed rises. & higher\\
+    \hspace{1em}Precision & When it warned, how often was it right? & higher\\
+    \hspace{1em}Recall & When the limit was coming, how often did it warn? & higher\\
+    \hspace{1em}$F_1$ & One number from precision and recall. & higher\\
+    \hspace{1em}CSI & How many hits there were out of all hits, false alarms and missed rises. & higher\\
     \bottomrule
   \end{tabular}
 \end{table}
