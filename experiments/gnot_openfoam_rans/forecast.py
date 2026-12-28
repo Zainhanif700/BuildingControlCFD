@@ -2,6 +2,7 @@
 The CO2 forecast model (GNOT-style, as in Bian & Shi 2025): last 6 min of CO2 on a plane -> next 3 min, plus data loading and the l2 error.
 """
 import math
+import os
 
 import numpy as np
 import torch
@@ -11,7 +12,11 @@ import common
 from gnot_model import FourierFeatures, WINDOW_CENTERS, DOOR_CENTERS, ROOM_CENTER
 from point_sampler import ROOM_X, ROOM_Y, ROOM_Z, V_MAX
 
-H_IN, T_OUT, DT = 12, 6, 30.0
+H_IN, DT = 12, 30.0
+# number of 30 s steps that are forecast: 6 = 3 min (the thesis models). SENSOR_T_OUT=12 gives 6 min, 20 gives 10 min. The runs have
+# 61 frames (30 min), so up to about 40 steps fit. A model has to be trained and tested with the same value.
+T_OUT = int(os.environ.get("SENSOR_T_OUT", "6"))
+assert 1 <= T_OUT <= 40, f"SENSOR_T_OUT={T_OUT}: use a number of 30 s steps between 1 and 40"
 N_MAX_FC = 80.0
 N_HIST_TOKENS = 900
 TAU_CAP = 12      # time since the last window change in maps (30 s each); from 6 min on the history lies after the change
@@ -219,6 +224,16 @@ class PlaneData:
         fut = f[t0 + 1:t0 + 1 + T_OUT].T
         return hist, fut
 
+    def query_index(self, Q, gen):
+        """The plane points where a training sample is asked to forecast (all points equally likely)."""
+        return torch.randint(self.xyz.shape[0], (Q,), generator=gen).to(self.dev)
+
+    def draw_people(self, n_lo, n_hi, gen):
+        """People now (N) and before the window change (NA) of one training sample (default: both uniform in n_lo..n_hi)."""
+        N = float(n_lo + (n_hi - n_lo) * torch.rand(1, generator=gen))
+        NA = float(n_lo + (n_hi - n_lo) * torch.rand(1, generator=gen)) if self.H is not None else 0.0
+        return N, NA
+
     def batch(self, B, Q, gen, n_lo=10.0, n_hi=80.0, pad_prob=0.0, with_tau=False):
         """pad_prob > 0 (transition data only): this share of the samples has the window change inside the history.
         with_tau: also return the time since the last window change (B, 1) as an eighth value."""
@@ -227,15 +242,14 @@ class PlaneData:
         for _ in range(B):
             k = int(torch.randint(len(self.cases), (1,), generator=gen))
             t0 = self.t0s[k][int(torch.randint(len(self.t0s[k]), (1,), generator=gen))]
-            N = float(n_lo + (n_hi - n_lo) * torch.rand(1, generator=gen))
-            NA = float(n_lo + (n_hi - n_lo) * torch.rand(1, generator=gen)) if self.H is not None else 0.0
+            N, NA = self.draw_people(n_lo, n_hi, gen)
             if pad_prob > 0 and self.H is not None and float(torch.rand(1, generator=gen)) < pad_prob:
                 t0 = int(torch.randint(H_IN - 1, (1,), generator=gen))
                 hist, fut = self.sample_padded(k, t0, N, NA)
             else:
                 hist, fut = self.sample(k, t0, N, NA)
             taus.append(tau_of(t0, self.H is not None))
-            qi = torch.randint(Np, (Q,), generator=gen).to(self.dev)
+            qi = self.query_index(Q, gen)
             qh.append(hist[qi]); qx.append(self.xyz[qi]); tg.append(fut[qi])
             hh.append(hist[self.hist_idx]); hx.append(self.xyz[self.hist_idx])
             V.append(self.V[k]); Ns.append(N)

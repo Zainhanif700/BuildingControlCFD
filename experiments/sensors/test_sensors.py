@@ -66,7 +66,7 @@ def test_closed_window(tmp):
     recs = []
     for s in st.STATIONS:
         for k in range(13):
-            recs.append({"time": 30.0 * k, "station": s.id, "co2": 500.0, "speed": 0.4, "distance": 20.0})
+            recs.append({"time": 30.0 * k, "station": s.id, "co2": 500.0, "speed": 0.4, "distance": st.DIST_CLOSED_MM})
     m = mapper.model_inputs(recs, 360.0, people=30)
     assert np.all(m["V"] == 0) and np.all(m["doors"] == 0)
     assert np.allclose(m["hist"], 100.0)
@@ -74,7 +74,7 @@ def test_closed_window(tmp):
 
 
 def test_missing_data():
-    recs = [{"time": 0.0, "station": st.STATIONS[0].id, "co2": 500.0, "speed": None, "distance": 300.0}]
+    recs = [{"time": 0.0, "station": st.STATIONS[0].id, "co2": 500.0, "speed": None, "distance": st.DIST_OPEN_MM}]
     try:
         mapper.model_inputs(recs, 360.0, people=30)
     except ValueError as e:

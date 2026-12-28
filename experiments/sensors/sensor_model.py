@@ -114,17 +114,44 @@ class SensorForecastGNOT(ForecastGNOT):
 class SensorPlaneData(PlaneData):
     """Same data as PlaneData, but the history comes only from the plane points next to the stations."""
     def __init__(self, paths, device, z=st.Z_STATION, transitions=False, noise=0.0, stations=None, hist_len=H_IN,
-                 t0_min=0, t0_max=None):
+                 t0_min=0, t0_max=None, gain_sd=0.0, offset_sd=0.0, seat_frac=0.0, empty_frac=0.0):
         super().__init__(paths, device, seed=0, z=z, transitions=transitions)
+        # share of the training samples with an empty room (0 people now; before: empty or 10..80 people). 0 = as before
+        self.empty_frac = float(empty_frac)
+        # station errors that stay the same over the whole history (real stations differ by a gain and an offset):
+        # every station gets, per training sample, a gain 1 + N(0, gain_sd) and an offset N(0, offset_sd) [ppm]
+        self.gain_sd = float(gain_sd)
+        self.offset_sd = float(offset_sd)
         stations = stations or st.STATIONS
         xy = self.xyz[:, :2].cpu().numpy()
         cells = [int(np.argmin((xy[:, 0] - s.x) ** 2 + (xy[:, 1] - s.y) ** 2)) for s in stations]
         self.hist_idx = torch.tensor(cells, device=device)
         self.noise = float(noise)
+        # share of the training questions that lie in the seating area (0 = all plane points equally likely, as before)
+        self.seat_frac = float(seat_frac)
+        (x0, x1), (y0, y1), _ = common.SEAT_BOX
+        self.seat_idx = torch.nonzero((self.xyz[:, 0] >= x0) & (self.xyz[:, 0] <= x1) & (self.xyz[:, 1] >= y0)
+                                      & (self.xyz[:, 1] <= y1)).flatten()
         # a longer history needs later start times; t0_min makes runs with different histories use the same samples
         self.hist_len = int(hist_len)
         last = lambda f: f.shape[0] - T_OUT if t0_max is None else min(f.shape[0] - T_OUT, int(t0_max) + 1)
         self.t0s = [list(range(max(self.hist_len - 1, int(t0_min)), last(f))) for f in self.frames]
+
+    def draw_people(self, n_lo, n_hi, gen):
+        N, NA = super().draw_people(n_lo, n_hi, gen)
+        if self.empty_frac > 0 and float(torch.rand(1, generator=gen)) < self.empty_frac:
+            # empty room now: the CO2 of the new setting is zero (only the old CO2 decays), or the room was empty before too (flat)
+            N = 0.0
+            if float(torch.rand(1, generator=gen)) < 0.5:
+                NA = 0.0
+        return N, NA
+
+    def query_index(self, Q, gen):
+        if self.seat_frac <= 0 or len(self.seat_idx) == 0:
+            return super().query_index(Q, gen)
+        n_seat = int(round(self.seat_frac * Q))
+        pick = self.seat_idx[torch.randint(len(self.seat_idx), (n_seat,), generator=gen).to(self.dev)]
+        return torch.cat([pick, super().query_index(Q - n_seat, gen)])
 
     def sample(self, k, t0, N, NA=0.0):
         """History (hist_len steps) and future frames for N people now and NA people before."""
@@ -135,6 +162,10 @@ class SensorPlaneData(PlaneData):
 
     def batch(self, B, Q, gen, n_lo=10.0, n_hi=80.0):
         qx, qh, hx, hh, V, N, tg = super().batch(B, Q, gen, n_lo, n_hi)
+        if self.gain_sd > 0:
+            hh = hh * (1.0 + self.gain_sd * torch.randn((hh.shape[0], hh.shape[1], 1), generator=gen).to(hh.device))
+        if self.offset_sd > 0:
+            hh = hh + self.offset_sd * torch.randn((hh.shape[0], hh.shape[1], 1), generator=gen).to(hh.device)
         if self.noise > 0:
             hh = hh + self.noise * torch.randn(hh.shape, generator=gen).to(hh.device)
         return qx, qh, hx, hh, V, N, tg

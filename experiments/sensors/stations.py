@@ -22,10 +22,15 @@ CLOSED_WINDOWS = [1, 8]  # no station at these windows
 CLOSED_DOORS = []        # door 2 can also be open, so it gets a station too (use [2] for the 7-station setup)
 if os.environ.get("SENSOR_NO_DOOR2") == "1":      # the 7-station setup (door 2 without a station) for one test
     CLOSED_DOORS = [2]
+if os.environ.get("SENSOR_NO_DOORS") == "1":      # the 6-station setup of the real data (no door stations yet)
+    CLOSED_DOORS = [1, 2]
 
-# distance sensor: a larger distance than this means the window or door is open (assumed)
-OPEN_ABOVE_MM = 100.0
-DIST_OPEN_MM, DIST_CLOSED_MM = 300.0, 20.0     # values used for synthetic data
+# distance sensor: a SMALLER distance than this means the window or door is open.
+# Source: the night readings of the real dump (windows closed): 687-806 mm at all six stations, never below 400 mm; the
+# readings below 400 mm (80-160 mm) come with a fast CO2 drop on 3 Dec 2026. The sensor team has not measured these
+# values and has not confirmed the meaning (7 Dec 2026).
+OPEN_BELOW_MM = 400.0
+DIST_OPEN_MM, DIST_CLOSED_MM = 120.0, 750.0     # values used for synthetic data
 
 CO2_OUTDOOR = 400.0      # ppm
 CO2_NOISE_PPM = 10.0     # noise of the synthetic CO2 values (assumed)
@@ -69,7 +74,8 @@ VIRTUAL_SETS = {
     # one sensor at other places of the seating area
     "front": [(4.0, 4.5)],                                           # blackboard side
     "back": [(11.5, 4.5)],                                           # door 2 side
-    "windowside": [(7.75, 6.6)],                                     # towards the window wall
+    "c1": [(4.7935, 4.5711)],                                        # Station-C1 (id 9), position from the dashboard (z 2.10 m)
+    "windowside": [(7.75, 6.6)],                                   # towards the window wall
     "doorside": [(7.75, 2.4)],                                       # towards the door wall
     # a grid of 16, to see what many sensors would give
     "16": [(x, y) for y in (2.625, 3.875, 5.125, 6.375) for x in (4.19, 6.56, 8.94, 11.31)],

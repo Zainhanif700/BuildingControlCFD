@@ -12,7 +12,7 @@ import torch
 
 import stations as st
 from sensor_model import SensorForecastGNOT, SensorPlaneData
-from forecast import nll, evaluate
+from forecast import nll, evaluate, T_OUT
 from train_forecast import split, c_scale_of
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -49,8 +49,8 @@ def drop_stations(hx, hh, p, gen):
 
 
 def train_one(k, tr, te, a, dev, c_scale):
-    torch.manual_seed(1000 + k)
-    gen = torch.Generator().manual_seed(2000 + k)
+    torch.manual_seed(1000 + k + 100 * a.seed)
+    gen = torch.Generator().manual_seed(2000 + k + 100 * a.seed)
     model = SensorForecastGNOT(d=a.d, layers=a.layers, c_scale=c_scale, anchor=a.anchor, blind=a.blind,
                                hist_len=a.hist, people_blind=a.people_blind, physics=a.physics,
                                direction_blind=a.direction_blind).to(dev)
@@ -78,7 +78,7 @@ def train_one(k, tr, te, a, dev, c_scale):
     torch.save({"state": model.state_dict(), "c_scale": c_scale, "d": a.d, "layers": a.layers,
                 "stations": a.stations, "noise": a.noise, "anchor": a.anchor,
                 "blind": a.blind, "hist": a.hist, "t0_min": a.t0_min, "people_blind": a.people_blind,
-                "physics": a.physics, "direction_blind": a.direction_blind},
+                "physics": a.physics, "direction_blind": a.direction_blind, "t_out": T_OUT},
                os.path.join(a.out, f"member{k}.pth"))
     model.eval()
     return model
@@ -114,9 +114,19 @@ def main():
                     help="0 = the fixed split of the scenario file; otherwise a random split with 8 N and 8 A test scenarios")
     ap.add_argument("--seen-config", action="store_true",
                     help="test: the test scenarios are the training scenarios at LATER times (window setting seen in training)")
+    ap.add_argument("--seat-frac", type=float, default=0.0,
+                    help="share of the training questions that lie in the seating area (0 = all plane points equally likely)")
+    ap.add_argument("--empty-frac", type=float, default=0.0,
+                    help="share of the training samples with an empty room (0 people now; before the change empty or 10..80 people); "
+                         "before this option the training had 10..80 people only. 0 = as before")
     ap.add_argument("--z", type=float, default=1.6)
     ap.add_argument("--noise", type=float, default=10.0, help="noise on the station CO2 in training [ppm]")
+    ap.add_argument("--gain-sd", type=float, default=0.0,
+                    help="training: every station gets a random gain 1 + N(0, this) that stays the same over the history")
+    ap.add_argument("--offset-sd", type=float, default=0.0,
+                    help="training: every station gets a random offset N(0, this) [ppm] that stays the same over the history")
     ap.add_argument("--members", type=int, default=5)
+    ap.add_argument("--seed", type=int, default=0, help="other random numbers for the networks and the training samples (0 = as before)")
     ap.add_argument("--iters", type=int, default=20000)
     ap.add_argument("--batch", type=int, default=8)
     ap.add_argument("--queries", type=int, default=1024)
@@ -147,7 +157,8 @@ def main():
         test_files = train_files
     else:
         tr = SensorPlaneData(train_files, dev, z=a.z, transitions=a.transitions, noise=a.noise, stations=used,
-                             hist_len=a.hist, t0_min=a.t0_min)
+                             hist_len=a.hist, t0_min=a.t0_min, gain_sd=a.gain_sd, offset_sd=a.offset_sd, seat_frac=a.seat_frac,
+                             empty_frac=a.empty_frac)
         te = SensorPlaneData(test_files, dev, z=a.z, transitions=a.transitions, stations=used,
                              hist_len=a.hist, t0_min=a.t0_min)
     print("test scenarios: " + " ".join(os.path.basename(f).replace(".npz", "") for f in test_files), flush=True)
