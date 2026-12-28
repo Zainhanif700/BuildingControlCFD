@@ -21,6 +21,15 @@ described at the end.
 | `lecture_demo.py` | A synthetic lecture (420 ppm start, students come and go) through the whole chain, with the warning. |
 | `diagnose_position.py` | How well a place in the room tells the average CO2 of the seating area (why one place gives no gain). |
 | `test_sensors.py` | Small tests with fake data. They run on a CPU in a few minutes. |
+| `real_check.py` | Replays real sensor data: for every 30 s the model reads the last 6 minutes of the stations and forecasts the next 3 minutes. Saves the forecasts of each day. |
+| `real_warn.py` | Warning test on the saved forecasts of real days: events found, false alarms, warning time. Takes seconds, no model is run. |
+| `real_metrics.py` | RMSE, MAE and the confusion matrix of the warning on real days. |
+| `real_metrics_more.py` | More measures on real days: bias, skill compared with "stays as it is", error of each step, bootstrap range, precision, recall, F1, CSI and the precision-recall curves. |
+| `real_same_rows.py` | Keeps only the forecast times that two replays have in common (for the 6 and 15 minute models). |
+| `plot_real_zoom.py` | Picture of one rise with the three forecasts (trend, model, mixed). |
+| `plot_real_day.py` | Picture of a whole day with the lectures of room 1-130. |
+| `plot_real_events.py`, `plot_real_example.py` | Pictures of the events and examples of real days. |
+| `runs/real_history15.sh`, `runs/real_history15_same.sh` | Test of a longer station history: the model gets 15 minutes instead of 6, and the two are counted on the same forecast times. |
 | `runs/run_*.sh` | The test series I ran (each script says what it does in its first lines; start them as `bash runs/run_final.sh <data dir> <scenario file>`). |
 
 ## Quick start
@@ -84,5 +93,6 @@ six parts: (1) RMSE, MAE, bias and skill against persistence, for all 6 steps an
 step; (3) the RMSE with a range from 2000 draws of the days (95 % of the draws); (4) the warning per forecast time
 (precision, recall, F1); (5) the same for margins from -50 to 100 ppm; (6) the events, as in the table of step 2.
 
-## Results so far (simulation only)
-See the thesis chapter on the sensors (chapter 9). The tests in `runs/run_*.sh` give the numbers.
+## Results
+The results are in Chapter 7 of the thesis: simulated data in Sections 7.7 to 7.9, real readings in Sections 7.10 to 7.12.
+The tests in `runs/run_*.sh` give the numbers.

@@ -3,6 +3,16 @@
 Versions are named by their date, `vYYYY-MM-DD`. The newest entry is on top. A script that was changed has an
 "Updated" line with the date in its first lines. Older changes: `git log`.
 
+## v2026-12-28 (28 Dec 2026)
+- `experiments/sensors/`: test of the warning on real sensor readings (`real_check.py`, `real_warn.py`), new measures
+  (`real_metrics.py`, `real_metrics_more.py`), pictures (`plot_real_*.py`), the test of a longer station history
+  (`runs/real_history15.sh`), and the data of the 13 thesis days (`real_data/sensor_thesis_days.csv`).
+- `pipeline.sh`: new commands `realmodel` and `realdata`. All steps now print the progress (which scenario, measured time,
+  time left) and a short text on how to read the output.
+- `README.md`: results updated to the thesis, new section on real sensor readings.
+- Step-by-step guide: step 3 in tmux, progress command for step 3, new step 8 (test on real sensor data).
+- `thesis/` has the latest version of the thesis.
+
 ## v2026-12-05 (5 Dec 2026)
 - New helper `pipeline.sh` in the project folder: one command for each step of the chain, for example
   `bash pipeline.sh airflow all --cores 4`. It only calls the existing scripts with the right folders and options.
