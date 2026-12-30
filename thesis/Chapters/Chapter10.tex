@@ -64,3 +64,21 @@ windows and doors. A neural operator, trained on CFD simulation data, forecasts 
         scenario N28 and 10.2\,\% in the calm scenario N01.
   \item The temperature is not simulated.
 \end{itemize}
+
+\section{Future directions}
+The work of this thesis can be continued in several directions.
+\begin{itemize}
+  \item \textbf{More real data.} The test on real readings used thirteen days. More weeks and other seasons would show how the
+        warning works with other outdoor temperatures and other lecture times. Stations at the doors would give the real state of
+        the doors.
+  \item \textbf{The number of people.} In the real test, the model was run with 0 to 70 people, and the number whose forecasts
+        fitted the stations best was used. A people counter at the door would give the number directly.
+  \item \textbf{Temperature.} A simulation with temperature would let the model see warm air that rises. It would also be a
+        step towards the heating energy that the open windows cost.
+  \item \textbf{Control of the windows.} The forecast and the warning can be used by a controller. It opens the windows when the
+        \cotwo{} will pass the limit, and closes them when the air is good again.
+  \item \textbf{Other rooms.} The chain from the room geometry to the trained model is documented and run by scripts
+        (Appendix~\ref{app:workflow}). With new simulations, it can be used for another room.
+  \item \textbf{Learning from real data.} The model was trained with simulations only. Real readings from many lecture days
+        could be used to adjust it further to the room.
+\end{itemize}

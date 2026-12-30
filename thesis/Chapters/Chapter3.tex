@@ -59,7 +59,7 @@ Scenario set 3 was therefore simulated with these rules:
 \end{itemize}
 Scenario set 3 has 40 scenarios, 10 for each of the four combinations of the two doors. 32 of them are for training and
 8 for testing. Together with the 28 scenarios of scenario set 2 this gives 68 scenarios. The OpenFOAM settings are the same as
-before (\sref{sec:simsettings}), and the airflow of the first 150~s is saved every second (\cref{ch:dataset}). The model is
+for scenario set 2. They are given in \sref{sec:simsettings} below. The airflow of the first 150~s is saved every second (\cref{ch:dataset}). The model is
 also told which windows and doors are open.
 
 The sensor stations stand at the windows W2 to W7 and at both doors. The windows W1 and W8 have no station. In 3 of the 40
@@ -70,8 +70,8 @@ window has a station. The results of the model trained on scenario sets 2 and 3 
 \label{sec:simsettings}
 \tref{tab:sim} and \tref{tab:simco2} show the OpenFOAM settings. At an open window, the air comes in with the same speed over the whole opening.
 The speed starts at zero and reaches its full value after about 2~s. The wall functions are \texttt{nutkWallFunction} for the
-turbulent viscosity and \texttt{omegaWallFunction} for $\omega$. OpenFOAM also calculates the \cotwo{} itself. This is used
-to check the \cotwo{} solver that was written for this thesis (\cref{ch:dataset}).
+turbulent viscosity and \texttt{omegaWallFunction} for $\omega$. OpenFOAM can also calculate the \cotwo{} together with the
+flow. This \cotwo{} of OpenFOAM is only used to check the \cotwo{} solver that was written for this thesis (\cref{ch:dataset}).
 
 \begin{table}[H]
   \centering
@@ -173,5 +173,8 @@ do not get smaller from the 15~cm to the 10~cm mesh in S08, and they are still l
 study does not show a mesh-independent solution. The 8~cm mesh is the finest of the three meshes, and it was used for all
 simulations after scenario set 1.
 
-The $y^+$ tells how well the first cell at the wall fits the wall functions. On the 8~cm mesh it is between 2 and 140
+The $y^+$ is the distance $y$ of the centre of the first cell from the wall, written without a unit:
+$y^+=u_\tau y/\nu$. Here $u_\tau=\sqrt{\tau_w/\rho}$ is the friction velocity, with the shear stress $\tau_w$ at the wall and the
+density $\rho$ of the air, and $\nu$ is the kinematic viscosity. The $y^+$ tells how well the first cell at the wall fits the
+wall functions. On the 8~cm mesh it is between 2 and 140
 for S02 and between 21 and 571 for S08, and the mean values are 42 and 163. The wall functions were used without changes.

@@ -95,7 +95,9 @@ the rest does not change if the data comes from a file first and from the databa
 \end{table}
 
 The mapper does four things. It puts the records on the 30~s time steps. It decides that a window or a door is open if
-the measured distance is larger than 100~mm (an assumed value). It assigns each station to its window or door. And it
+the measured distance is larger than 100~mm (an assumed value). It assigns each station to its window or door. The place
+of each station is fixed in the program. It is taken from the station list of the sensor server, and the synthetic stations
+(\sref{sec:synthetic}) use the same places. And it
 converts the measured air speed into the window speed of the model with a factor that is 1.0 until the real opening size is
 known. A window that is closed gets the speed 0.
 
@@ -157,8 +159,8 @@ change. In training, Gaussian noise with a standard deviation of 10~ppm is added
 \label{sec:synthetic}
 Sensor data is produced from the simulations. The \cotwo{} at the positions of the nine stations is taken every 30~s and
 noise of 10~ppm is added, like the noise of a real \cotwo{} sensor. The air speed and the distance (300~mm for an open window or door,
-20~mm for a closed one) are written in the same columns as the real data, with the values multiplied by $10^6$ as on the
-server. With this data the whole chain from the stations to the forecast can be tested.
+20~mm for a closed one) are written in the same columns as the real data, with the values multiplied by $10^6$. The server saves
+every value as an integer multiplied by $10^6$, and the synthetic data has the same format. With this data the whole chain from the stations to the forecast can be tested.
 
 In a real lecture, the number of people changes. The air only carries the \cotwo{} along, and the airflow of a scenario stays the
 same. So the \cotwo{} for a changing number of people can be built from the simulations with a constant number of people.
@@ -551,7 +553,7 @@ looks 3~minutes ahead.
 \fref{fig:realweek1} and \fref{fig:realweek2} show the week from Monday 7 to Sunday 13~December 2026. Each day runs from 08:00
 to 19:15 local time. The warning uses the model forecast, the limit of 800~ppm and no margin.
 
-The grey blocks are the lectures of the study programme in room 1-130. The timetable lists only the lectures of this programme.
+The grey blocks are the lectures of the study programme M.Sc. High Integrity Systems in room 1-130. The timetable lists only the lectures of this programme.
 The purple blocks are the other teaching periods of the timetable, from Monday to Friday. They show only the times.
 
 In this week the model warned in time for 13 of 15 events and gave 6 false alarms. There is no lecture on Saturday and
@@ -625,7 +627,7 @@ answer this. \tref{tab:measures} lists all measures, and each one is explained w
     \hspace{1em}RMSE [ppm] & How many ppm the forecast is off, typically. Big misses count extra. & lower\\
     \hspace{1em}MAE [ppm] & How many ppm the forecast is off on average. & lower\\
     \hspace{1em}Bias [ppm] & Is the forecast too high or too low on average? 0 is best. & closer to 0\\
-    \hspace{1em}Skill & Is the forecast better than ``nothing will change''? 0 means not better, 1 means perfect. & higher\\
+    \hspace{1em}Skill & Is the forecast better than persistence (``the \cotwo{} stays as it is now'')? 0 means not better, 1 means perfect. & higher\\
     \addlinespace[6pt]
     \multicolumn{3}{l}{\textbf{Quality of the warning}}\\
     \cmidrule(lr){1-3}

@@ -357,7 +357,9 @@ options: \texttt{-{}-transitions -{}-open-flags -{}-pad-prob 0.9 -{}-tau -{}-ite
   \item use the maps at 1.6~m height;
   \item also report the error in the definition of the paper, which includes the 400~ppm of the outdoor air.
 \end{itemize}
-The five networks are averaged. At the end, the program prints the error on the 16 test scenarios.
+The five networks have the same settings and the same data. They differ only by the random seed: network $k$ ($k=0$ to 4)
+starts from the seed $1000+k$, and its training samples are drawn with the seed $2000+k$. The five networks are averaged. At
+the end, the program prints the error on the 16 test scenarios.
 
 The program does not overwrite old results. If a name (\texttt{<tag>}) is already used, the helper and the program stop. The
 command below trains the model under a name of your choice, here \texttt{my\_model}. More options can be added at the end of the
@@ -678,37 +680,37 @@ core.
   \caption{Physical parameters of the simulations.}
   \label{tab:params}
   \small
-  \begin{tabular}{l>{\raggedright\arraybackslash}p{8cm}}
+  \begin{tabular}{l c >{\raggedright\arraybackslash}p{7cm}}
   \toprule
-  Quantity & Value\\
+  Quantity & Symbol & Value\\
   \midrule
-  Kinematic viscosity of air & $1.5\times10^{-5}$~m\textsuperscript{2}/s\\
-  \cotwo{} diffusivity & $1.6\times10^{-5}$~m\textsuperscript{2}/s\\
-  Turbulent Schmidt number & 0.7 (OpenFOAM flow), 0.3 (mean flow)\\
-  Exhaled air per person & 6~L/min at 40,000~ppm \cotwo{}\\
-  People in every simulation & 20 (the \cotwo{} scales with the number of people)\\
-  Outdoor \cotwo{} & 400~ppm\\
-  Inlet turbulence & intensity 5\,\%, length scale 0.1~m\\
-  Seating area & $3.0\le x\le12.5$~m, $2.0\le y\le7.0$~m, $1.0\le z\le1.2$~m\\
+  Kinematic viscosity of air & $\nu$ & $1.5\times10^{-5}$~m\textsuperscript{2}/s\\
+  \cotwo{} diffusivity & $D$ & $1.6\times10^{-5}$~m\textsuperscript{2}/s\\
+  Turbulent Schmidt number & $\mathrm{Sc}_t$ & 0.7 (OpenFOAM flow), 0.3 (mean flow)\\
+  Exhaled air per person & -- & 6~L/min at 40,000~ppm \cotwo{}\\
+  People in every simulation & $n_p$ & 20 (the \cotwo{} scales with the number of people)\\
+  Outdoor \cotwo{} & -- & 400~ppm\\
+  Inlet turbulence & -- & intensity 5\,\%, length scale 0.1~m\\
+  Seating area & -- & $3.0\le x\le12.5$~m, $2.0\le y\le7.0$~m, $1.0\le z\le1.2$~m\\
   \bottomrule
 \end{tabular}
 \end{table}
 
 \medskip\noindent\textbf{Equations of the k-$\omega$ SST model.}
 The model has two transport equations. \eref{eq:sstk} is for the turbulent kinetic energy $k$, and \eref{eq:sstw} is for the
-specific dissipation rate $\omega$. \eref{eq:sstnut} gives the turbulent viscosity $\nu_t$ of \eref{eq:rans}:
+specific dissipation rate $\omega$. The turbulent viscosity $\nu_t$ of \eref{eq:rans} follows from them by \eref{eq:nut} in
+\cref{ch:background}.
 \begin{align}
   \frac{\partial k}{\partial t} + \nabla\cdot(\bar{\mathbf{u}}\,k) &= \nabla\cdot\big[(\nu+\alpha_k\nu_t)\nabla k\big] + P_k - \beta^{*}\omega k, \label{eq:sstk}\\
   \frac{\partial \omega}{\partial t} + \nabla\cdot(\bar{\mathbf{u}}\,\omega) &= \nabla\cdot\big[(\nu+\alpha_\omega\nu_t)\nabla \omega\big]
-  + \gamma S^2 - \beta\omega^2 + (1-F_1)\,CD_{k\omega}, \label{eq:sstw}\\
-  \nu_t &= \frac{a_1 k}{\max(a_1\omega,\; S F_2)}. \label{eq:sstnut}
+  + \gamma S^2 - \beta\omega^2 + (1-F_1)\,CD_{k\omega}. \label{eq:sstw}
 \end{align}
 In \eref{eq:sstk}, the left side is the change of $k$ in time and its transport with the mean flow. On the right, the first
 term is the spreading of $k$ by diffusion. $P_k$ is the production of $k$, the energy that the eddies take from the mean flow
 where the flow is sheared. The last term, $\beta^{*}\omega k$, is the loss of $k$, the energy that the eddies turn into heat.
 \eref{eq:sstw} has the same structure for $\omega$: transport and diffusion, then the production $\gamma S^2$ and the loss
 $\beta\omega^2$. The cross-diffusion term $(1-F_1)\,CD_{k\omega}$ is switched on away from the walls, where the model
-behaves like a k-$\epsilon$ model. In \eref{eq:sstnut}, the viscosity is about $k/\omega$. The maximum in the denominator
+behaves like a k-$\epsilon$ model. The viscosity of \eref{eq:nut} is about $k/\omega$. Its maximum in the denominator
 limits it where the strain rate is large.
 
 The symbols are: $S$ the magnitude of the mean strain rate, $F_1$ and $F_2$ blending functions, and $CD_{k\omega}$ the
@@ -733,6 +735,8 @@ constants \citep{menter1994}.
   \item All steps run on the lab computer of the university (Linux). The demo was tested there in a clean copy of the repository.
         The commands of \texttt{pipeline.sh} for the steps 3 to 7 were tested there with the data files of the thesis. Step 2 calls the
         unchanged script \texttt{run\_full\_case.sh}. The OpenFOAM part also ran on a Mac and, in the Docker image, on a DGX Spark
-        (the 20~s test of all 28 scenarios of scenario set 2).
+        (the 20~s test of all 28 scenarios of scenario set 2). In the last weeks the DGX Spark also ran the chain natively, without
+        Docker: the airflow of all 68 scenarios (step 2), the \cotwo{} dataset (step 3), the transition files (step 4) and the test on
+        real sensor readings (step 8).
 \end{itemize}
 \endgroup

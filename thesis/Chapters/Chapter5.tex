@@ -17,7 +17,16 @@ its settings.
 The network works in three steps. First, it turns its inputs into tokens (explained below). The inputs are the points where a
 forecast is wanted, the \cotwo{} history and the scenario. Second, three attention blocks let every point look at the history
 and at the scenario. Third, a small network gives, for every point, how much the \cotwo{} will change in each of the next 6
-steps.
+steps. \fref{fig:network} shows these steps.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\textwidth]{network_architecture.png}
+  \caption{Architecture of the forecast model. The points where a forecast is wanted, the \cotwo{} history and the scenario
+  become tokens. Three attention blocks let every query token look at the context. A small network gives the change of the
+  \cotwo{} for the next 6 steps.}
+  \label{fig:network}
+\end{figure}
 
 A token is a vector of the width $d=128$ that stands for one object: a point where
 a forecast is wanted, a point of the \cotwo{} history, or a window, a door or the room. There are three kinds of tokens.

@@ -20,12 +20,14 @@ only when it is needed, and closed again when the air is good. For this, it help
 
 The \cotwo{} in a room can be predicted by a computer simulation of the airflow, which is called computational fluid
 dynamics (CFD). A CFD simulation describes the airflow in detail, but it takes many hours. That is too long to use the
-result during a lecture. \citet{bian2025} solved this problem for a classroom with ceiling vents. They trained a neural network on the
+result during a lecture. \citet{bian2025} solved this problem for a classroom with ceiling vents. They trained a neural operator on the
 results of 310 CFD simulations (10 steady-state and 300 transient ones). A neural network is a program that learns from
-examples. After it has seen many simulations, it predicts the \cotwo{} for a new situation in less than a second.
+examples. A neural operator is a neural network that predicts a whole field, here the \cotwo{} at every point of the room.
+After it has seen many simulations, it predicts the \cotwo{} for a new situation in less than a second.
 
 \section{Related work}
-This thesis builds on the work of \citet{bian2025}. They simulated a classroom at UC San Diego with ANSYS Fluent and
+This thesis builds on the work of \citet{bian2025}, which was also published as a peer-reviewed article \citep{bian2026}.
+They simulated a classroom at UC San Diego with ANSYS Fluent and
 trained an ensemble of five GNOT networks \citep{hao2023gnot}, a neural operator built like a transformer. The networks
 use the \cotwo{} of the last 6~minutes to predict the next 3~minutes. The test error is 10.9\,\%. The model was then
 used to choose vent settings that keep the \cotwo{} low with little energy.
@@ -97,7 +99,8 @@ The forecast model is trained on 52 of the 68 scenarios of sets 2 and 3 and test
 \fref{fig:room} in \cref{ch:room} shows where the windows and doors are.
 
 \section{Main results}
-Errors are relative errors of the forecast in the definition of the paper (\sref{sec:metrics}). The main results of this
+Errors are relative errors of the forecast in the definition of the paper (\sref{sec:metrics}). A relative error compares
+the error of the forecast with the \cotwo{} itself. For example, 0.14\,\% of 700~ppm is about 1~ppm. The main results of this
 thesis are:
 \begin{itemize}
   \item The published method was run with its own code and data. The ensemble reaches an error of 11.46\,\%, and the
@@ -109,13 +112,13 @@ thesis are:
         every second, the \cotwo{} of the solver is within about 2 to 3\,\% of the \cotwo{} of OpenFOAM. With the airflow saved
         every 10~s, the difference was up to 45\,\% in scenarios with fast air (\cref{ch:dataset}).
   \item On 16 scenarios that the main model had not seen in training, its error is 0.14\,\%. A forecast that keeps the
-        current \cotwo{} value, called persistence, has 0.44\,\%. From 39 of the 52 training scenarios on, the error does
-        not get smaller any more (\cref{ch:results}).
+        current \cotwo{} value, called persistence, has 0.44\,\%. With 39 of the 52 training scenarios the error is already
+        0.14\,\%, the same as with all 52 (\cref{ch:results}).
   \item When a window is opened or closed during the 6~minutes of history, the model has an error of 4.03\,\%, and
         persistence has 7.09\,\% (\sref{sec:winchange}).
   \item A second model that uses only the \cotwo{} at nine stations has an error of 4.1\,\%. Without a safety margin, its
-        warning for the limits of 700 and 800~ppm finds 93\,\% and 88\,\% of the events, with 6 and 0 false alarms
-        (\cref{ch:sensors}).
+        warning for the limits of 700 and 800~ppm finds 93\,\% and 88\,\% of the events, with 6 and 0 false alarms. An event is
+        a time at which the \cotwo{} in the seating area passes the limit within the next 3~minutes (\cref{ch:sensors}).
   \item The sensor model was trained with CFD simulation data only. It was tested on real readings of the six wall stations
         on thirteen days. The warning takes the mean of two forecasts for the next 3~minutes. One comes from the model. The other
         is a simple rule: the \cotwo{} keeps changing as fast as it did in the last 3~minutes (\sref{sec:realreplay}). The warning

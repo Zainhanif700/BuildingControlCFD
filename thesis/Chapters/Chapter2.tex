@@ -47,15 +47,22 @@ the mean flow $\bar{\mathbf{u}}$ and $\bar{p}$ and describes the effect of the e
 \end{equation}
 The first equation of \eref{eq:rans} is the same as \eref{eq:continuity}, now for the mean flow. In the second equation, the
 left side and the pressure term are as in \eref{eq:ns}. The last term is the friction. The term
-$\nabla\bar{\mathbf{u}}+(\nabla\bar{\mathbf{u}})^{\mathsf{T}}$ measures how strongly the mean flow is deformed
-($\mathsf{T}$ means the transpose). The eddies mix the air much more than the molecules do, so the viscosity $\nu$ is
-increased by $\nu_t$. The turbulent viscosity is not a property of the air. It is a number for each cell, in
-m\textsuperscript{2}/s like $\nu$, that says how strongly the eddies mix the air there. It is large behind an open window and
-small where the air is calm. It is calculated with the k-$\omega$ SST model of \citet{menter1994}, whose industrial use is
-reviewed by \citet{menter2003}. The model adds two transport equations, one for the turbulent kinetic energy $k$ (the energy
-of the eddies) and one for the specific dissipation rate $\omega$ (how fast the eddies lose their energy). The turbulent
-viscosity follows from them, roughly as $\nu_t\approx k/\omega$. The equations with all their terms are given in
-\sref{sec:manparams}. Wall functions are used at the walls.
+$\nabla\bar{\mathbf{u}}+(\nabla\bar{\mathbf{u}})^{\mathsf{T}}$ is the rate of strain. It measures how fast the mean flow is
+stretched and sheared ($\mathsf{T}$ means the transpose, the matrix with rows and columns swapped). The eddies mix the air
+much more than the molecules do. So the viscosity $\nu$ is increased by $\nu_t$. The turbulent viscosity is not a property
+of the air. It is a number for each cell, in m\textsuperscript{2}/s like $\nu$. It says how strongly the eddies mix the air
+there. It is large behind an open window and small where the air is calm. It is calculated with the k-$\omega$ SST model of
+\citet{menter1994}, whose industrial use is reviewed by \citet{menter2003}. The model adds two transport equations, one for
+the turbulent kinetic energy $k$ (the energy of the eddies) and one for the specific dissipation rate $\omega$ (how fast the
+eddies lose their energy). The turbulent viscosity follows from them:
+\begin{equation}
+  \nu_t = \frac{a_1 k}{\max(a_1\omega,\; S F_2)}.
+  \label{eq:nut}
+\end{equation}
+Here $a_1$ is a constant of the model, $S$ is the magnitude of the mean strain rate and $F_2$ is a blending function. Where
+the maximum is $a_1\omega$, this gives $\nu_t=k/\omega$. The more energy the eddies have and the more slowly they lose it,
+the larger is the viscosity. The maximum only limits it where the strain rate is large. The two transport equations with all
+their terms are given in \sref{sec:manparams}. Wall functions are used at the walls.
 
 The simulations are run with OpenFOAM \citep{weller1998,jasak2007}, version v2412 from openfoam.com, and its transient solver
 \texttt{pimpleFoam}. This solver couples the pressure and the velocity with the PISO method \citep{issa1986} and outer
@@ -65,6 +72,7 @@ keep moving, and the flow fluctuates around a mean pattern (\cref{ch:dataset}). 
 (Appendix~\ref{app:alternatives}).
 
 \section{Transport equation of the \cotwo{}}
+\label{sec:co2transport}
 The \cotwo{} is transported by the air flow and mixed with the surrounding air by diffusion and turbulence,
 and the people act as a \cotwo{} source. This is described by
 \begin{equation}
@@ -76,7 +84,8 @@ the air. On the right, the first term is the mixing by diffusion and turbulence,
 \cotwo{} above the outdoor level in ppm, $\mathbf{u}$ the air velocity, $D$ the diffusivity
 of \cotwo{} in air, $\nu_t$ the turbulent viscosity from the flow model (it is large where the air is turbulent, for
 example behind an open window, and almost zero where the air is calm), $\mathrm{Sc}_t$ the turbulent Schmidt number
-and $S$ the \cotwo{} from the people. The term $\nu_t/\mathrm{Sc}_t$ is the extra mixing of the \cotwo{} by the eddies.
+and $S$ the \cotwo{} from the people. The turbulent Schmidt number is the turbulent viscosity divided by the turbulent
+diffusivity of the \cotwo{}, so $\nu_t/\mathrm{Sc}_t$ is the extra mixing of the \cotwo{} by the eddies.
 It is added to the normal diffusion $D$. The source $S$ is zero outside the seating area, and its integral over the room
 is $n_p\cdot3.96$~ppm\,m\textsuperscript{3}/s, where $n_p$ is the number of people (6~L/min at 40,000~ppm above the
 outdoor level per person). Two things in this equation are important for this work. The \cotwo{} is proportional to the
@@ -147,8 +156,9 @@ in which the queries look at the input functions, is followed by a self-attentio
 other.
 
 \medskip\noindent\textbf{Geometric gating.} After the attention, a normal transformer has a feed-forward network. GNOT uses
-$K$ expert networks $E_i$ instead, and a small gating network $G$ decides from the position of the query point how much
-each expert counts:
+$K$ expert networks $E_i$ instead. An expert network is a small feed-forward network. All experts get the same input, but each
+one learns to be good for another part of the room. A small gating network $G$ decides from the position of the query point
+how much each expert counts:
 \begin{equation}
   z_t \leftarrow z_t+\sum_{i=1}^{K}p_i(\mathbf{x}_t)\,E_i(z_t),\qquad
   p_i(\mathbf{x}_t)=\frac{\exp G_i(\mathbf{x}_t)}{\sum_{l=1}^{K}\exp G_l(\mathbf{x}_t)}.
@@ -191,9 +201,10 @@ of a test set.
 The value of $c$ can be defined in two ways. In the definition of \citet{bian2025}, which is called the definition of the paper in this thesis, $c$ is the total
 \cotwo{} in ppm, including the 400~ppm of the outdoor air. This was checked in the data of the paper: the values to forecast lie
 between 396 and 1,109~ppm. The second definition counts only the \cotwo{} above the outdoor level, so $c$ is
-the total value minus 400~ppm. The 400~ppm are part of both the forecast and the simulated value, so they cannot
-cause an error. The second definition divides by the part that changes, so it is stricter and shows better what the
-model has learned.
+the total value minus 400~ppm. The 400~ppm of the outdoor air are in the room all the time, whatever the people
+do. Only the \cotwo{} above this level comes from the people, and only this part is moved by the airflow. The 400~ppm are
+part of both the forecast and the simulated value, so they cannot cause an error. The second definition divides by the
+part that changes, so it is stricter and shows better what the model has learned.
 
 Both definitions use the same difference in ppm, but they divide it by a different number. An example: the
 \cotwo{} will be 610~ppm, and the model says 609~ppm. The difference is 1~ppm. In the definition of the paper
@@ -215,7 +226,8 @@ The test scenarios are complete scenarios that the model has never seen in train
 for the model. This is harder than testing on other time windows of scenarios that were used in training. A division of
 the 68 scenarios into training and test scenarios is called a split. The first split has 52 training and 16 test scenarios
 (8 of scenario set 2 and 8 of scenario set 3). Because one split can be lucky or unlucky, the tests for the sensor model were
-repeated on three other random splits with 8 and 8 test scenarios.
+repeated on three other random splits. Each of them has 52 training and 16 test scenarios as well, 8 of each scenario set in
+the test.
 
 \medskip\noindent\textbf{Average in the seating area and warning rule.}
 For the use in the room, two more numbers are reported that are easier to understand than a percentage. Let $\bar{c}(t)$
