@@ -64,7 +64,7 @@ trained on scenario sets 2 and 3 and one test scenario.
 
 \begin{table}[h]
   \centering
-  \caption{Published code of the benchmark case study \citep{bian2025} with the fixes of \sref{sec:benchmarkrun}. The
+  \caption{Published code of the benchmark case study \citep{bian2026} with the fixes of \sref{sec:benchmarkrun}. The
   folders are in the main folder of the repository.}
   \label{tab:foldersmain}
   \small
@@ -343,9 +343,11 @@ bash pipeline.sh transitions all     # one scenario: bash pipeline.sh transition
 \end{lstlisting}
 
 \section[Step 5: Training of the forecast model]{Step 5: Training of the forecast model (five networks)}
+The five networks have the same settings and the same data. They differ only by the random seed: network $k$ ($k=0$ to 4)
+starts from the seed $1000+k$, and its training samples are drawn with the seed $2000+k$.
+
 \textbf{Input:} the transition files, the file \texttt{scenarios\_v4.txt} (it says which scenario is for training and which for
 testing). \textbf{Output:} the folder \texttt{experiments/\allowbreak gnot\_\allowbreak openfoam\_\allowbreak rans/\allowbreak checkpoints/<tag>/} with the five trained networks \texttt{member0.pth} to \texttt{member4.pth}.
-
 The model and its input are described in \cref{ch:model}. The program cuts the transition files into samples. The CO$_2$ maps of
 6~minutes (12 maps) go in, and the maps of the next 3~minutes (6 maps) come out. The model of sets 2 and 3 is trained with these
 options: \texttt{-{}-transitions -{}-open-flags -{}-pad-prob 0.9 -{}-tau -{}-iters 40000 -{}-z 1.6 -{}-c-offset 400}. They mean:
@@ -357,8 +359,7 @@ options: \texttt{-{}-transitions -{}-open-flags -{}-pad-prob 0.9 -{}-tau -{}-ite
   \item use the maps at 1.6~m height;
   \item also report the error in the definition of the paper, which includes the 400~ppm of the outdoor air.
 \end{itemize}
-The five networks have the same settings and the same data. They differ only by the random seed: network $k$ ($k=0$ to 4)
-starts from the seed $1000+k$, and its training samples are drawn with the seed $2000+k$. The five networks are averaged. At
+The five networks are averaged. At
 the end, the program prints the error on the 16 test scenarios.
 
 The program does not overwrite old results. If a name (\texttt{<tag>}) is already used, the helper and the program stop. The
@@ -569,14 +570,14 @@ a figure or an experiment. The scripts of step 4 are in \tref{tab:scriptsco2}, a
 \section{Benchmark case study: the published model of Bian and Shi}
 \label{sec:benchmarkrun}
 Before the method was applied to classroom 1-130, it was tested on a case with published data: the classroom at UC San Diego
-that \citet{bian2025} simulated. This benchmark case study has two purposes. First, it checks that the published code for the
+that \citet{bian2026} simulated. This benchmark case study has two purposes. First, it checks that the published code for the
 training and the evaluation runs correctly on the lab computer (NVIDIA RTX A2000, 12~GB) and gives an error close to the reported
 one. Second, it gives a reference for the error values of the later sections. The networks in this section were trained with the
 published code and the published data. They are not the model of \sref{sec:network}.
 
 \medskip\noindent\textbf{Room and data set.}
 The room is a classroom of 19~m $\times$ 13~m $\times$ 3.5~m. The ceiling ventilation has 18 inlet vents and 2 outlet vents.
-\citet{bian2025} simulated the room with ANSYS Fluent: 10 steady-state simulations and 300 transient simulations of 30~minutes.
+\citet{bian2026} simulated the room with ANSYS Fluent: 10 steady-state simulations and 300 transient simulations of 30~minutes.
 In the transient simulations, the vent settings and the number of people (10 to 80) change. The \cotwo{} is saved every 30~s. The
 data set (BEAR-CFD) has 3,893 training samples and 1,126 test samples. Each sample holds three things:
 \begin{itemize}
@@ -698,19 +699,20 @@ core.
 
 \medskip\noindent\textbf{Equations of the k-$\omega$ SST model.}
 The model has two transport equations. \eref{eq:sstk} is for the turbulent kinetic energy $k$, and \eref{eq:sstw} is for the
-specific dissipation rate $\omega$. The turbulent viscosity $\nu_t$ of \eref{eq:rans} follows from them by \eref{eq:nut} in
-\cref{ch:background}.
+specific dissipation rate $\omega$. \eref{eq:sstnut} gives the turbulent viscosity $\nu_t$ in \eref{eq:rans}. It is the same as \eref{eq:nut} in the main text
+(\cref{ch:background}):
 \begin{align}
   \frac{\partial k}{\partial t} + \nabla\cdot(\bar{\mathbf{u}}\,k) &= \nabla\cdot\big[(\nu+\alpha_k\nu_t)\nabla k\big] + P_k - \beta^{*}\omega k, \label{eq:sstk}\\
   \frac{\partial \omega}{\partial t} + \nabla\cdot(\bar{\mathbf{u}}\,\omega) &= \nabla\cdot\big[(\nu+\alpha_\omega\nu_t)\nabla \omega\big]
-  + \gamma S^2 - \beta\omega^2 + (1-F_1)\,CD_{k\omega}. \label{eq:sstw}
+  + \gamma S^2 - \beta\omega^2 + (1-F_1)\,CD_{k\omega}, \label{eq:sstw}\\
+  \nu_t &= \frac{a_1 k}{\max(a_1\omega,\; S F_2)}. \label{eq:sstnut}
 \end{align}
 In \eref{eq:sstk}, the left side is the change of $k$ in time and its transport with the mean flow. On the right, the first
 term is the spreading of $k$ by diffusion. $P_k$ is the production of $k$, the energy that the eddies take from the mean flow
 where the flow is sheared. The last term, $\beta^{*}\omega k$, is the loss of $k$, the energy that the eddies turn into heat.
 \eref{eq:sstw} has the same structure for $\omega$: transport and diffusion, then the production $\gamma S^2$ and the loss
 $\beta\omega^2$. The cross-diffusion term $(1-F_1)\,CD_{k\omega}$ is switched on away from the walls, where the model
-behaves like a k-$\epsilon$ model. The viscosity of \eref{eq:nut} is about $k/\omega$. Its maximum in the denominator
+behaves like a k-$\epsilon$ model. In \eref{eq:sstnut}, the viscosity is about $k/\omega$. The maximum in the denominator
 limits it where the strain rate is large.
 
 The symbols are: $S$ the magnitude of the mean strain rate, $F_1$ and $F_2$ blending functions, and $CD_{k\omega}$ the

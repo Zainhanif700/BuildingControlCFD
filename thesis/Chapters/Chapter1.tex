@@ -20,13 +20,16 @@ only when it is needed, and closed again when the air is good. For this, it help
 
 The \cotwo{} in a room can be predicted by a computer simulation of the airflow, which is called computational fluid
 dynamics (CFD). A CFD simulation describes the airflow in detail, but it takes many hours. That is too long to use the
-result during a lecture. \citet{bian2025} solved this problem for a classroom with ceiling vents. They trained a neural operator on the
+result during a lecture. \citet{bian2026} solved this problem for a classroom with ceiling vents. They trained a neural operator on the
 results of 310 CFD simulations (10 steady-state and 300 transient ones). A neural network is a program that learns from
-examples. A neural operator is a neural network that predicts a whole field, here the \cotwo{} at every point of the room.
-After it has seen many simulations, it predicts the \cotwo{} for a new situation in less than a second.
+examples. An ordinary neural network takes a few numbers in and gives a few numbers out. A neural operator takes a
+whole function in and gives a whole function out. A function is a value at every point. For example, the \cotwo{} in a room
+is a value at every point of the room. A neural operator can take the \cotwo{} of the room now and give the \cotwo{} of the
+room a few minutes later. It learns this from simulations. The simulations and the learning are done only once, before. After
+that, a new answer takes less than a second, while a CFD simulation needs many hours.
 
 \section{Related work}
-This thesis builds on the work of \citet{bian2025}, which was also published as a peer-reviewed article \citep{bian2026}.
+This thesis builds on the work of \citet{bian2026}, which was first posted as a preprint \citep{bian2025}.
 They simulated a classroom at UC San Diego with ANSYS Fluent and
 trained an ensemble of five GNOT networks \citep{hao2023gnot}, a neural operator built like a transformer. The networks
 use the \cotwo{} of the last 6~minutes to predict the next 3~minutes. The test error is 10.9\,\%. The model was then
@@ -67,7 +70,7 @@ the whole room and then from the \cotwo{} at the sensor stations of the room alo
         CFD simulation data (\sref{sec:realreplay})?
 \end{enumerate}
 The answers are given in \cref{ch:conclusion}.
-The method is also run with the published code and data of \citet{bian2025} to check the training pipeline
+The method is also run with the published code and data of \citet{bian2026} to check the training pipeline
 (\sref{sec:benchmark}), and the whole chain is documented so that it can be repeated (Appendix~\ref{app:workflow}).
 
 \section{Overview of the method: from the room to the forecast}
@@ -99,31 +102,35 @@ The forecast model is trained on 52 of the 68 scenarios of sets 2 and 3 and test
 \fref{fig:room} in \cref{ch:room} shows where the windows and doors are.
 
 \section{Main results}
-Errors are relative errors of the forecast in the definition of the paper (\sref{sec:metrics}). A relative error compares
-the error of the forecast with the \cotwo{} itself. For example, 0.14\,\% of 700~ppm is about 1~ppm. The main results of this
-thesis are:
+The errors are given in percent of the \cotwo{} value, in the definition of the paper (\sref{sec:metrics}). The main results of this thesis are:
 \begin{itemize}
+  \item A \cotwo{} solver on the GPU was written for this thesis. It computes the \cotwo{} for 30~minutes from 10~minutes of
+        airflow in 1.25 to 4~hours. OpenFOAM needs 15 to 90~hours on one core for the 10~minutes of airflow
+        (\sref{sec:mantimes}). So the training data can be made with open-source software. With the airflow saved every second,
+        the \cotwo{} of the solver is within about 2 to 3\,\% of the \cotwo{} of OpenFOAM. With the airflow saved every 10~s,
+        the difference was up to 45\,\% in scenarios with fast air (\cref{ch:dataset}).
   \item The published method was run with its own code and data. The ensemble reaches an error of 11.46\,\%, and the
         publication reports 10.90\,\% (\sref{sec:benchmark}).
   \item A complete chain from the room geometry to the trained model was built with open-source software and is
         documented (Appendix~\ref{app:workflow}).
-  \item The \cotwo{} solver on the GPU computes the \cotwo{} for 30~minutes from 10~minutes of airflow in 1.25 to 4~hours.
-        OpenFOAM needs 15 to 90~hours on one core for the 10~minutes of airflow (\sref{sec:mantimes}). With the airflow saved
-        every second, the \cotwo{} of the solver is within about 2 to 3\,\% of the \cotwo{} of OpenFOAM. With the airflow saved
-        every 10~s, the difference was up to 45\,\% in scenarios with fast air (\cref{ch:dataset}).
   \item On 16 scenarios that the main model had not seen in training, its error is 0.14\,\%. A forecast that keeps the
         current \cotwo{} value, called persistence, has 0.44\,\%. With 39 of the 52 training scenarios the error is already
         0.14\,\%, the same as with all 52 (\cref{ch:results}).
   \item When a window is opened or closed during the 6~minutes of history, the model has an error of 4.03\,\%, and
         persistence has 7.09\,\% (\sref{sec:winchange}).
-  \item A second model that uses only the \cotwo{} at nine stations has an error of 4.1\,\%. Without a safety margin, its
-        warning for the limits of 700 and 800~ppm finds 93\,\% and 88\,\% of the events, with 6 and 0 false alarms. An event is
-        a time at which the \cotwo{} in the seating area passes the limit within the next 3~minutes (\cref{ch:sensors}).
-  \item The sensor model was trained with CFD simulation data only. It was tested on real readings of the six wall stations
-        on thirteen days. The warning takes the mean of two forecasts for the next 3~minutes. One comes from the model. The other
-        is a simple rule: the \cotwo{} keeps changing as fast as it did in the last 3~minutes (\sref{sec:realreplay}). The warning
-        came before the mean of the six stations reached the limit in 16 of 20 events at 700~ppm, 17 of 21 at 800~ppm and 8 of 9
-        at 1000~ppm. There were 2, 8 and 7 false alarms, each stretch of warnings counted once.
+  \item A second model, which is the sensor model, does not see the whole room. It only gets the \cotwo{} at the sensor
+        stations. It was trained with CFD simulation data only.
+        The sensor model was first tested with simulated data from nine stations. Its error is 4.1\,\%. It also gives a
+        warning when the \cotwo{} is about to pass a limit. An event is a time at
+        which the \cotwo{} in the seating area passes the limit within the next 3~minutes. A false alarm is a warning when this
+        does not happen. Without a safety margin, the warning for the limits of 700 and 800~ppm finds 93\,\% and 88\,\% of the
+        events, with 6 and 0 false alarms (\cref{ch:sensors}).
+  \item Then the same sensor model was tested on real readings, which it had never seen. In this test it uses the six wall
+        stations, on thirteen days. The warning takes the mean of two forecasts for the next 3~minutes. One comes from the
+        model. The other is a simple trend rule: the \cotwo{} keeps changing as fast as it did in the last 3~minutes
+        (\sref{sec:realreplay}). The warning came before the mean of the six stations reached the limit in 16 of 20 events at
+        700~ppm, 17 of 21 at 800~ppm and 8 of 9 at 1000~ppm. There were 2, 8 and 7 false alarms, each stretch of warnings
+        counted once.
 \end{itemize}
 
 \section{Structure of the thesis}

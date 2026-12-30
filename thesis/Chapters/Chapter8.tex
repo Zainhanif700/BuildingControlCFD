@@ -28,8 +28,8 @@ proportional to the number of people. The inputs are the 8 window speeds, the nu
 \end{table}
 
 \section{What happened}
-I compared every version with an OpenFOAM solution of the same equations, and also checked a closed room, where
-the exact \cotwo{} solution is known. Over 25 versions I fixed several problems (\tref{tab:pinnfix}).
+Every version was compared with an OpenFOAM solution of the same equations. A closed room was also checked, where
+the exact \cotwo{} solution is known. Over 25 versions, several problems were fixed (\tref{tab:pinnfix}).
 
 \begin{table}[h]
   \centering
@@ -37,7 +37,7 @@ the exact \cotwo{} solution is known. Over 25 versions I fixed several problems 
   \label{tab:pinnfix}
   \begin{tabular}{>{\raggedright}p{6.5cm}p{7.2cm}}
     \toprule
-    Problem & What I did\\
+    Problem & What was done\\
     \midrule
     \cotwo{} stayed at zero & rescaled all quantities so that every term has a similar size\\
     air leaked through the walls & built the wall and window rules into the network\\

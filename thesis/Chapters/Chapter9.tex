@@ -95,10 +95,10 @@ the rest does not change if the data comes from a file first and from the databa
 \end{table}
 
 The mapper does four things. It puts the records on the 30~s time steps. It decides that a window or a door is open if
-the measured distance is larger than 100~mm (an assumed value). It assigns each station to its window or door. The place
-of each station is fixed in the program. It is taken from the station list of the sensor server, and the synthetic stations
-(\sref{sec:synthetic}) use the same places. And it
-converts the measured air speed into the window speed of the model with a factor that is 1.0 until the real opening size is
+the measured distance is larger than 100~mm (an assumed value). It assigns each station to its window or door. The positions
+of the windows and doors are fixed in the program (\fref{fig:room}), and every station stands at one of them. So a station at
+window W2 gives the data of window W2, and so on. The synthetic stations (\sref{sec:synthetic}) are assigned in the same way.
+And it converts the measured air speed into the window speed of the model with a factor that is 1.0 until the real opening size is
 known. A window that is closed gets the speed 0.
 
 The other steps are simple. The reader takes the records from the server export, from an older CSV file or from the
@@ -581,25 +581,30 @@ and on Wednesday 9~December at about 10:30, 12:10 and 14:40.
 \medskip\noindent\textbf{One rise.}
 \fref{fig:realzoom} zooms into the first of these events, on Wednesday 9 December. It shows the three forecasts: trend, model
 and mixed. In the lower panel, each forecast has its own row, and each bar is a time at which this forecast warns. The three
-lines stay close to the measured line, because the \cotwo{} rises slowly. The measured mean reaches 800~ppm at 10:31:30. The
+lines stay close to the measured line, because the \cotwo{} rises slowly. The middle panel shows how far each forecast is from
+the measured \cotwo{}. In other words, it is the forecast minus the measured \cotwo{}. A value above 0 means that the forecast is too high. Most of the time, the
+difference is less than 20~ppm. The measured mean reaches 800~ppm at 10:31:30. The
 model and the mixed forecast warn at 10:29:00, which is 150~s before. The trend forecast warns at 10:29:30, which is 120~s before.
 
 \begin{figure}[htbp]
   \centering
   \includegraphics[width=0.92\textwidth]{zoom_0912.png}
-  \caption{Three forecasts in one rise, Wednesday 9 December 2026, limit of 800~ppm, local time.}
+  \caption{Three forecasts in one rise, Wednesday 9 December 2026, limit of 800~ppm, local time. The middle panel shows the
+    forecast minus the measured \cotwo{}.}
   \label{fig:realzoom}
 \end{figure}
 
 \fref{fig:realday} shows the whole day, from 08:00 to 19:15. The three forecasts stay close to the measured line all day. The
-red lines mark the moments when the measured mean reaches 800~ppm. In the lower panel, each bar is a time at which a forecast
+middle panel shows the same difference for the whole day. It is close to 0~ppm for most of the day. The largest difference is
+about 130~ppm, at the peak of the \cotwo{} at about 11:20. The red lines mark the moments when the measured mean reaches 800~ppm. In the lower panel, each bar is a time at which a forecast
 warns. There are bars before each of the three red lines, so all three forecasts warned before every event. Gaps in the lines
 are times without data.
 
 \begin{figure}[htbp]
   \centering
   \includegraphics[width=0.92\textwidth]{day_0912.png}
-  \caption{Three forecasts on a whole day, Wednesday 9 December 2026, limit of 800~ppm, local time.}
+  \caption{Three forecasts on a whole day, Wednesday 9 December 2026, limit of 800~ppm, local time. The middle panel shows
+    the forecast minus the measured \cotwo{}.}
   \label{fig:realday}
 \end{figure}
 

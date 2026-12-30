@@ -22,9 +22,8 @@ steps. \fref{fig:network} shows these steps.
 \begin{figure}[htbp]
   \centering
   \includegraphics[width=\textwidth]{network_architecture.png}
-  \caption{Architecture of the forecast model. The points where a forecast is wanted, the \cotwo{} history and the scenario
-  become tokens. Three attention blocks let every query token look at the context. A small network gives the change of the
-  \cotwo{} for the next 6 steps.}
+  \caption{Architecture of the forecast model (one network). The forecast is the mean of five such networks, which differ only
+  by the random seed.}
   \label{fig:network}
 \end{figure}
 
@@ -131,7 +130,7 @@ The error measures are defined in \sref{sec:metrics}.
 
 \section{Benchmark case study: a published classroom with ceiling vents}
 \label{sec:benchmark}
-Before the method was used for classroom 1-130, the published code of \citet{bian2025} was tested on their published data of a
+Before the method was used for classroom 1-130, the published code of \citet{bian2026} was tested on their published data of a
 classroom with ceiling vents. The ensemble of five networks reached an error of 11.46\,\%, and the publication reports 10.90\,\%. So
 the published code works on the lab computer and gives an error close to the reported one. In the strict definition
 (\sref{sec:metrics}), the same ensemble has an error of 29.8\,\%. This value is the reference for the later chapters.

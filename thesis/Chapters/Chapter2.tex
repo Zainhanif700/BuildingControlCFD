@@ -5,7 +5,7 @@
 People breathe out air with about 40,000~ppm of \cotwo{}. Outdoor air has more than 400~ppm \citep{noaa2026}. In a
 closed room the \cotwo{} therefore keeps rising as long as people are inside, and it only falls when fresh air comes in.
 
-The simulations use the breath values of the benchmark case study \citep{bian2025}, so that the data can be compared with it.
+The simulations use the breath values of the benchmark case study \citep{bian2026}, so that the data can be compared with it.
 One person breathes out 6~L of air per minute, with 40,000~ppm of \cotwo{}. The 6~L per minute are $10^{-4}$~m\textsuperscript{3} per second. Compared with outdoor air, this
 air has $40{,}000-400=39{,}600$~ppm more \cotwo{}, so one person adds $10^{-4}\times39{,}600\approx3.96$~ppm\,m\textsuperscript{3}/s.
 In words: every second, one person raises the \cotwo{} in 1~m\textsuperscript{3} of air by about 4~ppm. Twenty people add
@@ -33,36 +33,43 @@ $\mathbf{u}$ and the pressure $p$ divided by the density:
 how the air accelerates. On the left, $\partial\mathbf{u}/\partial t$ is the change of the velocity in time at one point, and
 $(\mathbf{u}\cdot\nabla)\mathbf{u}$ is the change that comes from the air being carried along by its own flow. On the right,
 $-\nabla p$ is the push of the pressure from high to low pressure, and $\nu\,\nabla^2\mathbf{u}$ is the friction of the air.
-Here $\nu=1.5\times10^{-5}$~m\textsuperscript{2}/s is the kinematic viscosity of air. Together, the two equations are the
-incompressible Navier--Stokes equations.
+Here $\nu=1.5\times10^{-5}$~m\textsuperscript{2}/s is the kinematic viscosity of air. The viscosity tells how strongly the
+layers of a fluid drag at each other. Honey has a high viscosity and water has a low one. Together, the two equations are
+the incompressible Navier--Stokes equations.
 
-The air that comes through an open window is turbulent, so it has many small eddies. These eddies are much smaller than
-the cells of the mesh and cannot be calculated directly. A RANS model (Reynolds-averaged Navier--Stokes) calculates only
-the mean flow $\bar{\mathbf{u}}$ and $\bar{p}$ and describes the effect of the eddies with a turbulent viscosity $\nu_t$:
-\begin{equation}
-  \nabla\cdot\bar{\mathbf{u}} = 0, \qquad
+The air that comes through an open window is turbulent. This means that it does not move smoothly. It moves in many small
+swirls of different sizes, which are called eddies. The eddies mix the air much more than the molecules of the air do. In
+the classroom, they are much smaller than the cells of the mesh, so they cannot be calculated directly. A RANS model
+(Reynolds-averaged Navier--Stokes) calculates only the mean flow $\bar{\mathbf{u}}$ and $\bar{p}$, which is the flow
+averaged over the eddies. It describes the effect of the eddies with a turbulent viscosity $\nu_t$. In this thesis, this is
+done inside OpenFOAM. We choose the model and its settings, and OpenFOAM calculates the flow:
+\begin{align}
+  \nabla\cdot\bar{\mathbf{u}} &= 0, \label{eq:ransc}\\
   \frac{\partial \bar{\mathbf{u}}}{\partial t} + (\bar{\mathbf{u}}\cdot\nabla)\bar{\mathbf{u}}
-  = -\nabla\bar{p} + \nabla\cdot\!\Big[(\nu+\nu_t)\big(\nabla\bar{\mathbf{u}} + (\nabla\bar{\mathbf{u}})^{\mathsf{T}}\big)\Big].
-  \label{eq:rans}
-\end{equation}
-The first equation of \eref{eq:rans} is the same as \eref{eq:continuity}, now for the mean flow. In the second equation, the
-left side and the pressure term are as in \eref{eq:ns}. The last term is the friction. The term
-$\nabla\bar{\mathbf{u}}+(\nabla\bar{\mathbf{u}})^{\mathsf{T}}$ is the rate of strain. It measures how fast the mean flow is
-stretched and sheared ($\mathsf{T}$ means the transpose, the matrix with rows and columns swapped). The eddies mix the air
-much more than the molecules do. So the viscosity $\nu$ is increased by $\nu_t$. The turbulent viscosity is not a property
-of the air. It is a number for each cell, in m\textsuperscript{2}/s like $\nu$. It says how strongly the eddies mix the air
-there. It is large behind an open window and small where the air is calm. It is calculated with the k-$\omega$ SST model of
-\citet{menter1994}, whose industrial use is reviewed by \citet{menter2003}. The model adds two transport equations, one for
-the turbulent kinetic energy $k$ (the energy of the eddies) and one for the specific dissipation rate $\omega$ (how fast the
-eddies lose their energy). The turbulent viscosity follows from them:
+  &= -\nabla\bar{p} + \nabla\cdot\!\Big[(\nu+\nu_t)\big(\nabla\bar{\mathbf{u}} + (\nabla\bar{\mathbf{u}})^{\mathsf{T}}\big)\Big]. \label{eq:rans}
+\end{align}
+In \eref{eq:ransc} we use the same equation as \eref{eq:continuity}, and \eref{eq:rans} contains the same terms as
+\eref{eq:ns}, but now they are used for the mean flow. The left side and the pressure term are the same. The viscosity is now $\nu+\nu_t$
+instead of $\nu$, because the eddies mix the air so strongly. The term $\nabla\bar{\mathbf{u}}+(\nabla\bar{\mathbf{u}})^{\mathsf{T}}$
+is the rate of strain ($\mathsf{T}$ means the transpose, the matrix with rows and columns swapped). It tells how fast a small
+piece of air changes its shape. The air can be stretched, which means pulled longer in one direction, or sheared, which means
+that its layers slide over each other, like a pile of paper that is pushed sideways.
+
+The turbulent viscosity $\nu_t$ is not a property of the air. It is a number for each cell, in m\textsuperscript{2}/s like
+$\nu$. It says how strongly the eddies mix the air there. It is large behind an open window and small where the air is calm.
+We do not set it by hand. It is calculated inside OpenFOAM. We only choose the k-$\omega$ SST model of \citet{menter1994} (its
+industrial use is reviewed by \citet{menter2003}), and OpenFOAM does the rest. In every cell and at every time step, it
+solves two more equations, one for the turbulent kinetic energy $k$ (the energy of the eddies) and one for the specific
+dissipation rate $\omega$ (how fast the eddies lose their energy). The turbulent viscosity then follows from $k$ and $\omega$:
 \begin{equation}
   \nu_t = \frac{a_1 k}{\max(a_1\omega,\; S F_2)}.
   \label{eq:nut}
 \end{equation}
-Here $a_1$ is a constant of the model, $S$ is the magnitude of the mean strain rate and $F_2$ is a blending function. Where
-the maximum is $a_1\omega$, this gives $\nu_t=k/\omega$. The more energy the eddies have and the more slowly they lose it,
-the larger is the viscosity. The maximum only limits it where the strain rate is large. The two transport equations with all
-their terms are given in \sref{sec:manparams}. Wall functions are used at the walls.
+Here $a_1$ is a constant of the model, $S$ is the strain rate and $F_2$ is a blending function. In most of the room, the
+maximum is $a_1\omega$, and then $\nu_t=k/\omega$. This means: the more energy the eddies have and the more slowly they lose
+it, the more they mix the air. The two equations for $k$ and $\omega$ with all their terms are given in
+\sref{sec:manparams}. Near the walls, OpenFOAM uses wall functions, which describe the flow in the thin layer at the wall
+without a very fine mesh.
 
 The simulations are run with OpenFOAM \citep{weller1998,jasak2007}, version v2412 from openfoam.com, and its transient solver
 \texttt{pimpleFoam}. This solver couples the pressure and the velocity with the PISO method \citep{issa1986} and outer
@@ -156,9 +163,9 @@ in which the queries look at the input functions, is followed by a self-attentio
 other.
 
 \medskip\noindent\textbf{Geometric gating.} After the attention, a normal transformer has a feed-forward network. GNOT uses
-$K$ expert networks $E_i$ instead. An expert network is a small feed-forward network. All experts get the same input, but each
-one learns to be good for another part of the room. A small gating network $G$ decides from the position of the query point
-how much each expert counts:
+$K$ expert networks $E_i$ instead. An expert network is a small feed-forward network. All experts get the same input. Nobody tells
+them which part of the room to handle: they learn this during the training. A small gating network $G$, which is also
+learned in the training, decides from the position of the query point how much each expert counts:
 \begin{equation}
   z_t \leftarrow z_t+\sum_{i=1}^{K}p_i(\mathbf{x}_t)\,E_i(z_t),\qquad
   p_i(\mathbf{x}_t)=\frac{\exp G_i(\mathbf{x}_t)}{\sum_{l=1}^{K}\exp G_l(\mathbf{x}_t)}.
@@ -189,7 +196,7 @@ are the same (\cref{ch:model}).
 \label{sec:metrics}
 \medskip\noindent\textbf{Relative error.}
 For one sample, the relative $\ell_2$ error of the forecast is calculated over all points of the plane and the
-$T=6$ future times, as in equation~12 of \citet{bian2025}:
+$T=6$ future times, as in equation~12 of \citet{bian2026}:
 \begin{equation}
   e = \frac{\|\hat{c} - c\|_2}{\|c\|_2},
   \label{eq:relerr}
@@ -198,19 +205,22 @@ where $\hat{c}$ is the forecast and $c$ is the simulated \cotwo{}. The reported 
 of a test set.
 
 \medskip\noindent\textbf{Two definitions of the \cotwo{} value.}
-The value of $c$ can be defined in two ways. In the definition of \citet{bian2025}, which is called the definition of the paper in this thesis, $c$ is the total
+The value of $c$ can be defined in two ways. In the definition of \citet{bian2026}, which is called the definition of the paper in this thesis, $c$ is the total
 \cotwo{} in ppm, including the 400~ppm of the outdoor air. This was checked in the data of the paper: the values to forecast lie
 between 396 and 1,109~ppm. The second definition counts only the \cotwo{} above the outdoor level, so $c$ is
-the total value minus 400~ppm. The 400~ppm of the outdoor air are in the room all the time, whatever the people
-do. Only the \cotwo{} above this level comes from the people, and only this part is moved by the airflow. The 400~ppm are
-part of both the forecast and the simulated value, so they cannot cause an error. The second definition divides by the
-part that changes, so it is stricter and shows better what the model has learned.
+the total value minus 400~ppm. The simulation sets the outdoor air to 400~ppm, as in the benchmark \citep{bian2026}. This is close to the real outdoor
+level, which was 425~ppm worldwide in 2026 \citep{noaa2026}. These 400~ppm are in the room all the time, whatever the people
+do. Only the \cotwo{} above this level comes from the people, and only this part changes during the simulation. The 400~ppm do not
+change the difference between forecast and simulation. For example, if the simulation gives 610~ppm and the forecast
+609~ppm, the difference is 1~ppm. Without the 400~ppm it is 210 and 209~ppm, and the difference is still 1~ppm. The 400~ppm
+only change the number that the difference is divided by, as the next paragraph shows.
 
-Both definitions use the same difference in ppm, but they divide it by a different number. An example: the
-\cotwo{} will be 610~ppm, and the model says 609~ppm. The difference is 1~ppm. In the definition of the paper
-the error is $1/610 = 0.16\,\%$, and above the outdoor level it is $1/210 = 0.5\,\%$. So the paper's definition
-gives smaller percentages for every model. For the benchmark case study the two definitions give 11.46\,\%
-and 29.8\,\% (\sref{sec:benchmark}). The definition of the paper is used to compare with the paper, and the stricter value is
+Both definitions use the same difference in ppm, but they divide it by a different number. In the example, the difference is 1~ppm.
+In the definition of the paper, it is divided by the total value, 610~ppm, so the error is $1/610 = 0.16\,\%$.
+In the second definition, it is divided by the value above the outdoor level, $610-400=210$~ppm, so the error is
+$1/210 = 0.5\,\%$. So the paper's definition always gives the smaller percentage. The second definition is stricter,
+because the 400~ppm that never changes does not make the error look small. For the benchmark case study, the definition of the paper gives 11.46\,\%
+and the second definition gives 29.8\,\% (\sref{sec:benchmark}). The definition of the paper is used to compare with the paper, and the stricter value is
 given next to it.
 
 \medskip\noindent\textbf{Persistence as reference forecast.}
@@ -222,12 +232,19 @@ values cannot be compared directly. The comparison with persistence on the same 
 fairest one.
 
 \medskip\noindent\textbf{Training and test scenarios.}
-The test scenarios are complete scenarios that the model has never seen in training, so every scenario in the test is new
-for the model. This is harder than testing on other time windows of scenarios that were used in training. A division of
-the 68 scenarios into training and test scenarios is called a split. The first split has 52 training and 16 test scenarios
-(8 of scenario set 2 and 8 of scenario set 3). Because one split can be lucky or unlucky, the tests for the sensor model were
-repeated on three other random splits. Each of them has 52 training and 16 test scenarios as well, 8 of each scenario set in
-the test.
+There are 68 scenarios. A scenario is one simulation of 30 minutes. We use 52 scenarios to train the model and 16
+scenarios to test it. The model never sees the test scenarios in the training. Such a division of the 68 scenarios into two
+groups is called a split.
+
+From each scenario, 44 samples are cut (\cref{ch:dataset}). A scenario is never in both groups. All 44 samples of one scenario go
+either into the training or into the test. If some samples of a scenario were in the training and the other samples of the
+same scenario were in the test, the test would be too easy, because the model would have seen the same airflow already.
+
+The 16 test scenarios are 8 of scenario set 2 and 8 of scenario set 3. By chance, they can be easier or harder for the
+model than the other scenarios. Then the error of one test looks too small or too large. So the sensor model was tested
+three more times. Each time, a random split was made: the computer draws 8 of the 28 scenarios of scenario set 2 and 8 of the
+40 scenarios of scenario set 3 by chance for the test. The other 52 scenarios are used for the training. The error that is
+given for the sensor model is the mean of the three tests.
 
 \medskip\noindent\textbf{Average in the seating area and warning rule.}
 For the use in the room, two more numbers are reported that are easier to understand than a percentage. Let $\bar{c}(t)$

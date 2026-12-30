@@ -24,8 +24,12 @@ flow. The flow saved between 150 and 600~s is averaged into one mean flow,
 \end{equation}
 where $t_m$ are the $M$ save times. From 160~s on, the solver keeps this mean flow
 fixed until 30~minutes (the change from the last OpenFOAM flow to the mean flow takes 10~s). Only the airflow is fixed. The
-\cotwo{} is computed at every time step. How close this approximation is to OpenFOAM, which keeps the full flow, is shown in
-\sref{sec:schmidtchoice}: for one scenario, the \cotwo{} of the solver stayed within about 3\,\% of OpenFOAM during 30~minutes.
+\cotwo{} is computed at every time step.
+
+The mean flow is an approximation, because the real flow keeps fluctuating. The reference for it is OpenFOAM, which solves the
+same \cotwo{} equation on the full flow at every time step. \sref{sec:schmidtchoice} compares the two. For one scenario,
+OpenFOAM was run for the full 30~minutes, and the \cotwo{} of the solver stayed within about 3\,\% of the \cotwo{} of OpenFOAM
+during the whole time.
 
 \section{Numerical method of the \cotwo{} solver}
 The solver uses the same 8~cm grid as OpenFOAM and runs on the GPU with PyTorch. It does three things.
@@ -40,7 +44,8 @@ OpenFOAM to the faces. At the open windows, the velocity through the face is set
 \end{equation}
 where $V_k$ is the speed of window $k$ and $t$ is the time. The minus sign in \eref{eq:windowspeed} means that the air moves from the
 window wall into the room. In OpenFOAM, the window speed rises from zero to its full value in about 2~s
-(\sref{sec:simsettings}). The $\tanh$ gives the same slow start: at $t=2$~s it has reached 99.5\,\% of $V_k$. At the open
+(\sref{sec:simsettings}). The $\tanh$ gives the same slow start: at $t=2$~s it has reached 99.5\,\% of $V_k$. This is why
+this formula is used. At the open
 doors and the outlet windows the velocity is taken from OpenFOAM, and at walls, columns and closed windows it is zero. Let
 $\mathbf{u}^{*}$ be this velocity field on the faces. The star means that it is not yet corrected. It is not exactly free of divergence: in some cells a little more air leaves than enters, or the
 other way round. In such a cell, \cotwo{} would be created or lost. The solver therefore removes the divergence with a pressure
@@ -77,13 +82,30 @@ cell $i$ with the cell sizes $h_x$, $h_y$ and $h_z$, the concentration $c_i$ cha
   +S_i .
   \label{eq:fv}
 \end{equation}
-In \eref{eq:fv}, the first sum is the transport by the air. $F^{a}_{i+1/2}=u^{a}_{i+1/2}\,c_{i+1/2}$ is the flux through the face between the
-cell $i$ and its neighbour in the direction $a$, with the corrected face velocity $u^{a}_{i+1/2}$ from \eref{eq:ucorr}. The velocity $u$ is in m/s and the concentration $c$ is
-in ppm, so the flux $F$ is in ppm\,m/s. The second sum is the mixing. Its coefficient $K=D+\nu_t/\mathrm{Sc}_t$ is the same as in \eref{eq:co2}, taken as the mean of the
-two cells at the face. $S_i$ is the \cotwo{} from the people in the cell. The units are m\textsuperscript{2}/s for $K$, m for the
-cell sizes $h_a$ and ppm/s for $S_i$. So every term of \eref{eq:fv} is in ppm/s, like $\mathrm{d}c_i/\mathrm{d}t$. The sum of the fluxes of a cell is the amount of
-\cotwo{} that flows in and out through its faces. The same flux leaves one cell and enters the next, so the total amount of
-\cotwo{} only changes through the people and through the air that leaves the room.
+\eref{eq:fv} says that the \cotwo{} in a cell changes for three reasons:
+\begin{itemize}
+  \item The air carries \cotwo{} into the cell and out of it. This is the first sum,
+        \[-\sum_{a=x,y,z}\frac{F^{a}_{i+1/2}-F^{a}_{i-1/2}}{h_a} .\]
+  \item The \cotwo{} spreads by mixing. This is the second sum,
+        \[\sum_{a=x,y,z}\frac{K^{a}_{i+1/2}\,(c_{i+1}-c_i)-K^{a}_{i-1/2}\,(c_i-c_{i-1})}{h_a^{2}} .\]
+  \item The people add \cotwo{}. This is the last term, $S_i$.
+\end{itemize}
+The symbols are:
+\begin{itemize}
+  \item $c_i$ is the concentration in the cell $i$ (in ppm) and $t$ is the time (in s).
+  \item $h_a$ is the size of the cell in the direction $a$, which is $x$, $y$ or $z$ (in m).
+  \item $i+1/2$ is the face between the cell $i$ and the cell $i+1$, and $i-1/2$ is the face on the other side of the cell $i$.
+  \item $F^{a}_{i+1/2}=u^{a}_{i+1/2}\,c_{i+1/2}$ is the flux. It tells how much \cotwo{} the air carries through the face
+        (in ppm\,m/s). Here $u^{a}_{i+1/2}$ is the velocity at the face from \eref{eq:ucorr} (in m/s) and $c_{i+1/2}$ is the
+        concentration at the face (in ppm).
+  \item $K$ is the mixing coefficient (in m\textsuperscript{2}/s). It is the same as in \eref{eq:co2}, where
+        $K=D+\nu_t/\mathrm{Sc}_t$. Here $D$ is the diffusivity of the \cotwo{}, $\nu_t$ is the turbulent viscosity and
+        $\mathrm{Sc}_t$ is the turbulent Schmidt number. At a face, the mean of the two cells next to it is used.
+  \item $S_i$ is the \cotwo{} that the people in the cell add (in ppm/s).
+\end{itemize}
+Every term of \eref{eq:fv} is in ppm/s, like $\mathrm{d}c_i/\mathrm{d}t$. The same flux leaves one cell and enters the next, so
+no \cotwo{} is lost on the way. The total amount of \cotwo{} only changes through the people and through the air that
+leaves the room.
 
 At each face, a value $c_{i+1/2}$ of the concentration is needed for the flux. The solver takes the value from the side that the air comes
 from (upwind), and it corrects this value with a slope $s_i$ inside the cell:
@@ -102,13 +124,29 @@ the outdoor level, and the \cotwo{} leaves the room with the air through the doo
 Third, the solver goes forward in small time steps with a Runge--Kutta scheme with three stages. The time step is chosen so
 that the air moves at most half a cell in one step, and so that the mixing stays stable.
 
-The solver was checked with five tests: without flow, the same result as the first version of the solver (the one without a
-limiter), the air balance, a swirling flow
-in a closed room, the amount of \cotwo{} from a source, and the limiter. All five were passed. The results are in
-\tref{tab:solvertests} (Appendix~\ref{app:solvertests}).
-The first \cotwo{} solver had no limiter. In the first dataset it produced small negative values, down to $-15$~ppm. In one
-case after 30~minutes, the cells below $-1$~ppm were 1.3\,\% of the cells, and the negative amount was 0.08\,\% of the total
-\cotwo{}. In the tests, the new solver does not produce negative values.
+The solver described here is the new solver. An earlier solver was written before it. It is called the first solver. The two
+differ in three points:
+\begin{itemize}
+  \item \textbf{Velocity.} The first solver used the air velocity in the middle of each cell, as OpenFOAM saved it. The new
+        solver uses a corrected velocity at the cell faces (\eref{eq:ucorr}).
+  \item \textbf{Transport.} The first solver moved the \cotwo{} with the air velocity times the slope of the \cotwo{}. The new
+        solver uses the fluxes of \eref{eq:fv}. What leaves one cell enters the next, so no \cotwo{} is lost on the way.
+  \item \textbf{Limiter.} The first solver had no limiter. The new solver has one.
+\end{itemize}
+Without the limiter, the first solver gave small negative \cotwo{} values in the first dataset, down to $-15$~ppm. In one
+case after 30~minutes, 1.3\,\% of the cells were below $-1$~ppm. The negative part was 0.08\,\% of all the \cotwo{}. In the
+tests, the new solver gives no negative values.
+
+The new solver passed five tests. In every test, the correct answer is known before the calculation:
+\begin{enumerate}
+  \item With no flow, the new solver gives the same \cotwo{} as the first solver. The largest difference is 0.
+  \item The air that enters through the windows equals the air that leaves through the door (both 2.882~m\textsuperscript{3}/s).
+  \item In a closed room with the same \cotwo{} everywhere, a swirling flow, which only moves the air in circles, changes
+        nothing. The \cotwo{} stays the same everywhere.
+  \item In a closed room with a \cotwo{} source, the \cotwo{} is the start amount plus what the source adds. The ratio is 1.0000.
+  \item The \cotwo{} never becomes negative, because of the limiter. The smallest value stays above zero.
+\end{enumerate}
+The results are in \tref{tab:solvertests} (Appendix~\ref{app:solvertests}).
 
 \section{Comparison of the \cotwo{} solver with OpenFOAM}
 \label{sec:schmidtchoice}
@@ -119,12 +157,25 @@ solver. The comparison was made in two ways. In the definition of the paper, the
 are included, and the planes at 1.1 and 1.6~m are used. In the strict definition, only the \cotwo{} above the outdoor level
 counts, and the whole room is used.
 
-The first checks, with scenario set 1, showed two problems. First, the total amount of \cotwo{} was not kept exactly: a little
-\cotwo{} was created or lost. Second, the \cotwo{} was mixed too little. The solver uses the mean flow, and the averaging
-removes the small fluctuations of the flow, which also mix the \cotwo{}. The solver was therefore made mass-conserving (the
-pressure correction above), and the turbulent Schmidt number was set to $\mathrm{Sc}_t=0.3$ instead of 0.7 \citep{tominaga2007}.
-The Schmidt number $\mathrm{Sc}_t$ is the turbulent viscosity divided by the turbulent diffusivity of the \cotwo{} (see
-\sref{sec:co2transport}). A lower Schmidt number means more mixing. With these changes, the difference in the definition of the paper fell from 6--9\,\%
+The first checks, with scenario set 1, showed two problems.
+
+First, the total amount of \cotwo{} was not kept exactly: a little \cotwo{} was created or lost. The reason is that the saved
+airflow does not fit the grid of the solver exactly. In some cells, a little more air leaves than enters, and the air carries
+\cotwo{} with it. To fix this, the velocity at the cell faces is corrected before the \cotwo{} is calculated (\eref{eq:poisson}
+and \eref{eq:ucorr}). After the correction, every cell has exactly as much air going out as coming in, so no \cotwo{} is
+created or lost. The correction is small: on average, it changes the face velocity by 0.63\,\% (at most 0.97\,\%).
+
+Second, the \cotwo{} was mixed too little. The reason is the mean flow. After 150~s, the solver does not use the flow of every
+second. It uses one flow that is the average of the saved flows. In the real flow, the air moves a little back and forth all
+the time, and these small movements mix the \cotwo{}. In the average they are gone, so the \cotwo{} mixes too little. To make up
+for this, the turbulent Schmidt number was set to $\mathrm{Sc}_t=0.3$ instead of 0.7 \citep{tominaga2007}.
+Two quantities are needed here (\sref{sec:co2transport}). The turbulent viscosity $\nu_t$ (in m\textsuperscript{2}/s) says how
+strongly the eddies mix the air. The turbulent diffusivity $D_t$ of the \cotwo{} (in m\textsuperscript{2}/s) says how strongly
+the eddies mix the \cotwo{}. The turbulent Schmidt number $\mathrm{Sc}_t$ connects them: $\mathrm{Sc}_t=\nu_t/D_t$, so
+$D_t=\nu_t/\mathrm{Sc}_t$. A lower turbulent Schmidt number $\mathrm{Sc}_t$ gives a higher turbulent diffusivity $D_t$, so the
+\cotwo{} is mixed more. With $\mathrm{Sc}_t=0.3$ instead of 0.7, the mixing of the \cotwo{} by the eddies is $0.7/0.3\approx2.3$ times stronger.
+
+With these changes, the difference in the definition of the paper fell from 6--9\,\%
 to 1--4\,\%. For one scenario, OpenFOAM was also run for the full 30~minutes. There, the \cotwo{} of the solver stayed within
 about 3\,\% of OpenFOAM during the whole time.
 
@@ -252,7 +303,7 @@ dataset. This saved GPU time. The other 8 scenarios were calculated again for th
 In a real classroom, the air is never clean when the forecast starts. The \cotwo{} of the time before is still in the room,
 people come and go, and windows are opened or closed. The training data should contain this. In a transition run, the room
 therefore starts with the \cotwo{} that was left from another situation, and then the window setting and the number of people
-change. The benchmark case study is built in the same way \citep{bian2025}. No new OpenFOAM simulations are needed for this.
+change. The benchmark case study is built in the same way \citep{bian2026}. No new OpenFOAM simulations are needed for this.
 For each scenario, the start is the \cotwo{} that a randomly chosen other scenario has after 30~minutes. At the start, all people leave the room, and the new flow slowly carries this \cotwo{} out.
 \eref{eq:co2} is linear, so the \cotwo{} is proportional to the number of people. One simulation with 20 people is therefore
 enough for any number of people:
