@@ -59,6 +59,9 @@ def main():
     ap.add_argument("--to", dest="t_to", default="11:00", help="end, local time")
     ap.add_argument("--out", default="real_zoom.png")
     ap.add_argument("--dpi", type=int, default=140)
+    ap.add_argument("--diff", action="store_true",
+                    help="add a middle panel with forecast minus measured CO2 [ppm] (the forecast made 3 min earlier minus the "
+                         "measured mean at the moment the forecast was meant for)")
     a = ap.parse_args()
 
     with warnings.catch_warnings():
@@ -80,7 +83,13 @@ def main():
     ts, ys = t[sel], pm[sel]
     series = {"trend": trm[sel][:, -1], "model": fm[sel][:, -1], "average": (fm[sel][:, -1] + trm[sel][:, -1]) / 2.0}
 
-    fig, (ax, bx) = plt.subplots(2, 1, figsize=(9.5, 5.6), sharex=True, gridspec_kw={"height_ratios": [3.2, 1.2]})
+    if a.diff:
+        fig, (ax, dx, bx) = plt.subplots(3, 1, figsize=(9.5, 7.4), sharex=True,
+                                         gridspec_kw={"height_ratios": [3.2, 1.9, 1.2]})
+    else:
+        fig, (ax, bx) = plt.subplots(2, 1, figsize=(9.5, 5.6), sharex=True, gridspec_kw={"height_ratios": [3.2, 1.2]})
+        dx = None
+    top = (ax, dx, bx) if dx is not None else (ax, bx)       # panels that get the red line(s)
     nat = np.datetime64("NaT")
     tm_, ym_ = broken(ts, ys)
     ax.plot([local(v) if v == v else nat for v in tm_], ym_, color="k", lw=1.8, label="CO2 in the room (measured)")
@@ -90,12 +99,33 @@ def main():
         ax.plot([local(v + h) if v == v else nat for v in tm_], fy, color=col, lw=1.2, label=f"{names[key]}, made 3 min earlier")
     ax.axhline(a.limit, color="k", lw=1, ls=":")
 
+    if dx is not None:
+        # forecast minus measured: the measured mean is read at the moment the forecast was meant for (t + h), by a straight line
+        # between the two neighbouring readings; no value where the neighbours are more than 90 s apart (a gap in the data)
+        tt, pp = t[~np.isnan(pm)], pm[~np.isnan(pm)]
+        aim = ts + h
+        j = np.clip(np.searchsorted(tt, aim), 1, len(tt) - 1)
+        near = (tt[j] - tt[j - 1]) <= 90.0
+        meas = np.where(near & (aim >= tt[0]) & (aim <= tt[-1]), np.interp(aim, tt, pp), np.nan)
+        for key, _, col in ROWS:
+            err = series[key] - meas
+            _, fy = broken(ts, err)
+            dx.plot([local(v + h) if v == v else nat for v in tm_], fy, color=col, lw=1.2, label=names[key])
+            e = err[~np.isnan(err)]
+            if len(e):
+                print(f"{key:8s}: forecast minus measured in the window: mean {e.mean():+.1f} ppm, "
+                      f"largest {e[np.abs(e).argmax()]:+.1f} ppm, RMSE {np.sqrt((e ** 2).mean()):.1f} ppm ({len(e)} forecasts)")
+        dx.axhline(0.0, color="k", lw=1)
+        dx.set_ylabel("forecast minus\nmeasured [ppm]")
+        dx.set_title("difference: forecast made 3 min earlier minus measured CO2 (above 0: forecast too high)", fontsize=9, loc="left")
+        dx.grid(alpha=0.25)
+
     # the moment the measured mean reaches the limit (first time in the window)
     hit = np.where((pm >= a.limit) & (xs >= lo) & (xs <= hi) & d["valid"])[0]
     t_hit = t[hit[0]] if len(hit) else None
     whole_day = (hi - lo).total_seconds() > 7200
     if t_hit is not None and not whole_day:
-        for axx in (ax, bx):
+        for axx in top:
             axx.axvline(local(t_hit), color="tab:red", lw=1.3, ls="--")
         ax.plot([], [], color="tab:red", lw=1.3, ls="--", label=f"limit reached ({local(t_hit):%H:%M:%S})")
     if whole_day:
@@ -111,7 +141,7 @@ def main():
             prev_t = t[i] if is_ev[i] else None
         up = [(i, tt) for i, tt in up if lo <= local(tt) <= hi]
         for i, tt in up:
-            for axx in (ax, bx):
+            for axx in top:
                 axx.axvline(local(tt), color="tab:red", lw=1.0, ls="--")
         if up:
             ax.plot([], [], color="tab:red", lw=1.0, ls="--", label="measured mean reaches the limit")
